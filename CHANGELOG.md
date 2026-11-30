@@ -4,6 +4,8 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-11-30
 
+- `21add38` docs(plans): record the zone label removal
+- `c345f9f` docs: update CHANGELOG.md for b1ce094
 - `b1ce094` refactor(tracker): drop the zone label from the log and now panel
 - `3f6dd3f` docs: update CHANGELOG.md for 82fb54d
 - `82fb54d` docs: note Montréal as home zone in comments, plans and tracker docs
