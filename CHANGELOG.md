@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-11-30
 
+- `09102a4` docs(tracker): document per-entry time zones
 - `1b90ec3` feat(tracker): hint the zone on entries logged elsewhere
 - `9da2422` feat(tracker): analytics by each entry's local day
 - `efa281d` feat(tracker): show and bucket entries in their own zone
