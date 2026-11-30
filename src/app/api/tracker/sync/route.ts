@@ -6,6 +6,7 @@ import { ActionError } from '@utils/actions/errors'
 import { createCareEventCore, startCareTimerCore, stopCareTimerCore } from '@utils/care-core'
 import { CareValidationError } from '@utils/care-validation'
 import { BREAST_SIDES, CARE_KINDS, POOP_COLORS, POOP_TEXTURES, REFLUX_SEVERITIES, TIMER_KINDS } from '@utils/care-events'
+import { getRequestTimeZone } from '@utils/care-timezone'
 import { logger } from '@/utils/logger'
 
 // Replay channel for the offline tracker queue. Mutations normally go through Server
@@ -32,12 +33,15 @@ const createPayload = z.object({
   poopTexture: z.enum(POOP_TEXTURES as [string, ...string[]]).nullable().optional(),
   refluxSeverity: z.enum(REFLUX_SEVERITIES as [string, ...string[]]).nullable().optional(),
   note: z.string().max(1000).nullable().optional(),
+  // Validated in the core, which falls back to the cookie zone.
+  timeZone: z.string().max(64).optional(),
 })
 const startPayload = z.object({
   id: z.uuid(),
   kind: z.enum(TIMER_KINDS),
   side: z.enum(BREAST_SIDES as [string, ...string[]]).optional(),
   startedAt: timestamp,
+  timeZone: z.string().max(64).optional(),
 })
 const stopPayload = z.object({
   eventId: z.uuid(),
@@ -124,13 +128,13 @@ export async function GET() {
   return json({ ok: true, userId: result.user.id })
 }
 
-async function runOp(supabase: Awaited<ReturnType<typeof createClient>>, userId: string, op: Op): Promise<OpResult> {
+async function runOp(supabase: Awaited<ReturnType<typeof createClient>>, userId: string, op: Op, fallbackTz: string): Promise<OpResult> {
   try {
     if (op.type === 'create') {
-      await createCareEventCore(supabase, userId, op.babyId, op.payload as Parameters<typeof createCareEventCore>[3])
+      await createCareEventCore(supabase, userId, op.babyId, op.payload as Parameters<typeof createCareEventCore>[3], fallbackTz)
     } else if (op.type === 'startTimer') {
-      const { id, kind, side, startedAt } = op.payload
-      await startCareTimerCore(supabase, userId, op.babyId, kind, { id, startedAt, side: side as 'left' | 'right' | 'both' | undefined })
+      const { id, kind, side, startedAt, timeZone } = op.payload
+      await startCareTimerCore(supabase, userId, op.babyId, kind, { id, startedAt, timeZone, side: side as 'left' | 'right' | 'both' | undefined }, fallbackTz)
     } else {
       const { eventId, endedAt, side } = op.payload
       await stopCareTimerCore(supabase, userId, op.babyId, eventId, { endedAt, side: side as 'left' | 'right' | 'both' | undefined })
@@ -179,9 +183,10 @@ export async function POST(request: Request) {
   if (parsed.userId !== userId) return json({ error: 'userMismatch' }, 409)
 
   const supabase = await createClient()
+  const fallbackTz = await getRequestTimeZone()
   const results: OpResult[] = []
   for (const op of parsed.ops) {
-    const result = await runOp(supabase, userId, op)
+    const result = await runOp(supabase, userId, op, fallbackTz)
     results.push(result)
     // Ops depend on order (a stop needs its start), so a transient failure ends the batch.
     if (result.status === 'retry') break

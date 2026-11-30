@@ -12,7 +12,8 @@ import { logger } from './logger'
 import { actionError } from './actions/errors'
 import { assertPageAccessForUser } from './member-access'
 import { getDisplayName } from './users'
-import { isValidDay, todayInZone, zonedDayBounds } from './care-time'
+import { isValidDay, isValidTimeZone, todayInZone, zonedDayBounds } from './care-time'
+import { FAMILY_TIME_ZONE } from './formatting'
 import { CARE_ANALYTICS_MAX_DAYS, CARE_LIMITS, FEED_KINDS, TIMER_KINDS, type TimerKind } from './care-events'
 import {
   CareValidationError,
@@ -47,6 +48,31 @@ export type CareAnalyticsRow = Pick<Tables<'care_events'>, 'kind' | 'started_at'
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/
 const DAY_MS = 24 * 60 * 60 * 1000
 const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+// The zone a client says it logs in, or `fallback` when missing/unknown. Not rejected:
+// a browser can ship newer tzdata than this server's ICU, and the zone only affects
+// display and day bucketing, never access.
+function pickZone(value: unknown, fallback: string, contextLogger: typeof logger): string {
+  if (typeof value === 'string' && isValidTimeZone(value)) return value
+  if (value !== undefined && value !== null) contextLogger.info({ received: String(value).slice(0, 64), fallback }, 'Unknown time zone, using the fallback')
+  return fallback
+}
+
+// Zone for an MCP call that gives none: where the baby's latest entry was logged, so a
+// family abroad keeps logging in local time. FAMILY_TIME_ZONE only when nothing is logged.
+export async function getTrackerDefaultTimeZoneCore(supabase: SupabaseClient, userId: string, babyId: string): Promise<string> {
+  const contextLogger = logger.child({ function: getTrackerDefaultTimeZoneCore.name, babyId })
+  await assertTrackerAccessForUser(supabase, userId, babyId)
+  const { data, error } = await supabase
+    .from('care_events')
+    .select('time_zone')
+    .eq('baby_id', babyId)
+    .order('started_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (error) { contextLogger.error(error, 'Error fetching latest entry zone'); throw error }
+  return data && isValidTimeZone(data.time_zone) ? data.time_zone : FAMILY_TIME_ZONE
+}
 
 // Tracker page enabled for this baby and the member's level allowed by its
 // role (viewers too when the page role is viewer).
@@ -258,7 +284,9 @@ export async function startCareTimerCore(
   userId: string,
   babyId: string,
   kind: Enums<'care_event_kind'>,
-  opts: { side?: Enums<'breast_side'>; startedAt?: string; id?: string } = {},
+  opts: { side?: Enums<'breast_side'>; startedAt?: string; id?: string; timeZone?: string },
+  // Used when opts.timeZone is missing or unknown; every caller picks its own.
+  fallbackTz: string,
 ): Promise<void> {
   const contextLogger = logger.child({ function: startCareTimerCore.name, babyId, kind })
   await assertTrackerAccessForUser(supabase, userId, babyId)
@@ -282,6 +310,7 @@ export async function startCareTimerCore(
     started_at: startedAt.toISOString(),
     ongoing: true,
     breast_side: side,
+    time_zone: pickZone(opts?.timeZone, fallbackTz, contextLogger),
     created_by: userId,
   })
 
@@ -306,6 +335,8 @@ export async function startCareTimerCore(
   revalidateTracker(babyId)
 }
 
+// The zone of a timer is the one it was started in: stopping never sends time_zone
+// (and the column has no UPDATE grant, so sending it would fail).
 async function stopRunningTimer(
   supabase: SupabaseClient,
   userId: string,
@@ -397,7 +428,7 @@ export async function stopCareTimerByKindCore(
   await stopRunningTimer(supabase, userId, babyId, { kind: validKind as TimerKind }, opts?.side)
 }
 
-export async function createCareEventCore(supabase: SupabaseClient, userId: string, babyId: string, input: CareEventInput): Promise<void> {
+export async function createCareEventCore(supabase: SupabaseClient, userId: string, babyId: string, input: CareEventInput, fallbackTz: string): Promise<void> {
   const contextLogger = logger.child({ function: createCareEventCore.name, babyId })
   await assertTrackerAccessForUser(supabase, userId, babyId)
 
@@ -409,6 +440,7 @@ export async function createCareEventCore(supabase: SupabaseClient, userId: stri
     ...(id ? { id } : {}),
     ...fields,
     ended_at: fields.ended_at ?? null,
+    time_zone: pickZone(input?.timeZone, fallbackTz, contextLogger),
     baby_id: babyId,
     ongoing: false,
     created_by: userId,
@@ -429,6 +461,8 @@ export async function createCareEventCore(supabase: SupabaseClient, userId: stri
   revalidateTracker(babyId)
 }
 
+// time_zone is deliberately never sent here: the zone is fixed at insert and the column has
+// no UPDATE grant, so sending it would fail the web edit.
 export async function updateCareEventCore(supabase: SupabaseClient, userId: string, babyId: string, eventId: string, input: CareEventInput): Promise<void> {
   const contextLogger = logger.child({ function: updateCareEventCore.name, babyId, eventId })
   await assertTrackerAccessForUser(supabase, userId, babyId)

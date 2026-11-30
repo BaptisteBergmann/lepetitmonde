@@ -68,10 +68,10 @@ export async function getTrackerNow(babyId: string): Promise<TrackerNow> {
 export async function startCareTimer(
   babyId: string,
   kind: Enums<'care_event_kind'>,
-  opts: { side?: Enums<'breast_side'>; startedAt?: string; id?: string } = {},
+  opts: { side?: Enums<'breast_side'>; startedAt?: string; id?: string; timeZone?: string } = {},
 ): Promise<CareResult> {
   const userId = await requireUserId()
-  return toResult(async () => startCareTimerCore(await createClient(), userId, babyId, kind, opts))
+  return toResult(async () => startCareTimerCore(await createClient(), userId, babyId, kind, opts, await getRequestTimeZone()))
 }
 
 export async function stopCareTimer(babyId: string, eventId: string, opts: { side?: Enums<'breast_side'>; endedAt?: string } = {}): Promise<CareResult> {
@@ -81,7 +81,7 @@ export async function stopCareTimer(babyId: string, eventId: string, opts: { sid
 
 export async function createCareEvent(babyId: string, input: CareEventInput): Promise<CareResult> {
   const userId = await requireUserId()
-  return toResult(async () => createCareEventCore(await createClient(), userId, babyId, input))
+  return toResult(async () => createCareEventCore(await createClient(), userId, babyId, input, await getRequestTimeZone()))
 }
 
 export async function updateCareEvent(babyId: string, eventId: string, input: CareEventInput): Promise<CareResult> {

@@ -32,7 +32,9 @@ function totals(t: DayTotals) {
   }
 }
 
-function entry(event: CareEvent, tz: string) {
+// Local times are in the entry's own zone, which is also returned.
+function entry(event: CareEvent) {
+  const tz = event.time_zone
   return {
     id: event.id,
     kind: event.kind,
@@ -40,6 +42,7 @@ function entry(event: CareEvent, tz: string) {
     startedLocal: formatInZone(new Date(event.started_at), tz),
     endedAt: event.ended_at,
     endedLocal: event.ended_at ? formatInZone(new Date(event.ended_at), tz) : null,
+    timeZone: tz,
     ongoing: event.ongoing,
     side: event.breast_side,
     amountMl: event.amount_ml,
@@ -93,11 +96,11 @@ async function trackerSection(supabase: SupabaseClient, userId: string, babyId: 
   const state = await getTrackerNowCore(supabase, userId, babyId)
   return {
     totals: totals(perDay[0].totals),
-    lastFeed: state.lastFeed ? entry(state.lastFeed, tz) : null,
-    lastDiaper: state.lastDiaper ? entry(state.lastDiaper, tz) : null,
+    lastFeed: state.lastFeed ? entry(state.lastFeed) : null,
+    lastDiaper: state.lastDiaper ? entry(state.lastDiaper) : null,
     running: {
-      sleep: state.ongoing.sleep ? entry(state.ongoing.sleep, tz) : null,
-      breastfeed: state.ongoing.breastfeed ? entry(state.ongoing.breastfeed, tz) : null,
+      sleep: state.ongoing.sleep ? entry(state.ongoing.sleep) : null,
+      breastfeed: state.ongoing.breastfeed ? entry(state.ongoing.breastfeed) : null,
     },
   }
 }

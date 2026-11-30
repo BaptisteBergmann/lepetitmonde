@@ -57,6 +57,8 @@ export type CareEventInput = {
   poopTexture?: PoopTexture | null
   refluxSeverity?: RefluxSeverity | null
   note?: string | null
+  // Create only: the IANA zone the entry is logged in. Never changes afterwards.
+  timeZone?: string
 }
 
 export type ValidatedCareFields = {
