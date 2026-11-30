@@ -558,6 +558,7 @@ export type Database = {
             | null
           reflux_severity: Database["public"]["Enums"]["reflux_severity"] | null
           started_at: string
+          time_zone: string
           updated_at: string
           updated_by: string | null
         }
@@ -582,6 +583,7 @@ export type Database = {
             | Database["public"]["Enums"]["reflux_severity"]
             | null
           started_at: string
+          time_zone?: string
           updated_at?: string
           updated_by?: string | null
         }
@@ -606,6 +608,7 @@ export type Database = {
             | Database["public"]["Enums"]["reflux_severity"]
             | null
           started_at?: string
+          time_zone?: string
           updated_at?: string
           updated_by?: string | null
         }
