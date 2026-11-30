@@ -16,7 +16,7 @@
   // Sent with each logged entry so it keeps the wall-clock time it was lived in; the server
   // falls back to the tz cookie when this is missing or unknown.
   function deviceZone() {
-    try { return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined; } catch (e) { return undefined; }
+    try { return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined; } catch { return undefined; }
   }
   var BACKOFF_S = [5, 15, 30, 60];
   var MAX_ROWS = 50;
