@@ -66,7 +66,7 @@ async function canUse(supabase: SupabaseClient, userId: string, babyId: string, 
   }
 }
 
-async function trackerSection(supabase: SupabaseClient, userId: string, babyId: string, period: DigestPeriod, date: string, tz: string) {
+async function trackerSection(supabase: SupabaseClient, userId: string, babyId: string, period: DigestPeriod, date: string) {
   const now = new Date()
   const days = period === 'day' ? [date] : Array.from({ length: 7 }, (_, i) => shiftDay(date, i - 6))
   const perDay = await Promise.all(days.map(async (day) => {
@@ -168,7 +168,7 @@ export async function getDigest(
   const contextLogger = logger.child({ function: getDigest.name, babyId, period, date })
 
   const plan: { name: DigestSection; page: PageId; adminOnly?: boolean; load: () => Promise<unknown> }[] = [
-    { name: 'tracker', page: 'tracker', load: () => trackerSection(supabase, userId, babyId, period, date, tz) },
+    { name: 'tracker', page: 'tracker', load: () => trackerSection(supabase, userId, babyId, period, date) },
     { name: 'todo', page: 'todo', adminOnly: true, load: () => todoSection(supabase, userId, babyId, period, date, tz) },
     { name: 'calendar', page: 'calendar', load: () => calendarSection(supabase, userId, babyId, period, date) },
   ]
