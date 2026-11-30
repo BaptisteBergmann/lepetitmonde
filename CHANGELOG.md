@@ -4,6 +4,8 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-11-30
 
+- `88a01f9` docs: document Montréal as the family time zone
+- `f603c36` fix(tz)!: make Montréal the family time zone
 - `4459656` style(offline): drop the unused catch binding
 - `ebda11c` fix(offline): format snapshot and queued entries in their own zone
 - `ee2d8be` fix(mcp): default get_digest zone to the baby's latest entry zone
