@@ -22,6 +22,12 @@ export function resolveTimeZone(value: string | null | undefined): string {
   }
 }
 
+// Client-side counterpart: the browser's ICU may not know a stored zone, so display falls back
+// to the viewer's own zone (and the hint is then computed against the same zone, i.e. hidden).
+export function displayZone(stored: string, fallback: string): string {
+  return isValidTimeZone(stored) ? stored : fallback
+}
+
 // Zone of a stored entry for server-side reads: a row written with a zone this runtime's
 // ICU doesn't know must not make Intl throw, so it falls back to FAMILY_TIME_ZONE.
 const zoneCache = new Map<string, string>()

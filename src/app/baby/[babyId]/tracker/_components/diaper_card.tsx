@@ -9,7 +9,7 @@ import type { CareResult } from '@utils/care-validation'
 import { createCareEvent } from '@utils/actions/care_events'
 import type { CareEvent, TrackerNow } from '@utils/actions/care_events'
 import { formatDateAtTimeParts, zoneHint } from '@utils/formatting'
-import { deviceTimeZone } from '@utils/care-time'
+import { deviceTimeZone, displayZone } from '@utils/care-time'
 import { CareEventModal } from './care_event_modal'
 import { Elapsed } from './elapsed'
 import type { RunOptions } from './now_panel'
@@ -49,8 +49,8 @@ export function DiaperCard({
   const locale = useLocale()
   const last = state.lastDiaper
   // Zone name only when the entry was logged at another UTC offset than the viewer's (the tz prop, so SSR matches).
-  const lastHint = last ? zoneHint(last.time_zone, tz, new Date(last.started_at), locale) : null
-  const lastRawTime = last ? formatDateAtTimeParts(last.started_at, locale, last.time_zone).time : ''
+  const lastHint = last ? zoneHint(displayZone(last.time_zone, tz), tz, new Date(last.started_at), locale) : null
+  const lastRawTime = last ? formatDateAtTimeParts(last.started_at, locale, displayZone(last.time_zone, tz)).time : ''
   const lastTime = lastHint ? t('zone.inline', { time: lastRawTime, zone: lastHint.city }) : lastRawTime
   const [strip, setStrip] = useState<Strip>(null)
   const [stripFocused, setStripFocused] = useState(false)

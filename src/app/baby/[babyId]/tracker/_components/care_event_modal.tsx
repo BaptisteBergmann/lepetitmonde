@@ -27,7 +27,7 @@ import {
   type RefluxSeverity,
 } from '@utils/care-events'
 import { formatDuration } from '@utils/care-duration'
-import { deviceTimeZone, parseZonedDateTime, toZonedInput } from '@utils/care-time'
+import { deviceTimeZone, displayZone, parseZonedDateTime, toZonedInput } from '@utils/care-time'
 import { zoneHint } from '@utils/formatting'
 import { cn } from '@utils/utils'
 import { ChoiceGroup } from '@/components/choice_group'
@@ -114,10 +114,10 @@ function CareEventForm({
   // Frozen at open: mirrors the server's "no later than now + 5 min" rule.
   const [openedAt] = useState(() => Date.now())
   // Frozen at open like openedAt: the zone never changes while the modal is up.
-  const [zone] = useState(() => event?.time_zone ?? deviceTimeZone())
+  const [zone] = useState(() => (event ? displayZone(event.time_zone, deviceTimeZone()) : deviceTimeZone()))
   const locale = useLocale()
   // Only when editing an entry logged at another UTC offset than this device's.
-  const hint = event ? zoneHint(event.time_zone, deviceTimeZone(), new Date(event.started_at), locale) : null
+  const hint = event ? zoneHint(zone, deviceTimeZone(), new Date(event.started_at), locale) : null
   const describedBy = (errorId?: string) => [errorId, hint ? 'care-zone-note' : undefined].filter(Boolean).join(' ') || undefined
   const maxInput = toZonedInput(new Date(openedAt + CARE_LIMITS.futureToleranceMs), zone)
 

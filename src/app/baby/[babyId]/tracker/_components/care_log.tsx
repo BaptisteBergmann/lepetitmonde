@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import type { CareEvent } from '@utils/actions/care_events'
 import { CARE_KIND_CONFIG, CARE_TONE_CLASSES } from '@utils/care-events'
 import { formatDuration } from '@utils/care-duration'
-import { todayInZone } from '@utils/care-time'
+import { displayZone, todayInZone } from '@utils/care-time'
 import { formatDateAtTimeParts, zoneHint } from '@utils/formatting'
 import { cn } from '@utils/utils'
 import { CareLogRow } from './care_log_row'
@@ -48,13 +48,14 @@ export async function CareLog({
       {events.map((event) => {
         const config = CARE_KIND_CONFIG[event.kind]
         const Icon = config.icon
-        const start = label(event.started_at, event.time_zone)
-        const hint = zoneHint(event.time_zone, tz, new Date(event.started_at), locale)
+        const zone = displayZone(event.time_zone, tz)
+        const start = label(event.started_at, zone)
+        const hint = zoneHint(zone, tz, new Date(event.started_at), locale)
         const durationMs = event.ended_at ? new Date(event.ended_at).getTime() - new Date(event.started_at).getTime() : null
         const timeLine = event.ongoing
           ? `${start} – ${t('log.ongoing')}`
           : event.ended_at
-            ? `${start} – ${label(event.ended_at, event.time_zone)}${durationMs !== null ? ` · ${formatDuration(durationMs, (key, values) => t(`duration.${key}`, values))}` : ''}`
+            ? `${start} – ${label(event.ended_at, zone)}${durationMs !== null ? ` · ${formatDuration(durationMs, (key, values) => t(`duration.${key}`, values))}` : ''}`
             : start
 
         return (
