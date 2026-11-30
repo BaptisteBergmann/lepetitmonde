@@ -16,9 +16,9 @@ The zone is fixed when the row is inserted and never changes (the column has no 
 | --- | --- | --- |
 | Web quick actions, add modal | the device zone, sent as `timeZone` | the `tz` cookie, then `Europe/Paris` |
 | Offline quick-log page and queue | the device zone, in the `create` and `startTimer` payloads; a merged start and stop keeps the start's zone | the `tz` cookie |
-| [[MCP server]] `add_tracker_entry`, `start_tracker_timer` | `timeZone` argument | the zone of the baby's latest entry (by `started_at`), `Europe/Paris` when there are none |
+| [[MCP server]] `add_tracker_entry`, `start_tracker_timer`, `get_digest` (day boundaries only) | `timeZone` argument | the zone of the baby's latest entry (by `started_at`), `Europe/Paris` when there are none |
 
-An unknown zone (a browser with newer tzdata than the server) is not rejected: it falls back as above and is logged. A timer keeps its start zone when stopped.
+An unknown zone (a browser with newer tzdata than the server) is not rejected: it falls back as above and is logged. A timer keeps its start zone when stopped. On read, a stored zone the runtime doesn't know never throws: the server uses `Europe/Paris` (`entryZone`), the browser the viewer's own zone (`displayZone`), and the offline page the device zone.
 
 ## Editing
 
