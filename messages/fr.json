@@ -1443,7 +1443,11 @@
       "ongoing": "En cours",
       "noAmount": "Quantité non notée",
       "editEntry": "Modifier : {summary}",
+      "zoneHintLabel": "Heure : {zone}",
       "add": "Ajouter une entrée"
+    },
+    "zone": {
+      "inline": "{time} ({zone})"
     },
     "now": {
       "heading": "En ce moment"
@@ -1623,6 +1627,7 @@
       "end": "Fin (facultatif)",
       "endHint": "Laissez vide si ce n'était pas chronométré.",
       "endNow": "Maintenant",
+      "zoneNote": "Heures : {zone}, là où cette entrée a été notée.",
       "duration": "Durée : {duration}",
       "runningNote": "Le chronomètre tourne. Arrêtez-le depuis la section En ce moment.",
       "side": "Côté",

@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Globe, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Modal } from '@/components/modal'
 import { useConfirm } from '@/components/confirm_provider'
 import { Button } from '@/components/ui/button'
@@ -28,6 +28,7 @@ import {
 } from '@utils/care-events'
 import { formatDuration } from '@utils/care-duration'
 import { deviceTimeZone, parseZonedDateTime, toZonedInput } from '@utils/care-time'
+import { zoneHint } from '@utils/formatting'
 import { cn } from '@utils/utils'
 import { ChoiceGroup } from '@/components/choice_group'
 import { ToggleChoice, ToggleChoiceGroup } from '@/components/toggle_choice'
@@ -114,6 +115,10 @@ function CareEventForm({
   const [openedAt] = useState(() => Date.now())
   // Frozen at open like openedAt: the zone never changes while the modal is up.
   const [zone] = useState(() => event?.time_zone ?? deviceTimeZone())
+  const locale = useLocale()
+  // Only when editing an entry logged at another UTC offset than this device's.
+  const hint = event ? zoneHint(event.time_zone, deviceTimeZone(), new Date(event.started_at), locale) : null
+  const describedBy = (errorId?: string) => [errorId, hint ? 'care-zone-note' : undefined].filter(Boolean).join(' ') || undefined
   const maxInput = toZonedInput(new Date(openedAt + CARE_LIMITS.futureToleranceMs), zone)
 
   const [kind, setKind] = useState<CareKind>(event?.kind ?? 'breastfeed')
@@ -254,10 +259,18 @@ function CareEventForm({
         onSubmit={(e) => { e.preventDefault(); void save() }}
       >
         {isEdit ? (
-          <p className="flex items-center gap-2 text-sm font-semibold">
-            <config.icon className="size-4" aria-hidden="true" />
-            {t(`kinds.${kind}`)}
-          </p>
+          <>
+            <p className="flex items-center gap-2 text-sm font-semibold">
+              <config.icon className="size-4" aria-hidden="true" />
+              {t(`kinds.${kind}`)}
+            </p>
+            {hint && (
+              <p id="care-zone-note" className="flex items-start gap-2 text-xs text-muted-foreground">
+                <Globe className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                {t('form.zoneNote', { zone: hint.label })}
+              </p>
+            )}
+          </>
         ) : (
           <div className="flex flex-col gap-1.5">
             <span className={labelClass}>{t('form.kind')}</span>
@@ -282,7 +295,7 @@ function CareEventForm({
             onChange={(e) => { setStart(e.target.value); touch('start') }}
             onBlur={() => touch('start')}
             aria-invalid={touched.start && errors.start ? true : undefined}
-            aria-describedby={touched.start && errors.start ? 'start-error' : undefined}
+            aria-describedby={describedBy(touched.start && errors.start ? 'start-error' : undefined)}
             className="h-11"
           />
           {errorText('start')}
@@ -301,7 +314,7 @@ function CareEventForm({
                 onChange={(e) => { setEnd(e.target.value); touch('end') }}
                 onBlur={() => touch('end')}
                 aria-invalid={touched.end && errors.end ? true : undefined}
-                aria-describedby={touched.end && errors.end ? 'end-error' : undefined}
+                aria-describedby={describedBy(touched.end && errors.end ? 'end-error' : undefined)}
                 className="h-11"
               />
               <Button type="button" variant="outline" size="lg" onClick={() => { setEnd(toZonedInput(new Date(), zone)); touch('end') }}>

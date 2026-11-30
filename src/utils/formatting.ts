@@ -46,3 +46,22 @@ export function formatDateAtTimeParts(iso: string, locale: Locale, timeZone: str
     time: new Intl.DateTimeFormat(tag, { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(value),
   }
 }
+
+function offsetPart(date: Date, timeZone: string, locale: string, style: 'shortOffset' | 'longOffset'): string {
+  const parts = new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: style }).formatToParts(date)
+  return parts.find((p) => p.type === 'timeZoneName')?.value ?? ''
+}
+
+// Hint for an entry logged in `zone` and viewed from `viewerTz`. Null when the UTC offsets at
+// `at` are equal (Paris and Brussels show nothing) or when a zone is unknown. `city` is the
+// untranslated place name; `label` adds the offset, for aria, title and the edit note.
+export function zoneHint(zone: string, viewerTz: string, at: Date, locale: Locale): { city: string; label: string } | null {
+  try {
+    // longOffset is locale-independent in en-US ("GMT+02:00"), so it compares reliably.
+    if (offsetPart(at, zone, 'en-US', 'longOffset') === offsetPart(at, viewerTz, 'en-US', 'longOffset')) return null
+    const city = (zone.split('/').pop() ?? zone).replace(/_/g, ' ')
+    return { city, label: `${city} (${offsetPart(at, zone, getLocaleTag(locale), 'shortOffset')})` }
+  } catch {
+    return null
+  }
+}

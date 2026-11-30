@@ -8,7 +8,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import type { CareResult } from '@utils/care-validation'
 import { createCareEvent } from '@utils/actions/care_events'
 import type { CareEvent, TrackerNow } from '@utils/actions/care_events'
-import { formatDateAtTimeParts } from '@utils/formatting'
+import { formatDateAtTimeParts, zoneHint } from '@utils/formatting'
 import { deviceTimeZone } from '@utils/care-time'
 import { CareEventModal } from './care_event_modal'
 import { Elapsed } from './elapsed'
@@ -32,6 +32,7 @@ type Strip = { phase: 'awaiting'; baselineId: string | null } | { phase: 'ready'
 
 export function DiaperCard({
   babyId,
+  tz,
   state,
   busy,
   pendingKey,
@@ -47,6 +48,10 @@ export function DiaperCard({
   const t = useTranslations('tracker')
   const locale = useLocale()
   const last = state.lastDiaper
+  // Zone name only when the entry was logged at another UTC offset than the viewer's (the tz prop, so SSR matches).
+  const lastHint = last ? zoneHint(last.time_zone, tz, new Date(last.started_at), locale) : null
+  const lastRawTime = last ? formatDateAtTimeParts(last.started_at, locale, last.time_zone).time : ''
+  const lastTime = lastHint ? t('zone.inline', { time: lastRawTime, zone: lastHint.city }) : lastRawTime
   const [strip, setStrip] = useState<Strip>(null)
   const [stripFocused, setStripFocused] = useState(false)
   // Snapshot taken when the button is pressed: a realtime update must not retarget Save/Delete to a newer row.
@@ -150,7 +155,7 @@ export function DiaperCard({
               <p className="text-sm text-muted-foreground">
                 {t('diaper.detailsPrompt', {
                   type: diaperContents(last, t),
-                  time: formatDateAtTimeParts(last.started_at, locale, last.time_zone).time,
+                  time: lastTime,
                 })}
               </p>
               <Button type="button" variant="ghost" className="-ml-3 h-11" aria-disabled={busy || undefined} onClick={() => { if (!busy) setDetailsEvent(last) }}>

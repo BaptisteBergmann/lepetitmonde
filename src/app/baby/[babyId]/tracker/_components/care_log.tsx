@@ -1,10 +1,11 @@
+import { Globe } from 'lucide-react'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { Badge } from '@/components/ui/badge'
 import type { CareEvent } from '@utils/actions/care_events'
 import { CARE_KIND_CONFIG, CARE_TONE_CLASSES } from '@utils/care-events'
 import { formatDuration } from '@utils/care-duration'
 import { todayInZone } from '@utils/care-time'
-import { formatDateAtTimeParts } from '@utils/formatting'
+import { formatDateAtTimeParts, zoneHint } from '@utils/formatting'
 import { cn } from '@utils/utils'
 import { CareLogRow } from './care_log_row'
 import { describeEvent } from './kind_ui'
@@ -13,6 +14,7 @@ export async function CareLog({
   babyId,
   events,
   day,
+  tz,
   isToday,
 }: {
   babyId: string
@@ -47,6 +49,7 @@ export async function CareLog({
         const config = CARE_KIND_CONFIG[event.kind]
         const Icon = config.icon
         const start = label(event.started_at, event.time_zone)
+        const hint = zoneHint(event.time_zone, tz, new Date(event.started_at), locale)
         const durationMs = event.ended_at ? new Date(event.ended_at).getTime() - new Date(event.started_at).getTime() : null
         const timeLine = event.ongoing
           ? `${start} – ${t('log.ongoing')}`
@@ -59,7 +62,7 @@ export async function CareLog({
             <CareLogRow
               babyId={babyId}
               event={event}
-              ariaLabel={t('log.editEntry', { summary: `${describeEvent(event, t)}, ${start}` })}
+              ariaLabel={t('log.editEntry', { summary: `${describeEvent(event, t)}, ${start}${hint ? `, ${t('log.zoneHintLabel', { zone: hint.label })}` : ''}` })}
             >
               <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-full', CARE_TONE_CLASSES[config.tone])}>
                 <Icon className="size-5" aria-hidden="true" />
@@ -68,6 +71,12 @@ export async function CareLog({
                 <span className="line-clamp-2 block text-sm font-semibold">{describeEvent(event, t)}</span>
                 <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                   {timeLine}
+                  {hint && (
+                    <Badge variant="outline" className="font-normal" title={hint.label} aria-hidden="true">
+                      <Globe className="size-3" aria-hidden="true" />
+                      {hint.city}
+                    </Badge>
+                  )}
                   {event.ongoing && (
                     <Badge variant="secondary">
                       <span className="size-1.5 rounded-full bg-primary motion-safe:animate-pulse" aria-hidden="true" />

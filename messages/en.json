@@ -1443,7 +1443,11 @@
       "ongoing": "Ongoing",
       "noAmount": "Amount not set",
       "editEntry": "Edit: {summary}",
+      "zoneHintLabel": "Time in {zone}",
       "add": "Add entry"
+    },
+    "zone": {
+      "inline": "{time} ({zone})"
     },
     "now": {
       "heading": "Right now"
@@ -1623,6 +1627,7 @@
       "end": "End (optional)",
       "endHint": "Leave empty if it wasn't timed.",
       "endNow": "Now",
+      "zoneNote": "Times in {zone}, where this entry was logged.",
       "duration": "Duration: {duration}",
       "runningNote": "The timer is running. Stop it from the Right now section.",
       "side": "Side",
