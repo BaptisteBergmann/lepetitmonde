@@ -46,6 +46,7 @@ Each baby has a set of pages that an admin can turn on or off and restrict to ad
 - [[Diaper changes]] (pee and poop in the tracker)
 - [[Offline tracker]] (diaper and sleep logging when the server is unreachable)
 - [[Pumping and reflux]] (tire-lait and spit-up in the tracker)
+- [[Tracker time zones]] (entries keep the time they were lived when travelling)
 - [[Tracker analytics]] (trends and history for the tracker)
 - [[Health]] (growth charts, vaccinations)
 - [[Circles]] (nested sharing circles)

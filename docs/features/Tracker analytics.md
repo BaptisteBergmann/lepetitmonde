@@ -21,7 +21,7 @@ Trends over days and weeks for the [[Baby tracker]]: sleep, feeds, bottles, diap
 
 They match the Suivi day page so the numbers agree.
 
-- A day is the local calendar day in the **viewer's device zone** (23/25 h on DST days), see [[Internationalization]].
+- A day is the local calendar day in **each entry's own zone** (23/25 h on DST days); "today" is the viewer's device zone. See [[Tracker time zones]] and [[Internationalization]].
 - **Feeds and bottles** count on the day they started.
 - **Sleep** is clamped to each day, so a 22:00 to 06:00 sleep adds to two days. A running timer counts up to now.
 - **Day and night** use a fixed window: day is 07:00 to 19:00, the rest of the calendar day is night, so day plus night equals the day's sleep. It is not a per-baby setting.
