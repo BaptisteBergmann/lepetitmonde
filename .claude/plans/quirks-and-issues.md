@@ -77,7 +77,7 @@ The worker is now registered once, by `PwaRegistry` (`src/app/settings/pwaRegist
 No test framework is configured anywhere in `package.json`/the app (only unrelated `docker/tests/*.yml` fixtures for the separate self-hosted Supabase bundle). Not necessarily wrong for a small self-hosted family project, but worth an explicit decision rather than an accidental gap — at minimum the visibility-filtering logic (`withVisibility()` in posts/events) and the guess-approval state machine are exactly the kind of pure logic that regresses silently without tests.
 
 ### 14. Quiet hours are one global window per user, not per baby
-`notification_settings` is keyed only on `user_id` (not `(user_id, baby_id)`), and the timezone is hardcoded to Europe/Paris in `notify.ts`. Fine for the current single-family, single-timezone deployment; would need a schema change if the app is ever used by a family spread across timezones or managing babies with different notification preferences.
+`notification_settings` is keyed only on `user_id` (not `(user_id, baby_id)`), and quiet hours are read in `FAMILY_TIME_ZONE` (Montréal) in `notify.ts`. Fine for the current single-family, single-timezone deployment; would need a schema change if the app is ever used by a family spread across timezones or managing babies with different notification preferences.
 
 ### 15. New `notification_type` enum values default to "on" for everyone
 `notification_preferences` is a sparse opt-out table (a row means *disabled*), so adding a new notification type in a future migration silently turns it on for every existing user with no opt-in step. Worth a deliberate decision each time a new type is added (e.g. a backfill migration that pre-opts-out existing users) rather than relying on the default.

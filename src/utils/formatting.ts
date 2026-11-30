@@ -23,10 +23,10 @@ export function formatCurrency(amount: number, locale: Locale, currency = 'EUR')
   return new Intl.NumberFormat(getLocaleTag(locale), { style: 'currency', currency }).format(amount)
 }
 
-// The family lives in France. Server-rendered times use this zone (the
+// The family lives in Montréal (America/Toronto is its canonical IANA zone). Server-rendered times use this zone (the
 // container runs in UTC) and so does the first client render, so hydration
 // always matches; useDisplayTimeZone then switches to the browser's zone.
-export const FAMILY_TIME_ZONE = 'America/Toronto' // Montréal
+export const FAMILY_TIME_ZONE = 'America/Toronto'
 
 function yearIn(date: Date, timeZone: string): string {
   return new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric' }).format(date)

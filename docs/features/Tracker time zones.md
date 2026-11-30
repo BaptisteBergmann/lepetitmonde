@@ -4,13 +4,13 @@ tags: [lepetitmonde/feature]
 
 # Tracker time zones
 
-Up: [[Baby tracker]] · Code: `src/utils/care-time.ts`, `care-core.ts`, `care-analytics.ts`, `tracker/_components/care_event_modal.tsx`, `care_log.tsx` · Migration: `20261130120000_care_events_time_zone.sql` · Plan: `.claude/plans/care-event-timezone.md`
+Up: [[Baby tracker]] · Code: `src/utils/care-time.ts`, `care-core.ts`, `care-analytics.ts`, `tracker/_components/care_event_modal.tsx`, `care_log.tsx` · Migrations: `20261130120000_care_events_time_zone.sql`, `20261130180000_care_events_time_zone_montreal.sql` (one-time re-tag of the backfilled Paris rows to Montréal) · Plan: `.claude/plans/care-event-timezone.md`
 
 Every `care_events` row stores the IANA zone it was logged in (`time_zone`, default `America/Toronto`, i.e. Montréal). When the family travels, an entry keeps the wall-clock time it was lived: a Montréal bedtime at 22:00 stays 22:00 on the day log and in [[Tracker analytics]], whatever zone the phone is in now. Timestamps themselves are still UTC; durations and feed gaps are real elapsed time.
 
 ## How a zone is captured
 
-The zone is fixed when the row is inserted and never changes (the column has no `UPDATE` grant, see [[Row Level Security]]).
+The zone is fixed when the row is inserted and the app never changes it (the column has no `UPDATE` grant, see [[Row Level Security]]).
 
 | Write path | Zone used | Fallback |
 | --- | --- | --- |

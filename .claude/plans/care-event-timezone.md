@@ -8,6 +8,8 @@ Approved by: user, 2026-11-30
 - **MCP default zone (user decision, overrides step 4 and the open question):** when an MCP call gives no `timeZone`, use the `time_zone` of the baby's most recent `care_events` row (by `started_at`). Fall back to `FAMILY_TIME_ZONE` only when the baby has no entries. The same resolved zone parses local `YYYY-MM-DDTHH:mm` inputs and is stored on the row (`add_tracker_entry`, `start_tracker_timer`). It is also the default request zone for `get_tracker_status` and `list_tracker_entries`. Update the tool descriptions and `TIME_HELP` to match.
 - Display and analytics show each entry at the wall-clock time **in its own zone**. Past nights stay at 22:00, and trip nights show the local times the family actually lived.
 
+- **2026-11-30, home zone is Montréal:** `FAMILY_TIME_ZONE` becomes `America/Toronto`. Migration `20261130180000` changes the column default and re-tags the backfilled `Europe/Paris` rows to Montréal.
+
 ## Goal
 The family is travelling in another time zone. Today every tracker entry is displayed and bucketed in the viewing device's zone (the `tz` cookie), so a 22:00 Paris bedtime from last week now shows as 16:00 on the list, the history and the time-of-day charts. Storing the zone each entry was logged in keeps every entry at the time it was lived, both before and during the trip.
 
