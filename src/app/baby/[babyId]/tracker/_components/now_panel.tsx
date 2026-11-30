@@ -608,7 +608,6 @@ function RunningCard({
   kind,
   event,
   now,
-  tz,
   disabled,
   pending,
   onStop,
@@ -629,7 +628,7 @@ function RunningCard({
   const Icon = config.icon
   const [side, setSide] = useState<BreastSide | null>(event.breast_side)
   const [editing, setEditing] = useState(false)
-  const time = formatDateAtTimeParts(event.started_at, locale, tz).time
+  const time = formatDateAtTimeParts(event.started_at, locale, event.time_zone).time
   const tooLong = new Date(now).getTime() - new Date(event.started_at).getTime() > CARE_LIMITS.staleTimerMs
 
   return (

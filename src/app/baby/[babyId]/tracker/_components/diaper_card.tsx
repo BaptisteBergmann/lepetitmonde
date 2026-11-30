@@ -32,7 +32,6 @@ type Strip = { phase: 'awaiting'; baselineId: string | null } | { phase: 'ready'
 
 export function DiaperCard({
   babyId,
-  tz,
   state,
   busy,
   pendingKey,
@@ -151,7 +150,7 @@ export function DiaperCard({
               <p className="text-sm text-muted-foreground">
                 {t('diaper.detailsPrompt', {
                   type: diaperContents(last, t),
-                  time: formatDateAtTimeParts(last.started_at, locale, tz).time,
+                  time: formatDateAtTimeParts(last.started_at, locale, last.time_zone).time,
                 })}
               </p>
               <Button type="button" variant="ghost" className="-ml-3 h-11" aria-disabled={busy || undefined} onClick={() => { if (!busy) setDetailsEvent(last) }}>

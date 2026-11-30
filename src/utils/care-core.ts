@@ -12,7 +12,7 @@ import { logger } from './logger'
 import { actionError } from './actions/errors'
 import { assertPageAccessForUser } from './member-access'
 import { getDisplayName } from './users'
-import { isValidDay, isValidTimeZone, todayInZone, zonedDayBounds } from './care-time'
+import { anyZoneDayWindow, isValidDay, isValidTimeZone, todayInZone, zonedDayBoundsCached, type DayBounds } from './care-time'
 import { FAMILY_TIME_ZONE } from './formatting'
 import { CARE_ANALYTICS_MAX_DAYS, CARE_LIMITS, FEED_KINDS, TIMER_KINDS, type TimerKind } from './care-events'
 import {
@@ -130,26 +130,28 @@ function revalidateTracker(babyId: string) {
   revalidatePath(`/baby/${babyId}/tracker`)
 }
 
-export async function getTrackerDayCore(supabase: SupabaseClient, userId: string, babyId: string, day: string, tz: string): Promise<CareEvent[]> {
+export async function getTrackerDayCore(supabase: SupabaseClient, userId: string, babyId: string, day: string): Promise<CareEvent[]> {
   const contextLogger = logger.child({ function: getTrackerDayCore.name, babyId, day })
   await assertTrackerAccessForUser(supabase, userId, babyId)
   if (typeof day !== 'string' || !DAY_RE.test(day)) throw await actionError('careInvalidTime')
 
-  const bounds = zonedDayBounds(day, tz)
-
-  // Start 24h before the day: an entry can last at most 24h, so anything that
-  // began earlier can't reach into this day (running timers are shown in the now panel).
+  // Each row is judged against `day` in its own zone, so fetch the widest window any zone
+  // can map to that day, with 24h before it: an entry can last at most 24h, so anything
+  // that began earlier can't reach into this day (running timers are shown in the now panel).
+  const window = anyZoneDayWindow(day)
   const { data, error } = await supabase
     .from('care_events')
     .select('*')
     .eq('baby_id', babyId)
-    .gte('started_at', new Date(bounds.start.getTime() - DAY_MS).toISOString())
-    .lt('started_at', bounds.end.toISOString())
+    .gte('started_at', new Date(window.start.getTime() - DAY_MS).toISOString())
+    .lt('started_at', window.end.toISOString())
     .order('started_at', { ascending: false })
 
   if (error) { contextLogger.error(error, 'Error fetching care events'); throw error }
 
+  const cache = new Map<string, DayBounds>()
   const rows = data.filter((e) => {
+    const bounds = zonedDayBoundsCached(day, e.time_zone, cache)
     if (new Date(e.started_at).getTime() >= bounds.end.getTime()) return false
     if (e.ongoing) return true
     return new Date(e.ended_at ?? e.started_at).getTime() >= bounds.start.getTime()
@@ -168,7 +170,6 @@ export async function getTrackerRangeCore(
   babyId: string,
   from: string,
   to: string,
-  tz: string,
 ): Promise<CareAnalyticsRow[]> {
   const contextLogger = logger.child({ function: getTrackerRangeCore.name, babyId, from, to })
   await assertTrackerAccessForUser(supabase, userId, babyId)
@@ -180,8 +181,9 @@ export async function getTrackerRangeCore(
 
   // Same 24h look-back as the day read: an entry lasts at most 24h, so
   // anything that began earlier can't reach into the range.
-  const startIso = new Date(zonedDayBounds(from, tz).start.getTime() - DAY_MS).toISOString()
-  const endIso = zonedDayBounds(to, tz).end.toISOString()
+  // Widened to any zone's version of the range; the analytics code buckets each row in its own zone.
+  const startIso = new Date(anyZoneDayWindow(from).start.getTime() - DAY_MS).toISOString()
+  const endIso = anyZoneDayWindow(to).end.toISOString()
 
   const rows: CareAnalyticsRow[] = []
   for (let offset = 0; ; offset += RANGE_PAGE_SIZE) {
@@ -205,13 +207,13 @@ export async function getTrackerRangeCore(
 }
 
 // Local day of the baby's first entry, or null when nothing is logged (drives "all").
-export async function getTrackerFirstDayCore(supabase: SupabaseClient, userId: string, babyId: string, tz: string): Promise<string | null> {
+export async function getTrackerFirstDayCore(supabase: SupabaseClient, userId: string, babyId: string): Promise<string | null> {
   const contextLogger = logger.child({ function: getTrackerFirstDayCore.name, babyId })
   await assertTrackerAccessForUser(supabase, userId, babyId)
 
   const { data, error } = await supabase
     .from('care_events')
-    .select('started_at')
+    .select('started_at, time_zone')
     .eq('baby_id', babyId)
     .order('started_at', { ascending: true })
     .limit(1)
@@ -219,7 +221,7 @@ export async function getTrackerFirstDayCore(supabase: SupabaseClient, userId: s
 
   if (error) { contextLogger.error(error, 'Error fetching first care event'); throw error }
   if (!data) return null
-  return todayInZone(tz, new Date(data.started_at))
+  return todayInZone(data.time_zone, new Date(data.started_at))
 }
 
 export async function getTrackerNowCore(supabase: SupabaseClient, userId: string, babyId: string): Promise<TrackerNow> {

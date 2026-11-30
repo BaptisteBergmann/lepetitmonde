@@ -95,7 +95,7 @@ export function registerTrackerTools(server: McpServer, ctx: ToolContext) {
       const state = await getTrackerNowCore(admin, userId, babyId)
       const now = new Date(state.now)
       const today = todayInZone(tz, now)
-      const events = await getTrackerDayCore(admin, userId, babyId, today, tz)
+      const events = await getTrackerDayCore(admin, userId, babyId, today)
       const totals = computeDayTotals(events, today, now)
       return {
         now: state.now,
@@ -131,7 +131,7 @@ export function registerTrackerTools(server: McpServer, ctx: ToolContext) {
       const tz = timeZone ?? await getTrackerDefaultTimeZoneCore(admin, userId, babyId)
       const now = new Date()
       const target = day ?? todayInZone(tz, now)
-      const events = await getTrackerDayCore(admin, userId, babyId, target, tz)
+      const events = await getTrackerDayCore(admin, userId, babyId, target)
       return {
         day: target,
         timeZone: tz,

@@ -70,7 +70,7 @@ async function trackerSection(supabase: SupabaseClient, userId: string, babyId: 
   const now = new Date()
   const days = period === 'day' ? [date] : Array.from({ length: 7 }, (_, i) => shiftDay(date, i - 6))
   const perDay = await Promise.all(days.map(async (day) => {
-    const events = await getTrackerDayCore(supabase, userId, babyId, day, tz)
+    const events = await getTrackerDayCore(supabase, userId, babyId, day)
     return { day, totals: computeDayTotals(events, day, now) }
   }))
 

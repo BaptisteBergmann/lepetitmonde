@@ -47,17 +47,17 @@ async function toResult(fn: () => Promise<void>): Promise<CareResult> {
 
 export async function getTrackerDay(babyId: string, day: string): Promise<CareEvent[]> {
   const userId = await requireUserId()
-  return getTrackerDayCore(await createClient(), userId, babyId, day, await getRequestTimeZone())
+  return getTrackerDayCore(await createClient(), userId, babyId, day)
 }
 
 export async function getTrackerRange(babyId: string, from: string, to: string): Promise<CareAnalyticsRow[]> {
   const userId = await requireUserId()
-  return getTrackerRangeCore(await createClient(), userId, babyId, from, to, await getRequestTimeZone())
+  return getTrackerRangeCore(await createClient(), userId, babyId, from, to)
 }
 
 export async function getTrackerFirstDay(babyId: string): Promise<string | null> {
   const userId = await requireUserId()
-  return getTrackerFirstDayCore(await createClient(), userId, babyId, await getRequestTimeZone())
+  return getTrackerFirstDayCore(await createClient(), userId, babyId)
 }
 
 export async function getTrackerNow(babyId: string): Promise<TrackerNow> {

@@ -13,7 +13,6 @@ export async function CareLog({
   babyId,
   events,
   day,
-  tz,
   isToday,
 }: {
   babyId: string
@@ -36,9 +35,10 @@ export async function CareLog({
   }
 
   // Time only when the instant falls on the selected day, otherwise "22 Oct at 22:30".
-  const label = (iso: string) => {
-    const parts = formatDateAtTimeParts(iso, locale, tz)
-    return todayInZone(tz, new Date(iso)) === day ? parts.time : tCommon('dateAtTime', parts)
+  // Both are read in the entry's own zone, so a Paris 22:00 stays 22:00 on a trip.
+  const label = (iso: string, zone: string) => {
+    const parts = formatDateAtTimeParts(iso, locale, zone)
+    return todayInZone(zone, new Date(iso)) === day ? parts.time : tCommon('dateAtTime', parts)
   }
 
   return (
@@ -46,12 +46,12 @@ export async function CareLog({
       {events.map((event) => {
         const config = CARE_KIND_CONFIG[event.kind]
         const Icon = config.icon
-        const start = label(event.started_at)
+        const start = label(event.started_at, event.time_zone)
         const durationMs = event.ended_at ? new Date(event.ended_at).getTime() - new Date(event.started_at).getTime() : null
         const timeLine = event.ongoing
           ? `${start} – ${t('log.ongoing')}`
           : event.ended_at
-            ? `${start} – ${label(event.ended_at)}${durationMs !== null ? ` · ${formatDuration(durationMs, (key, values) => t(`duration.${key}`, values))}` : ''}`
+            ? `${start} – ${label(event.ended_at, event.time_zone)}${durationMs !== null ? ` · ${formatDuration(durationMs, (key, values) => t(`duration.${key}`, values))}` : ''}`
             : start
 
         return (
