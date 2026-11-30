@@ -4,6 +4,12 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-11-30
 
+- `4459656` style(offline): drop the unused catch binding
+- `ebda11c` fix(offline): format snapshot and queued entries in their own zone
+- `ee2d8be` fix(mcp): default get_digest zone to the baby's latest entry zone
+- `c76966c` fix(tracker): fall back to the device zone when the browser lacks a stored zone
+- `3c25544` fix(tracker): never let a stored unknown zone throw on server reads
+- `5bbf2e0` fix(digest): drop unused tz param from trackerSection
 - `09102a4` docs(tracker): document per-entry time zones
 - `1b90ec3` feat(tracker): hint the zone on entries logged elsewhere
 - `9da2422` feat(tracker): analytics by each entry's local day
