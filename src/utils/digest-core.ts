@@ -5,7 +5,7 @@ import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { actionError, ActionError } from './actions/errors'
 import { getTrackerDayCore, getTrackerNowCore, type CareEvent } from './care-core'
-import { computeDayTotals, formatInZone, shiftDay, todayInZone, zonedDayBounds, type DayTotals } from './care-time'
+import { computeDayTotals, formatInZone, shiftDay, todayInZone, type DayTotals } from './care-time'
 import { listEventsCore } from './events-core'
 import { logger } from './logger'
 import { assertPageAccessForUser, getMemberAccess } from './member-access'
@@ -68,7 +68,7 @@ async function trackerSection(supabase: SupabaseClient, userId: string, babyId: 
   const days = period === 'day' ? [date] : Array.from({ length: 7 }, (_, i) => shiftDay(date, i - 6))
   const perDay = await Promise.all(days.map(async (day) => {
     const events = await getTrackerDayCore(supabase, userId, babyId, day, tz)
-    return { day, totals: computeDayTotals(events, zonedDayBounds(day, tz), now) }
+    return { day, totals: computeDayTotals(events, day, now) }
   }))
 
   if (period === 'week') {

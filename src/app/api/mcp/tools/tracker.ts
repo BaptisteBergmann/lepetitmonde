@@ -9,7 +9,6 @@ import {
   parseZonedDateTime,
   suggestNextSide,
   todayInZone,
-  zonedDayBounds,
 } from '@utils/care-time'
 import {
   createCareEventCore,
@@ -88,7 +87,7 @@ export function registerTrackerTools(server: McpServer, ctx: ToolContext) {
       const now = new Date(state.now)
       const today = todayInZone(tz, now)
       const events = await getTrackerDayCore(admin, userId, babyId, today, tz)
-      const totals = computeDayTotals(events, zonedDayBounds(today, tz), now)
+      const totals = computeDayTotals(events, today, now)
       return {
         now: state.now,
         today,
@@ -127,7 +126,7 @@ export function registerTrackerTools(server: McpServer, ctx: ToolContext) {
         day: target,
         timeZone: tz,
         entries: events.map((event) => formatEntry(event, tz)),
-        totals: formatTotals(computeDayTotals(events, zonedDayBounds(target, tz), now)),
+        totals: formatTotals(computeDayTotals(events, target, now)),
       }
     }),
   )

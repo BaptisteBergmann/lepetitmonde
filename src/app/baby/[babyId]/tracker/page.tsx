@@ -4,7 +4,7 @@ import { getTrackerDay, getTrackerNow } from "@/utils/actions/care_events";
 import { getBaby } from "@/utils/actions/baby";
 import { getAuthUser } from "@/utils/supabase/auth";
 import { getRequestTimeZone } from "@/utils/care-timezone";
-import { parseDayParam, todayInZone, computeDayTotals, zonedDayBounds } from "@/utils/care-time";
+import { parseDayParam, todayInZone, computeDayTotals } from "@/utils/care-time";
 import { formatDuration } from "@/utils/care-duration";
 import Link from "next/link";
 import { cn } from "@/utils/utils";
@@ -36,7 +36,6 @@ export default async function TrackerPage({
   const now = new Date();
   const today = todayInZone(tz, now);
   const day = parseDayParam(dayParam, tz, now);
-  const bounds = zonedDayBounds(day, tz);
 
   const [events, nowState, baby, { data: { user } }] = await Promise.all([
     getTrackerDay(babyId, day),
@@ -47,7 +46,7 @@ export default async function TrackerPage({
   // The offline quick-log shows the baby's name, so it is saved with the snapshot (getBaby returns [] when unavailable).
   const babyName = Array.isArray(baby) ? t('title') : baby.baby_surname;
 
-  const { feedCount, bottleMl, sleepMs, wetCount, dirtyCount, pumpCount, pumpMl, refluxCount } = computeDayTotals(events, bounds, now);
+  const { feedCount, bottleMl, sleepMs, wetCount, dirtyCount, pumpCount, pumpMl, refluxCount } = computeDayTotals(events, day, now);
   const durationT = (key: 'hm' | 'h' | 'm', values: { h: number; m: number }) => t(`duration.${key}`, values);
 
   const stats = [

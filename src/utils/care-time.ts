@@ -2,9 +2,10 @@ import { FAMILY_TIME_ZONE } from '@utils/formatting'
 import { FEED_KINDS, type BreastSide, type CareKind } from '@utils/care-events'
 
 // Pure, client-safe helpers for the tracker. Timestamps are stored as UTC
-// timestamptz; "a day" is the calendar day in the viewing device's zone, so
-// everything here takes the zone explicitly. The server-only cookie reader
-// lives in care-timezone.ts.
+// timestamptz and every entry carries the IANA zone it was logged in, so
+// everything here takes the zone explicitly. A day total counts the calendar
+// day in each entry's own zone; "today" is the viewer's. The server-only
+// cookie reader lives in care-timezone.ts.
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/
 const TZ_CHARSET_RE = /^[A-Za-z0-9_/+-]+$/
@@ -33,17 +34,38 @@ export function isValidTimeZone(value: string): boolean {
   }
 }
 
+// Building an Intl.DateTimeFormat is slow and analytics calls this per row.
+const formatters = new Map<string, Intl.DateTimeFormat>()
+
+function zoneFormatter(tz: string): Intl.DateTimeFormat {
+  let f = formatters.get(tz)
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    })
+    formatters.set(tz, f)
+  }
+  return f
+}
+
+// The zone of the device running this code; client-safe.
+export function deviceTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || FAMILY_TIME_ZONE
+  } catch {
+    return FAMILY_TIME_ZONE
+  }
+}
+
 function zoneParts(date: Date, tz: string) {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: tz,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(date)
+  const parts = zoneFormatter(tz).formatToParts(date)
   const get = (type: string) => Number(parts.find((p) => p.type === type)?.value)
   return { year: get('year'), month: get('month'), day: get('day'), hour: get('hour'), minute: get('minute'), second: get('second') }
 }
@@ -147,9 +169,41 @@ export function formatInZone(date: Date, tz: string): string {
   return `${p.year}-${pad(p.month)}-${pad(p.day)} ${pad(p.hour)}:${pad(p.minute)}`
 }
 
+// `YYYY-MM-DDTHH:mm` wall clock in `tz`, the value format of datetime-local.
+// Inverse of parseZonedDateTime.
+export function toZonedInput(date: Date, tz: string): string {
+  const p = zoneParts(date, tz)
+  return `${p.year}-${pad(p.month)}-${pad(p.day)}T${pad(p.hour)}:${pad(p.minute)}`
+}
+
 // Half-open [start, end): handles the 23h and 25h DST days.
 export function zonedDayBounds(day: string, tz: string): { start: Date; end: Date } {
   return { start: localMidnight(day, tz), end: localMidnight(shiftDay(day, 1), tz) }
+}
+
+export type DayBounds = { start: Date; end: Date }
+
+// Memoised zonedDayBounds, scoped to one computation: pass the same Map for the
+// whole loop and drop it afterwards.
+export function zonedDayBoundsCached(day: string, tz: string, cache: Map<string, DayBounds>): DayBounds {
+  const key = `${day}|${tz}`
+  let b = cache.get(key)
+  if (!b) {
+    b = zonedDayBounds(day, tz)
+    cache.set(key, b)
+  }
+  return b
+}
+
+// Widest UTC interval that can contain local day `day` in any zone (UTC-12 to
+// UTC+14), for fetching rows before filtering them by their own zone.
+export function anyZoneDayWindow(day: string): { start: Date; end: Date } {
+  const [y, m, d] = day.split('-').map(Number)
+  const HOUR = 3_600_000
+  return {
+    start: new Date(Date.UTC(y, m - 1, d) - 14 * HOUR),
+    end: new Date(Date.UTC(y, m - 1, d + 1) + 12 * HOUR),
+  }
 }
 
 export type TimedEvent = {
@@ -157,6 +211,7 @@ export type TimedEvent = {
   started_at: string
   ended_at: string | null
   ongoing: boolean
+  time_zone: string
 }
 
 // Milliseconds of the event that fall inside the day. A running event counts
@@ -188,20 +243,25 @@ export type DayTotals = {
 }
 
 // Feeds, bottles, diapers, pumping and reflux count by the day they started on; sleep is clamped to the day.
-// A "both" diaper counts once in wet and once in dirty.
+// "The day" is `day` in each event's own zone. A "both" diaper counts once in wet and once in dirty.
 export function computeDayTotals(
   events: (TimedEvent & { amount_ml: number | null; pee: boolean | null; poop: boolean | null })[],
-  bounds: { start: Date; end: Date },
+  day: string,
   now: Date,
 ): DayTotals {
+  const cache = new Map<string, DayBounds>()
   const startedToday = events.filter((e) => {
+    const bounds = zonedDayBoundsCached(day, e.time_zone, cache)
     const started = new Date(e.started_at)
     return started >= bounds.start && started < bounds.end
   })
+  const sleepMs = events
+    .filter((e) => e.kind === 'sleep')
+    .reduce((sum, e) => sum + overlapMs(e, zonedDayBoundsCached(day, e.time_zone, cache), now), 0)
   return {
     feedCount: startedToday.filter((e) => (FEED_KINDS as readonly string[]).includes(e.kind)).length,
     bottleMl: startedToday.reduce((sum, e) => sum + (e.kind === 'bottle' ? (e.amount_ml ?? 0) : 0), 0),
-    sleepMs: totalSleepMs(events, bounds, now),
+    sleepMs,
     wetCount: startedToday.filter((e) => e.kind === 'diaper' && e.pee).length,
     dirtyCount: startedToday.filter((e) => e.kind === 'diaper' && e.poop).length,
     pumpCount: startedToday.filter((e) => e.kind === 'pumping').length,
