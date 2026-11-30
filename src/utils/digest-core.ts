@@ -5,7 +5,7 @@ import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { actionError, ActionError } from './actions/errors'
 import { getTrackerDayCore, getTrackerNowCore, type CareEvent } from './care-core'
-import { computeDayTotals, formatInZone, shiftDay, todayInZone, type DayTotals } from './care-time'
+import { computeDayTotals, entryZone, formatInZone, shiftDay, todayInZone, type DayTotals } from './care-time'
 import { listEventsCore } from './events-core'
 import { logger } from './logger'
 import { assertPageAccessForUser, getMemberAccess } from './member-access'
@@ -34,7 +34,7 @@ function totals(t: DayTotals) {
 
 // Local times are in the entry's own zone, which is also returned.
 function entry(event: CareEvent) {
-  const tz = event.time_zone
+  const tz = entryZone(event)
   return {
     id: event.id,
     kind: event.kind,

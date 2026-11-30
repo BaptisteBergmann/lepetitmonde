@@ -1,6 +1,7 @@
 import { CARE_ANALYTICS_MAX_DAYS, FEED_KINDS } from '@utils/care-events'
 import {
   anyZoneDayWindow,
+  entryZone,
   overlapMs,
   parseZonedDateTime,
   shiftDay,
@@ -301,7 +302,7 @@ export function computeTrackerAnalytics(rows: AnalyticsRow[], opts: ComputeOptio
 
   for (const e of sorted) {
     const startMs = new Date(e.started_at).getTime()
-    const zone = e.time_zone
+    const zone = entryZone(e)
     const startDay = todayInZone(zone, new Date(startMs))
     // Started after the span (the fetch window is wider than any one zone's days): nothing to count.
     if (startDay > to) continue
@@ -461,7 +462,7 @@ export function computeTrackerAnalytics(rows: AnalyticsRow[], opts: ComputeOptio
       const startMs = new Date(e.started_at).getTime()
       if (startMs >= guardEnd) break
       // The entry's own day and minutes since its own midnight, clamped to the row's length.
-      const own = ownBounds(dayKeys[i], e.time_zone)
+      const own = ownBounds(dayKeys[i], entryZone(e))
       const oStart = own.start.getTime()
       const oEnd = own.end.getTime()
       const toMin = (ms: number) => Math.min(dayMin, Math.max(0, Math.round((ms - oStart) / 60_000)))

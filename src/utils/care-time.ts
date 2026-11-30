@@ -22,6 +22,18 @@ export function resolveTimeZone(value: string | null | undefined): string {
   }
 }
 
+// Zone of a stored entry for server-side reads: a row written with a zone this runtime's
+// ICU doesn't know must not make Intl throw, so it falls back to FAMILY_TIME_ZONE.
+const zoneCache = new Map<string, string>()
+export function entryZone(row: { time_zone: string }): string {
+  let zone = zoneCache.get(row.time_zone)
+  if (zone === undefined) {
+    zone = resolveTimeZone(row.time_zone)
+    if (zoneCache.size < 200) zoneCache.set(row.time_zone, zone)
+  }
+  return zone
+}
+
 // Strict variant of resolveTimeZone for API callers: a typo'd zone must be
 // reported, not silently replaced by the family zone.
 export function isValidTimeZone(value: string): boolean {
@@ -251,13 +263,13 @@ export function computeDayTotals(
 ): DayTotals {
   const cache = new Map<string, DayBounds>()
   const startedToday = events.filter((e) => {
-    const bounds = zonedDayBoundsCached(day, e.time_zone, cache)
+    const bounds = zonedDayBoundsCached(day, entryZone(e), cache)
     const started = new Date(e.started_at)
     return started >= bounds.start && started < bounds.end
   })
   const sleepMs = events
     .filter((e) => e.kind === 'sleep')
-    .reduce((sum, e) => sum + overlapMs(e, zonedDayBoundsCached(day, e.time_zone, cache), now), 0)
+    .reduce((sum, e) => sum + overlapMs(e, zonedDayBoundsCached(day, entryZone(e), cache), now), 0)
   return {
     feedCount: startedToday.filter((e) => (FEED_KINDS as readonly string[]).includes(e.kind)).length,
     bottleMl: startedToday.reduce((sum, e) => sum + (e.kind === 'bottle' ? (e.amount_ml ?? 0) : 0), 0),

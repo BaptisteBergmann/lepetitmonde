@@ -12,7 +12,7 @@ import { logger } from './logger'
 import { actionError } from './actions/errors'
 import { assertPageAccessForUser } from './member-access'
 import { getDisplayName } from './users'
-import { anyZoneDayWindow, isValidDay, isValidTimeZone, todayInZone, zonedDayBoundsCached, type DayBounds } from './care-time'
+import { anyZoneDayWindow, entryZone, isValidDay, isValidTimeZone, todayInZone, zonedDayBoundsCached, type DayBounds } from './care-time'
 import { FAMILY_TIME_ZONE } from './formatting'
 import { CARE_ANALYTICS_MAX_DAYS, CARE_LIMITS, FEED_KINDS, TIMER_KINDS, type TimerKind } from './care-events'
 import {
@@ -151,7 +151,7 @@ export async function getTrackerDayCore(supabase: SupabaseClient, userId: string
 
   const cache = new Map<string, DayBounds>()
   const rows = data.filter((e) => {
-    const bounds = zonedDayBoundsCached(day, e.time_zone, cache)
+    const bounds = zonedDayBoundsCached(day, entryZone(e), cache)
     if (new Date(e.started_at).getTime() >= bounds.end.getTime()) return false
     if (e.ongoing) return true
     return new Date(e.ended_at ?? e.started_at).getTime() >= bounds.start.getTime()
@@ -221,7 +221,7 @@ export async function getTrackerFirstDayCore(supabase: SupabaseClient, userId: s
 
   if (error) { contextLogger.error(error, 'Error fetching first care event'); throw error }
   if (!data) return null
-  return todayInZone(data.time_zone, new Date(data.started_at))
+  return todayInZone(entryZone(data), new Date(data.started_at))
 }
 
 export async function getTrackerNowCore(supabase: SupabaseClient, userId: string, babyId: string): Promise<TrackerNow> {

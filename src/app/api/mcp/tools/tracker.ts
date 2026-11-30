@@ -8,6 +8,7 @@ import {
   parseZonedDateTime,
   suggestNextSide,
   todayInZone,
+  entryZone,
 } from '@utils/care-time'
 import {
   createCareEventCore,
@@ -41,7 +42,7 @@ const TIME_HELP =
 // Every timestamp comes back as ISO UTC and as local wall-clock time in the entry's own
 // zone, so the model doesn't redo the conversion.
 function formatEntry(event: CareEvent) {
-  const tz = event.time_zone
+  const tz = entryZone(event)
   return {
     id: event.id,
     kind: event.kind,
