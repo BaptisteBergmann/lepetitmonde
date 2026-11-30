@@ -8,7 +8,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import type { CareResult } from '@utils/care-validation'
 import { createCareEvent } from '@utils/actions/care_events'
 import type { CareEvent, TrackerNow } from '@utils/actions/care_events'
-import { formatDateAtTimeParts, zoneHint } from '@utils/formatting'
+import { formatDateAtTimeParts } from '@utils/formatting'
 import { deviceTimeZone, displayZone } from '@utils/care-time'
 import { CareEventModal } from './care_event_modal'
 import { Elapsed } from './elapsed'
@@ -48,10 +48,7 @@ export function DiaperCard({
   const t = useTranslations('tracker')
   const locale = useLocale()
   const last = state.lastDiaper
-  // Zone name only when the entry was logged at another UTC offset than the viewer's (the tz prop, so SSR matches).
-  const lastHint = last ? zoneHint(displayZone(last.time_zone, tz), tz, new Date(last.started_at), locale) : null
-  const lastRawTime = last ? formatDateAtTimeParts(last.started_at, locale, displayZone(last.time_zone, tz)).time : ''
-  const lastTime = lastHint ? t('zone.inline', { time: lastRawTime, zone: lastHint.city }) : lastRawTime
+  const lastTime = last ? formatDateAtTimeParts(last.started_at, locale, displayZone(last.time_zone, tz)).time : ''
   const [strip, setStrip] = useState<Strip>(null)
   const [stripFocused, setStripFocused] = useState(false)
   // Snapshot taken when the button is pressed: a realtime update must not retarget Save/Delete to a newer row.

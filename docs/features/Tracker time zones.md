@@ -30,11 +30,11 @@ The edit modal reads and writes its `datetime-local` fields in the **entry's own
 - An entry belongs to a day when it overlaps that day in its own zone. The day view fetches the widest window any zone can map to the day, then filters each row on its own bounds (`anyZoneDayWindow`, `zonedDayBounds`).
 - Day totals take the day string and bucket each entry in its own zone (`computeDayTotals`).
 - Analytics: starts, sleep splitting, the 07:00 to 19:00 windows and naps use the entry's zone. Feed gaps stay real start-to-start differences, attributed to the later feed's day. The history timeline keeps the viewer's row length and places each entry at its own minutes since its own midnight.
-- Zone hint: an entry at a different UTC offset than the viewer shows a small city chip on the log row, inline text on the running timer and last diaper, and the modal note. Same-offset zones (Paris and Brussels) show nothing.
+- No zone label on the log, running timer or last diaper: entries just show their own local time. Only the edit modal names the zone, when its UTC offset differs from the device's (same-offset zones such as Paris and Brussels show nothing).
 
 ## Edge cases
 
-- Westward trip: local times repeat, so the list (real `started_at` order) can look out of order on the travel day. The chip explains it.
+- Westward trip: local times repeat, so the list (real `started_at` order) can look out of order on the travel day.
 - A sleep spanning a zone change shows both ends in its start zone.
 - A timer started in another zone can land on the viewer's "tomorrow" near midnight and stay out of totals until the viewer's day catches up.
 - On a DST day, an entry from another zone can be placed up to 1 h off within a history row.

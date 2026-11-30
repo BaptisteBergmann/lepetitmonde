@@ -1443,11 +1443,7 @@
       "ongoing": "Ongoing",
       "noAmount": "Amount not set",
       "editEntry": "Edit: {summary}",
-      "zoneHintLabel": "Time in {zone}",
       "add": "Add entry"
-    },
-    "zone": {
-      "inline": "{time} ({zone})"
     },
     "now": {
       "heading": "Right now"

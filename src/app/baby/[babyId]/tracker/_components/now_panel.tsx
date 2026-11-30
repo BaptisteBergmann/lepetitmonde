@@ -26,7 +26,7 @@ import {
   type TimerKind,
 } from '@utils/care-events'
 import { deviceTimeZone, displayZone, suggestNextSide } from '@utils/care-time'
-import { formatDateAtTimeParts, zoneHint } from '@utils/formatting'
+import { formatDateAtTimeParts } from '@utils/formatting'
 import { cn } from '@utils/utils'
 import { ChoiceGroup } from '@/components/choice_group'
 import { CareEventModal } from './care_event_modal'
@@ -630,10 +630,7 @@ function RunningCard({
   const [side, setSide] = useState<BreastSide | null>(event.breast_side)
   const [editing, setEditing] = useState(false)
   const eventZone = displayZone(event.time_zone, tz)
-  const rawTime = formatDateAtTimeParts(event.started_at, locale, eventZone).time
-  // The viewer's zone comes from the prop, not the browser, so server and client render the same.
-  const hint = zoneHint(eventZone, tz, new Date(event.started_at), locale)
-  const time = hint ? t('zone.inline', { time: rawTime, zone: hint.city }) : rawTime
+  const time = formatDateAtTimeParts(event.started_at, locale, eventZone).time
   const tooLong = new Date(now).getTime() - new Date(event.started_at).getTime() > CARE_LIMITS.staleTimerMs
 
   return (

@@ -1443,11 +1443,7 @@
       "ongoing": "En cours",
       "noAmount": "Quantité non notée",
       "editEntry": "Modifier : {summary}",
-      "zoneHintLabel": "Heure : {zone}",
       "add": "Ajouter une entrée"
-    },
-    "zone": {
-      "inline": "{time} ({zone})"
     },
     "now": {
       "heading": "En ce moment"
