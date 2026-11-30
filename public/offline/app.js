@@ -12,6 +12,12 @@
   var FLASH_MS = 1500;
   var RETURN_DELAY_MS = 1200;
   var RECENT_TAP_MS = 4000;
+
+  // Sent with each logged entry so it keeps the wall-clock time it was lived in; the server
+  // falls back to the tz cookie when this is missing or unknown.
+  function deviceZone() {
+    try { return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined; } catch (e) { return undefined; }
+  }
   var BACKOFF_S = [5, 15, 30, 60];
   var MAX_ROWS = 50;
   var OLD_ROW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -257,7 +263,7 @@
     var startedAt = new Date().toISOString();
     var op;
     try {
-      op = await Q.enqueue(state.userId, state.babyId, 'create', { id: Q.newId(), kind: 'diaper', startedAt: startedAt, pee: pee, poop: poop });
+      op = await Q.enqueue(state.userId, state.babyId, 'create', { id: Q.newId(), kind: 'diaper', startedAt: startedAt, pee: pee, poop: poop, timeZone: deviceZone() });
     } catch {
       setSaveError(t('saveFailed'));
       return;
@@ -283,7 +289,7 @@
     if (!(await tapGuard())) return;
     setSaveError('');
     try {
-      await Q.enqueue(state.userId, state.babyId, 'startTimer', { id: Q.newId(), kind: 'sleep', startedAt: new Date().toISOString() });
+      await Q.enqueue(state.userId, state.babyId, 'startTimer', { id: Q.newId(), kind: 'sleep', startedAt: new Date().toISOString(), timeZone: deviceZone() });
     } catch { setSaveError(t('saveFailed')); return; }
     showConfirmation(savedText(), null, t('sleepStartSaved'));
     await refreshOps();

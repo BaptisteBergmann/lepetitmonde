@@ -80,6 +80,8 @@
           };
           var side = op.payload.side || start.payload.side;
           if (side) payload.side = side;
+          // The zone the timer was started in, kept for the merged create.
+          if (start.payload.timeZone) payload.timeZone = start.payload.timeZone;
           out[idx] = {
             opId: start.opId, userId: start.userId, babyId: start.babyId, type: 'create',
             payload: payload, createdAt: start.createdAt, status: 'pending',

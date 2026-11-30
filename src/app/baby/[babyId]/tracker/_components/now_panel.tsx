@@ -25,7 +25,7 @@ import {
   type RefluxSeverity,
   type TimerKind,
 } from '@utils/care-events'
-import { suggestNextSide } from '@utils/care-time'
+import { deviceTimeZone, suggestNextSide } from '@utils/care-time'
 import { formatDateAtTimeParts } from '@utils/formatting'
 import { cn } from '@utils/utils'
 import { ChoiceGroup } from '@/components/choice_group'
@@ -150,10 +150,11 @@ export function NowPanel({
       setOpenAction(null)
       const id = crypto.randomUUID()
       const startedAt = new Date().toISOString()
-      void run(`start-${kind}`, () => startCareTimer(babyId, kind as TimerKind, { id }), {
+      const timeZone = deviceTimeZone()
+      void run(`start-${kind}`, () => startCareTimer(babyId, kind as TimerKind, { id, timeZone }), {
         announce: t('announce.sleepStarted'),
         errorKey: 'start',
-        offline: { type: 'startTimer', payload: { id, kind, startedAt } },
+        offline: { type: 'startTimer', payload: { id, kind, startedAt, timeZone } },
       })
       return
     }
@@ -161,7 +162,7 @@ export function NowPanel({
   }
 
   const startFeed = (side: BreastSide) =>
-    run(`side-${side}`, () => startCareTimer(babyId, 'breastfeed', { side }), {
+    run(`side-${side}`, () => startCareTimer(babyId, 'breastfeed', { side, timeZone: deviceTimeZone() }), {
       announce: t('announce.feedStarted'),
       errorKey: 'start',
       onSuccess: () => setOpenAction(null),
@@ -170,6 +171,7 @@ export function NowPanel({
   const logBottle = (amountMl?: number) =>
     run(amountMl ? 'bottle' : 'bottle-none', () => createCareEvent(babyId, {
       kind: 'bottle',
+      timeZone: deviceTimeZone(),
       ...(amountMl ? { amountMl } : {}),
     }), {
       announce: t('announce.bottleLogged'),
@@ -180,6 +182,7 @@ export function NowPanel({
   const logPump = (amountMl?: number, side?: BreastSide | null) =>
     run(amountMl ? 'pump' : 'pump-none', () => createCareEvent(babyId, {
       kind: 'pumping',
+      timeZone: deviceTimeZone(),
       ...(amountMl ? { amountMl } : {}),
       ...(side ? { side } : {}),
     }), {
@@ -191,6 +194,7 @@ export function NowPanel({
   const logReflux = (severity?: RefluxSeverity) =>
     run(severity ? `reflux-${severity}` : 'reflux-none', () => createCareEvent(babyId, {
       kind: 'reflux',
+      timeZone: deviceTimeZone(),
       ...(severity ? { refluxSeverity: severity } : {}),
     }), {
       announce: t('announce.refluxLogged'),

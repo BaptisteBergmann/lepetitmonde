@@ -9,6 +9,7 @@ import type { CareResult } from '@utils/care-validation'
 import { createCareEvent } from '@utils/actions/care_events'
 import type { CareEvent, TrackerNow } from '@utils/actions/care_events'
 import { formatDateAtTimeParts } from '@utils/formatting'
+import { deviceTimeZone } from '@utils/care-time'
 import { CareEventModal } from './care_event_modal'
 import { Elapsed } from './elapsed'
 import type { RunOptions } from './now_panel'
@@ -83,10 +84,11 @@ export function DiaperCard({
     // entry: online the server stamps the time.
     const id = crypto.randomUUID()
     const startedAt = new Date().toISOString()
-    return run(`diaper-${action.key}`, () => createCareEvent(babyId, { id, kind: 'diaper', pee: action.pee, poop: action.poop }), {
+    const timeZone = deviceTimeZone()
+    return run(`diaper-${action.key}`, () => createCareEvent(babyId, { id, kind: 'diaper', pee: action.pee, poop: action.poop, timeZone }), {
       announce: t('announce.diaperLogged'),
       errorKey: 'save',
-      offline: { type: 'create', payload: { id, kind: 'diaper', startedAt, pee: action.pee, poop: action.poop } },
+      offline: { type: 'create', payload: { id, kind: 'diaper', startedAt, pee: action.pee, poop: action.poop, timeZone } },
       // A pee-only log clears any previous strip; a poop log waits for the refreshed state.
       // Not called for a queued tap: the "add details" strip only makes sense for a saved row.
       onSuccess: () => setStrip(action.poop ? { phase: 'awaiting', baselineId: last?.id ?? null } : null),
