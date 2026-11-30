@@ -113,6 +113,7 @@ export function OfflineRuntime({
           kind: e.kind,
           started_at: e.started_at,
           breast_side: e.breast_side,
+          time_zone: e.time_zone,
         })),
         lastDiaper: lastDiaper ? { started_at: lastDiaper.started_at, pee: lastDiaper.pee, poop: lastDiaper.poop } : null,
         lastSleep: lastSleep ? { started_at: lastSleep.started_at, ended_at: lastSleep.ended_at } : null,

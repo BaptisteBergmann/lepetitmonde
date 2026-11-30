@@ -104,11 +104,11 @@
     babyOps.forEach(function (o) { if (o.type === 'stopTimer') stopped[o.payload.eventId] = true; });
     var ongoing = (snapshot && snapshot.ongoing) || [];
     ongoing.forEach(function (t) {
-      if (!stopped[t.id]) timers[t.kind] = { id: t.id, startedAt: t.started_at, source: 'snapshot' };
+      if (!stopped[t.id]) timers[t.kind] = { id: t.id, startedAt: t.started_at, timeZone: t.time_zone, source: 'snapshot' };
     });
     babyOps.slice().sort(byCreatedAt).forEach(function (o) {
       if (o.type !== 'startTimer' || o.status === 'needs_attention' || stopped[o.payload.id]) return;
-      timers[o.payload.kind] = { id: o.payload.id, startedAt: o.payload.startedAt, source: 'queue', status: o.status };
+      timers[o.payload.kind] = { id: o.payload.id, startedAt: o.payload.startedAt, timeZone: o.payload.timeZone, source: 'queue', status: o.status };
     });
     return timers;
   }

@@ -25,7 +25,7 @@ export type OfflineSnapshot = {
   babyName: string
   locale: string
   strings: Record<string, string>
-  ongoing: { id: string; kind: string; started_at: string; breast_side: string | null }[]
+  ongoing: { id: string; kind: string; started_at: string; breast_side: string | null; time_zone?: string }[]
   lastDiaper: { started_at: string; pee: boolean | null; poop: boolean | null } | null
   lastSleep: { started_at: string; ended_at: string | null } | null
   savedAt: string

@@ -151,16 +151,21 @@
   // ------------------------------------------------------------------------ formatting
 
   function startOfDay(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
-  function timeOnly(iso) {
-    return new Intl.DateTimeFormat(locale(), { hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+  // A stored zone this browser doesn't know must not throw: fall back to the device zone.
+  function zoneOpt(zone) {
+    if (!zone) return {};
+    try { new Intl.DateTimeFormat('en', { timeZone: zone }); return { timeZone: zone }; } catch (e) { return {}; }
+  }
+  function timeOnly(iso, zone) {
+    return new Intl.DateTimeFormat(locale(), Object.assign({ hour: 'numeric', minute: '2-digit' }, zoneOpt(zone))).format(new Date(iso));
   }
   // Time of day, with the day name when it isn't today ("Yesterday 11:50 PM").
-  function timeLabel(iso) {
+  function timeLabel(iso, zone) {
     var d = new Date(iso);
     var days = Math.round((startOfDay(new Date()) - startOfDay(d)) / 86400000);
-    if (days <= 0) return timeOnly(iso);
-    if (days === 1) return t('yesterday', { time: timeOnly(iso) });
-    return new Intl.DateTimeFormat(locale(), { weekday: 'short', hour: 'numeric', minute: '2-digit' }).format(d);
+    if (days <= 0) return timeOnly(iso, zone);
+    if (days === 1) return t('yesterday', { time: timeOnly(iso, zone) });
+    return new Intl.DateTimeFormat(locale(), Object.assign({ weekday: 'short', hour: 'numeric', minute: '2-digit' }, zoneOpt(zone))).format(d);
   }
   function durationText(ms) {
     var minutes = Math.max(0, Math.floor(ms / 60000));
@@ -463,7 +468,7 @@
     return h('section', { class: 'card card-running', 'aria-labelledby': 'sleep-heading' }, [
       h('h2', { id: 'sleep-heading', class: 'label', tabindex: '-1', text: t('sleepHeading') || 'Sleep' }),
       h('p', { class: 'running-title' }, [icon('moon'), h('span', { text: t('sleepRunning', { duration: elapsed }) }), h('span', { class: 'dot', 'aria-hidden': 'true' })]),
-      h('p', { class: 'muted', text: t('sleepStartedAt', { time: timeLabel(timer.startedAt) }) }),
+      h('p', { class: 'muted', text: t('sleepStartedAt', { time: timeLabel(timer.startedAt, timer.timeZone) }) }),
       timer.source === 'snapshot' ? h('p', { class: 'muted', text: t('sleepFromSnapshot', { time: timeOnly(state.snapshot.savedAt) }) }) : null,
       h('button', { type: 'button', class: 'btn btn-primary', 'data-tap': true, 'data-key': 'sleep-stop', onclick: function (e) { if (e.currentTarget.getAttribute('aria-disabled') !== 'true') stopSleep(timer); } }, [t('stopSleep')]),
     ]);
@@ -484,26 +489,26 @@
   function sleepStartFor(op) {
     // A queued stop for a timer that started online: the start comes from the snapshot.
     var found = (state.snapshot.ongoing || []).filter(function (x) { return x.id === op.payload.eventId; })[0];
-    return found ? found.started_at : null;
+    return found ? { at: found.started_at, zone: found.time_zone } : null;
   }
 
   // One entry as { title, time, detail, iso }.
   function describe(op) {
     if (op.type === 'create' && op.payload.kind === 'diaper') {
-      return { title: diaperLabel(op.payload.pee, op.payload.poop), time: timeLabel(op.payload.startedAt), iso: op.payload.startedAt, kind: 'diaper', pee: op.payload.pee, poop: op.payload.poop };
+      return { title: diaperLabel(op.payload.pee, op.payload.poop), time: timeLabel(op.payload.startedAt, op.payload.timeZone), iso: op.payload.startedAt, kind: 'diaper', pee: op.payload.pee, poop: op.payload.poop };
     }
     if (op.type === 'create' && op.payload.kind === 'sleep') {
       var s = new Date(op.payload.startedAt).getTime();
       var e = new Date(op.payload.endedAt).getTime();
-      return { title: t('sleepRow', { start: timeLabel(op.payload.startedAt), end: timeOnly(op.payload.endedAt), duration: durationText(e - s) }), time: '', iso: op.payload.startedAt, kind: 'sleep' };
+      return { title: t('sleepRow', { start: timeLabel(op.payload.startedAt, op.payload.timeZone), end: timeOnly(op.payload.endedAt, op.payload.timeZone), duration: durationText(e - s) }), time: '', iso: op.payload.startedAt, kind: 'sleep' };
     }
     if (op.type === 'startTimer') {
-      return { title: t('sleepRowRunning', { start: timeLabel(op.payload.startedAt) }), time: '', iso: op.payload.startedAt, kind: 'sleep' };
+      return { title: t('sleepRowRunning', { start: timeLabel(op.payload.startedAt, op.payload.timeZone) }), time: '', iso: op.payload.startedAt, kind: 'sleep' };
     }
     if (op.type === 'stopTimer') {
       var from = sleepStartFor(op);
       if (from) {
-        return { title: t('sleepRow', { start: timeLabel(from), end: timeOnly(op.payload.endedAt), duration: durationText(new Date(op.payload.endedAt) - new Date(from)) }), time: '', iso: from, kind: 'sleep' };
+        return { title: t('sleepRow', { start: timeLabel(from.at, from.zone), end: timeOnly(op.payload.endedAt, from.zone), duration: durationText(new Date(op.payload.endedAt) - new Date(from.at)) }), time: '', iso: from.at, kind: 'sleep' };
       }
       return { title: t('sleepHeading') || 'Sleep', time: timeLabel(op.payload.endedAt), iso: op.payload.endedAt, kind: 'sleep' };
     }
