@@ -6,7 +6,7 @@ tags: [lepetitmonde/feature]
 
 Up: [[Baby tracker]] · Code: `src/utils/care-time.ts`, `care-core.ts`, `care-analytics.ts`, `tracker/_components/care_event_modal.tsx`, `care_log.tsx` · Migration: `20261130120000_care_events_time_zone.sql` · Plan: `.claude/plans/care-event-timezone.md`
 
-Every `care_events` row stores the IANA zone it was logged in (`time_zone`, default `Europe/Paris`). When the family travels, an entry keeps the wall-clock time it was lived: a Paris bedtime at 22:00 stays 22:00 on the day log and in [[Tracker analytics]], whatever zone the phone is in now. Timestamps themselves are still UTC; durations and feed gaps are real elapsed time.
+Every `care_events` row stores the IANA zone it was logged in (`time_zone`, default `America/Toronto`, i.e. Montréal). When the family travels, an entry keeps the wall-clock time it was lived: a Montréal bedtime at 22:00 stays 22:00 on the day log and in [[Tracker analytics]], whatever zone the phone is in now. Timestamps themselves are still UTC; durations and feed gaps are real elapsed time.
 
 ## How a zone is captured
 
@@ -14,11 +14,11 @@ The zone is fixed when the row is inserted and never changes (the column has no 
 
 | Write path | Zone used | Fallback |
 | --- | --- | --- |
-| Web quick actions, add modal | the device zone, sent as `timeZone` | the `tz` cookie, then `Europe/Paris` |
+| Web quick actions, add modal | the device zone, sent as `timeZone` | the `tz` cookie, then `America/Toronto` (Montréal) |
 | Offline quick-log page and queue | the device zone, in the `create` and `startTimer` payloads; a merged start and stop keeps the start's zone | the `tz` cookie |
-| [[MCP server]] `add_tracker_entry`, `start_tracker_timer`, `get_digest` (day boundaries only) | `timeZone` argument | the zone of the baby's latest entry (by `started_at`), `Europe/Paris` when there are none |
+| [[MCP server]] `add_tracker_entry`, `start_tracker_timer`, `get_digest` (day boundaries only) | `timeZone` argument | the zone of the baby's latest entry (by `started_at`), `America/Toronto` (Montréal) when there are none |
 
-An unknown zone (a browser with newer tzdata than the server) is not rejected: it falls back as above and is logged. A timer keeps its start zone when stopped. On read, a stored zone the runtime doesn't know never throws: the server uses `Europe/Paris` (`entryZone`), the browser the viewer's own zone (`displayZone`), and the offline page the device zone.
+An unknown zone (a browser with newer tzdata than the server) is not rejected: it falls back as above and is logged. A timer keeps its start zone when stopped. On read, a stored zone the runtime doesn't know never throws: the server uses `America/Toronto` (Montréal) (`entryZone`), the browser the viewer's own zone (`displayZone`), and the offline page the device zone.
 
 ## Editing
 

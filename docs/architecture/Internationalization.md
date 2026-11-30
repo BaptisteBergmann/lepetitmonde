@@ -16,4 +16,4 @@ Up: [[Le petit monde]] · See also [[Coding conventions]]
 
 ## Time zones
 
-Timestamps are stored in UTC. The display zone comes from a `tz` cookie set by `src/components/tz_cookie.tsx` from the device, falling back to `FAMILY_TIME_ZONE` (`Europe/Paris`). That zone is the viewer's "today" and selected day, and the fallback for tracker writes that carry no zone. Tracker entries carry their own `time_zone` and are shown in it, see [[Tracker time zones]]. Quiet hours and some server-side formatting use `FAMILY_TIME_ZONE` directly.
+Timestamps are stored in UTC. The display zone comes from a `tz` cookie set by `src/components/tz_cookie.tsx` from the device, falling back to `FAMILY_TIME_ZONE` (`America/Toronto`, i.e. Montréal). That zone is the viewer's "today" and selected day, and the fallback for tracker writes that carry no zone. Tracker entries carry their own `time_zone` and are shown in it, see [[Tracker time zones]]. Quiet hours and some server-side formatting use `FAMILY_TIME_ZONE` directly.
