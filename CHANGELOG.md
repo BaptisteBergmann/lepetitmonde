@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-11-30
 
+- `492321e` feat(tracker): send the device zone when logging
 - `ea43283` feat(tracker): store the logging zone on new entries
 - `16d946c` refactor(tracker): bucket day totals by each entry's zone
 - `c4b648b` feat(tracker): add time_zone column to care_events
