@@ -1,11 +1,23 @@
 import { CARE_ANALYTICS_MAX_DAYS, FEED_KINDS } from '@utils/care-events'
-import { overlapMs, parseZonedDateTime, zonedDayBounds, shiftDay, todayInZone, type TimedEvent } from '@utils/care-time'
+import {
+  anyZoneDayWindow,
+  overlapMs,
+  parseZonedDateTime,
+  shiftDay,
+  todayInZone,
+  zonedDayBounds,
+  zonedDayBoundsCached,
+  type DayBounds,
+  type TimedEvent,
+} from '@utils/care-time'
 
 // Pure, client-safe aggregation of care events into per-day and per-range
 // stats for the Suivi analytics page. No server imports, plain JSON out.
 //
 // Counting rules (they must match the Suivi day page, see computeDayTotals):
-// - A "day" is the local calendar day in the viewer's zone (23/25h on DST days).
+// - A "day" is the local calendar day in each entry's own zone (23/25h on DST days), so a
+//   Paris night stays a Paris night when the family travels. "Today" is the viewer's.
+//   Durations and feed gaps stay real elapsed time (UTC instants).
 // - Feeds and bottles count on the day they STARTED.
 // - Sleep is clamped to each day (overlapMs), so a 22:00-06:00 sleep adds to
 //   two days, exactly like the Suivi summary tile. A running timer counts up
@@ -218,31 +230,35 @@ function eventEndMs(e: TimedEvent, now: Date): number | null {
   return e.ended_at ? new Date(e.ended_at).getTime() : null
 }
 
-// Index of the last element of `starts` that is <= ms (-1 when before all).
-function dayIndexOf(starts: number[], ms: number): number {
-  let lo = 0
-  let hi = starts.length - 1
-  let found = -1
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1
-    if (starts[mid] <= ms) { found = mid; lo = mid + 1 } else hi = mid - 1
-  }
-  return found
-}
-
 export function computeTrackerAnalytics(rows: AnalyticsRow[], opts: ComputeOptions): TrackerAnalytics {
   const { from, to, prevFrom, tz, now } = opts
   const today = todayInZone(tz, now)
   const spanFrom = prevFrom ?? from
 
-  // Every day of the span (previous period + current), with half-open bounds from the
-  // same zonedDayBounds the Suivi day page uses.
+  // Every day of the span (previous period + current). Each entry is judged against these
+  // days in its own zone; only the history timeline's row geometry uses the viewer's zone
+  // (`dayBounds`), so a row keeps one shape whatever zone its entries came from.
   const dayKeys: string[] = []
   for (let d = spanFrom; d <= to; d = shiftDay(d, 1)) dayKeys.push(d)
+  const dayIndex = new Map(dayKeys.map((day, i) => [day, i]))
   const dayStarts = [...dayKeys, shiftDay(to, 1)].map((day) => zonedDayBounds(day, tz).start)
   const dayBounds = dayKeys.map((_, i) => ({ start: dayStarts[i], end: dayStarts[i + 1] }))
-  const startsMs = dayBounds.map((b) => b.start.getTime())
-  const endMs = dayBounds[dayBounds.length - 1].end.getTime()
+  // Per-(day, zone) caches: one entry is looked up many times, and the zones are few.
+  const boundsCache = new Map<string, DayBounds>()
+  const windowsCache = new Map<string, DayBounds>()
+  const ownBounds = (day: string, zone: string) => zonedDayBoundsCached(day, zone, boundsCache)
+  const ownWindow = (day: string, zone: string): DayBounds => {
+    const key = `${day}|${zone}`
+    let w = windowsCache.get(key)
+    if (!w) {
+      w = {
+        start: parseZonedDateTime(`${day}T${String(DAY_START_HOUR).padStart(2, '0')}:00`, zone),
+        end: parseZonedDateTime(`${day}T${String(NIGHT_START_HOUR).padStart(2, '0')}:00`, zone),
+      }
+      windowsCache.set(key, w)
+    }
+    return w
+  }
 
   const stats: DayStats[] = dayKeys.map((day) => ({
     day,
@@ -285,18 +301,23 @@ export function computeTrackerAnalytics(rows: AnalyticsRow[], opts: ComputeOptio
 
   for (const e of sorted) {
     const startMs = new Date(e.started_at).getTime()
-    const startIdx = dayIndexOf(startsMs, startMs)
-    const startsInSpan = startIdx >= 0 && startMs < endMs
+    const zone = e.time_zone
+    const startDay = todayInZone(zone, new Date(startMs))
+    // Started after the span (the fetch window is wider than any one zone's days): nothing to count.
+    if (startDay > to) continue
+    const startIdx = dayIndex.get(startDay) ?? -1
+    const startsInSpan = startIdx >= 0
 
     if (e.kind === 'sleep') {
       const end = eventEndMs(e, now)
-      // Walk every day the sleep touches, including days before it started in
-      // the span when it began in the 24h look-back.
-      for (let i = Math.max(startIdx, 0); i < dayBounds.length && startsMs[i] < (end ?? startMs + 1); i++) {
+      // Walk every day the sleep touches in its own zone, including span days it reaches
+      // when it began in the look-back before the span.
+      for (let i = Math.max(startIdx, 0); i < dayKeys.length; i++) {
+        if (ownBounds(dayKeys[i], zone).start.getTime() >= (end ?? startMs + 1)) break
         const s = stats[i]
-        const total = overlapMs(e, dayBounds[i], now)
+        const total = overlapMs(e, ownBounds(dayKeys[i], zone), now)
         if (total === 0) continue
-        const inDay = overlapMs(e, windows[i], now)
+        const inDay = overlapMs(e, ownWindow(dayKeys[i], zone), now)
         s.sleepMs += total
         s.daySleepMs += inDay
         s.nightSleepMs += total - inDay
@@ -305,7 +326,8 @@ export function computeTrackerAnalytics(rows: AnalyticsRow[], opts: ComputeOptio
         const s = stats[startIdx]
         s.logged = true
         s.longestStretchMs = Math.max(s.longestStretchMs, end === null ? 0 : Math.max(0, end - startMs))
-        if (startMs >= windows[startIdx].start.getTime() && startMs < windows[startIdx].end.getTime()) s.napCount++
+        const w = ownWindow(dayKeys[startIdx], zone)
+        if (startMs >= w.start.getTime() && startMs < w.end.getTime()) s.napCount++
       }
       continue
     }
@@ -427,9 +449,9 @@ export function computeTrackerAnalytics(rows: AnalyticsRow[], opts: ComputeOptio
   const timeline: TimelineDay[] = []
   for (let i = curEnd; i >= curStart && timeline.length < TIMELINE_MAX_DAYS; i--) {
     const b = dayBounds[i]
-    const bStart = b.start.getTime()
-    const toMin = (ms: number) => Math.round((ms - bStart) / 60_000)
-    const dayMin = toMin(b.end.getTime())
+    const dayMin = Math.round((b.end.getTime() - b.start.getTime()) / 60_000)
+    // Rows are sorted by real start, so nothing from here on can belong to this day in any zone.
+    const guardEnd = anyZoneDayWindow(dayKeys[i]).end.getTime()
     const sleeps: TimelineSleep[] = []
     const feeds: TimelineFeed[] = []
     const diapers: TimelineDiaper[] = []
@@ -437,25 +459,30 @@ export function computeTrackerAnalytics(rows: AnalyticsRow[], opts: ComputeOptio
     const refluxes: TimelineReflux[] = []
     for (const e of sorted) {
       const startMs = new Date(e.started_at).getTime()
-      if (startMs >= b.end.getTime()) break
+      if (startMs >= guardEnd) break
+      // The entry's own day and minutes since its own midnight, clamped to the row's length.
+      const own = ownBounds(dayKeys[i], e.time_zone)
+      const oStart = own.start.getTime()
+      const oEnd = own.end.getTime()
+      const toMin = (ms: number) => Math.min(dayMin, Math.max(0, Math.round((ms - oStart) / 60_000)))
       const end = eventEndMs(e, now)
       if (e.kind === 'sleep') {
-        if (end === null || end <= bStart) continue
+        if (end === null || end <= oStart || startMs >= oEnd) continue
         sleeps.push({
-          startMin: toMin(Math.max(startMs, bStart)),
-          endMin: toMin(Math.min(end, b.end.getTime())),
+          startMin: toMin(Math.max(startMs, oStart)),
+          endMin: toMin(Math.min(end, oEnd)),
           ongoing: e.ongoing,
-          continuesBefore: startMs < bStart,
-          continuesAfter: end > b.end.getTime(),
+          continuesBefore: startMs < oStart,
+          continuesAfter: end > oEnd,
         })
-      } else if (startMs >= bStart && e.kind === 'diaper') {
+      } else if (startMs >= oStart && startMs < oEnd && e.kind === 'diaper') {
         diapers.push({ startMin: toMin(startMs) })
-      } else if (startMs >= bStart && e.kind === 'pumping') {
+      } else if (startMs >= oStart && startMs < oEnd && e.kind === 'pumping') {
         pumps.push({ startMin: toMin(startMs) })
-      } else if (startMs >= bStart && e.kind === 'reflux') {
+      } else if (startMs >= oStart && startMs < oEnd && e.kind === 'reflux') {
         refluxes.push({ startMin: toMin(startMs) })
-      } else if (startMs >= bStart && (e.kind === 'breastfeed' || e.kind === 'bottle')) {
-        feeds.push({ kind: e.kind, startMin: toMin(startMs), endMin: e.kind === 'breastfeed' && end !== null ? toMin(Math.min(end, b.end.getTime())) : null })
+      } else if (startMs >= oStart && startMs < oEnd && (e.kind === 'breastfeed' || e.kind === 'bottle')) {
+        feeds.push({ kind: e.kind, startMin: toMin(startMs), endMin: e.kind === 'breastfeed' && end !== null ? toMin(Math.min(end, oEnd)) : null })
       }
     }
     const s = stats[i]
@@ -465,8 +492,8 @@ export function computeTrackerAnalytics(rows: AnalyticsRow[], opts: ComputeOptio
       logged: hasEntries(s),
       partial: s.partial,
       dayMin,
-      dayWindowStartMin: toMin(windows[i].start.getTime()),
-      dayWindowEndMin: toMin(windows[i].end.getTime()),
+      dayWindowStartMin: Math.round((windows[i].start.getTime() - b.start.getTime()) / 60_000),
+      dayWindowEndMin: Math.round((windows[i].end.getTime() - b.start.getTime()) / 60_000),
       sleeps,
       feeds,
       diapers,
