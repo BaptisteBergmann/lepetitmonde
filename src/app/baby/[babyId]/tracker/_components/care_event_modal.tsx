@@ -27,6 +27,7 @@ import {
   type RefluxSeverity,
 } from '@utils/care-events'
 import { formatDuration } from '@utils/care-duration'
+import { deviceTimeZone, parseZonedDateTime, toZonedInput } from '@utils/care-time'
 import { cn } from '@utils/utils'
 import { ChoiceGroup } from '@/components/choice_group'
 import { ToggleChoice, ToggleChoiceGroup } from '@/components/toggle_choice'
@@ -43,20 +44,16 @@ const COLOR_SWATCH: Record<PoopColor, string> = {
 
 const labelClass = 'text-xs font-semibold uppercase tracking-wider text-muted-foreground'
 
-function pad(n: number) {
-  return String(n).padStart(2, '0')
-}
-
-// <input type="datetime-local"> works in the browser's zone, which is also the
-// zone the server was told about through the tz cookie.
-function toLocalInput(date: Date) {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
-}
-
-function fromLocalInput(value: string): Date | null {
+// <input type="datetime-local"> is read and written in `zone`: the entry's own zone when
+// editing (so "22:00" on a Paris entry stays 22:00 Paris from anywhere), the device zone
+// when adding. Reading it in the device zone would move the entry on save.
+function fromLocalInput(value: string, zone: string): Date | null {
   if (!value) return null
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? null : date
+  try {
+    return parseZonedDateTime(value, zone)
+  } catch {
+    return null
+  }
 }
 
 export function CareEventModal({
@@ -115,11 +112,13 @@ function CareEventForm({
 
   // Frozen at open: mirrors the server's "no later than now + 5 min" rule.
   const [openedAt] = useState(() => Date.now())
-  const maxInput = toLocalInput(new Date(openedAt + CARE_LIMITS.futureToleranceMs))
+  // Frozen at open like openedAt: the zone never changes while the modal is up.
+  const [zone] = useState(() => event?.time_zone ?? deviceTimeZone())
+  const maxInput = toZonedInput(new Date(openedAt + CARE_LIMITS.futureToleranceMs), zone)
 
   const [kind, setKind] = useState<CareKind>(event?.kind ?? 'breastfeed')
-  const [start, setStart] = useState(() => toLocalInput(event ? new Date(event.started_at) : new Date(openedAt)))
-  const [end, setEnd] = useState(() => (event?.ended_at ? toLocalInput(new Date(event.ended_at)) : ''))
+  const [start, setStart] = useState(() => toZonedInput(event ? new Date(event.started_at) : new Date(openedAt), zone))
+  const [end, setEnd] = useState(() => (event?.ended_at ? toZonedInput(new Date(event.ended_at), zone) : ''))
   const [side, setSide] = useState<BreastSide | null>(event?.breast_side ?? null)
   const [amount, setAmount] = useState(event?.amount_ml ? String(event.amount_ml) : '')
   const [pee, setPee] = useState(event?.pee ?? false)
@@ -140,8 +139,8 @@ function CareEventForm({
 
   const config = CARE_KIND_CONFIG[kind]
   const showEnd = config.timed && !ongoing
-  const startDate = fromLocalInput(start)
-  const endDate = showEnd ? fromLocalInput(end) : null
+  const startDate = fromLocalInput(start, zone)
+  const endDate = showEnd ? fromLocalInput(end, zone) : null
   const limit = openedAt + CARE_LIMITS.futureToleranceMs
   const amountNumber = amount === '' ? null : /^\d{1,4}$/.test(amount) ? Number(amount) : NaN
 
@@ -206,7 +205,7 @@ function CareEventForm({
         refluxSeverity: config.fields.includes('refluxSeverity') ? refluxSeverity : null,
         note: note.trim() || null,
       }
-      const result = event ? await updateCareEvent(babyId, event.id, input) : await createCareEvent(babyId, input)
+      const result = event ? await updateCareEvent(babyId, event.id, input) : await createCareEvent(babyId, { ...input, timeZone: zone })
       if (!result.ok) {
         toast.error(t(`errors.codes.${result.error}`))
         // A conflict or missing entry means the screen is stale.
@@ -305,7 +304,7 @@ function CareEventForm({
                 aria-describedby={touched.end && errors.end ? 'end-error' : undefined}
                 className="h-11"
               />
-              <Button type="button" variant="outline" size="lg" onClick={() => { setEnd(toLocalInput(new Date())); touch('end') }}>
+              <Button type="button" variant="outline" size="lg" onClick={() => { setEnd(toZonedInput(new Date(), zone)); touch('end') }}>
                 {t('form.endNow')}
               </Button>
             </div>
