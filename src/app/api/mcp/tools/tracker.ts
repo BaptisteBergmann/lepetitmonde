@@ -30,11 +30,11 @@ const refluxSeverity = z.enum(REFLUX_SEVERITIES as [RefluxSeverity, ...RefluxSev
 
 // Overrides the shared description: the tracker default is where the baby's latest entry was logged.
 const trackerTimeZone = timeZone.describe(
-  "IANA time zone. Defaults to the zone of the baby's latest tracker entry (Europe/Paris when there is none)",
+  "IANA time zone. Defaults to the zone of the baby's latest tracker entry (America/Toronto, i.e. Montréal, when there is none)",
 )
 
 const TIME_HELP =
-  "Times are ISO 8601 with Z or an offset, or local YYYY-MM-DDTHH:mm in timeZone (default: the zone of the baby's latest entry, Europe/Paris when there is none). " +
+  "Times are ISO 8601 with Z or an offset, or local YYYY-MM-DDTHH:mm in timeZone (default: the zone of the baby's latest entry, America/Toronto (Montréal) when there is none). " +
   'timeZone is also saved with a new entry and should be where the baby is. ' +
   'For a relative time ("20 minutes ago") or a clock time ("3am"), call get_tracker_status first for now, today and timeZone, ' +
   'then resolve it yourself: a clock time said in the evening means earlier today, never tomorrow. Future times are rejected.'

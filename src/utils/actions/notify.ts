@@ -27,7 +27,7 @@ function formatBabyTitle(
   return t('babyTitle', { baby, title })
 }
 
-function currentTimeInParis() {
+function currentFamilyTime() {
   return new Intl.DateTimeFormat('fr-FR', {
     timeZone: FAMILY_TIME_ZONE,
     hour: '2-digit',
@@ -119,7 +119,7 @@ export async function notifyUsers(
       .select('user_id, quiet_hours_start, quiet_hours_end')
       .in('user_id', recipientIds)
 
-    const now = currentTimeInParis()
+    const now = currentFamilyTime()
     const quietUserIds = new Set(
       (settings ?? [])
         .filter((row) => isInQuietHours(now, row.quiet_hours_start, row.quiet_hours_end))

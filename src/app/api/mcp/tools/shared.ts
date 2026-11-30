@@ -51,9 +51,9 @@ export const babyId = z.uuid().describe('Baby id, from list_babies')
 export const timeZone = z
   .string()
   .max(64)
-  .refine(isValidTimeZone, 'Must be an IANA time zone such as Europe/Paris')
+  .refine(isValidTimeZone, 'Must be an IANA time zone such as America/Toronto')
   .optional()
-  .describe('IANA time zone, defaults to Europe/Paris')
+  .describe('IANA time zone, defaults to America/Toronto (Montréal)')
 
 // ISO 8601 with Z/offset is used as is; a local time is read in `timeZone`.
 export const zonedDateTime = z
