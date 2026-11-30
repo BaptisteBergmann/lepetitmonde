@@ -154,7 +154,7 @@
   // A stored zone this browser doesn't know must not throw: fall back to the device zone.
   function zoneOpt(zone) {
     if (!zone) return {};
-    try { new Intl.DateTimeFormat('en', { timeZone: zone }); return { timeZone: zone }; } catch (e) { return {}; }
+    try { new Intl.DateTimeFormat('en', { timeZone: zone }); return { timeZone: zone }; } catch { return {}; }
   }
   function timeOnly(iso, zone) {
     return new Intl.DateTimeFormat(locale(), Object.assign({ hour: 'numeric', minute: '2-digit' }, zoneOpt(zone))).format(new Date(iso));
