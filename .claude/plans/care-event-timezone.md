@@ -9,6 +9,7 @@ Approved by: user, 2026-11-30
 - Display and analytics show each entry at the wall-clock time **in its own zone**. Past nights stay at 22:00, and trip nights show the local times the family actually lived.
 
 - **2026-11-30, home zone is Montréal:** `FAMILY_TIME_ZONE` becomes `America/Toronto`. Migration `20261130180000` changes the column default and re-tags the backfilled `Europe/Paris` rows to Montréal.
+- **2026-11-30, zone label removed:** the log row chip and the inline "(City)" on the running timer and last diaper are gone (`tracker.log.zoneHintLabel`, `tracker.zone.inline` removed). Only the edit modal note remains. The Design subsections describing them are superseded.
 
 ## Goal
 The family is travelling in another time zone. Today every tracker entry is displayed and bucketed in the viewing device's zone (the `tz` cookie), so a 22:00 Paris bedtime from last week now shows as 16:00 on the list, the history and the time-of-day charts. Storing the zone each entry was logged in keeps every entry at the time it was lived, both before and during the trip.
