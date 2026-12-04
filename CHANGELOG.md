@@ -2,6 +2,10 @@
 
 Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
+## 2026-12-04
+
+- `a6068c8` feat(feed): allow changing a story's duration from the edit modal
+
 ## 2026-11-30
 
 - `21add38` docs(plans): record the zone label removal
