@@ -454,6 +454,7 @@ function StoryViewerBody({
         <EditStoryModal
           babyId={babyId}
           story={story}
+          inHighlight={highlights.some((h) => h.stories.some((s) => s.id === story.id))}
           circles={circles}
           existingGroupLabels={existingGroupLabels}
           onClose={() => setEditing(false)}

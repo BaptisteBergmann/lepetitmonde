@@ -5,6 +5,14 @@ import { Modal } from '@/components/modal'
 import { toast } from 'sonner'
 import { useId, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { updateStory, StoryWithUrl } from '@utils/actions/stories'
 import { Tables } from '@utils/supabase/database.types'
 import { Button } from '@/components/ui/button'
@@ -15,9 +23,20 @@ import { logger } from '@/utils/logger'
 
 type Circle = Tables<'circles'>
 
+const HOUR_MS = 60 * 60 * 1000
+
+// Maps the stored expiry back to the preset it was created with (created_at
+// and expires_at are set a few ms apart, hence the rounding).
+function currentDuration(story: StoryWithUrl): string {
+  if (!story.expires_at) return 'never'
+  const hours = Math.round((new Date(story.expires_at).getTime() - new Date(story.created_at).getTime()) / HOUR_MS)
+  return String(hours)
+}
+
 export default function EditStoryModal({
   babyId,
   story,
+  inHighlight,
   circles,
   existingGroupLabels,
   onClose,
@@ -25,6 +44,9 @@ export default function EditStoryModal({
 }: {
   babyId: string
   story: StoryWithUrl
+  // Highlighted stories must keep expires_at null or the expiry sweep
+  // deletes them, so their duration is locked to "never".
+  inHighlight: boolean
   circles: Circle[]
   existingGroupLabels: string[]
   onClose: () => void
@@ -36,7 +58,21 @@ export default function EditStoryModal({
   const groupId = useId()
   const groupLabelsId = useId()
   const visibleId = useId()
+  const durationId = useId()
+  const DURATION_LABELS: Record<string, string> = {
+    '24': t('duration24h'),
+    '72': t('duration3d'),
+    '168': t('duration7d'),
+    never: t('durationNever'),
+  }
+  // Durations count from posting, so a preset that has already run out
+  // would make the story disappear on save.
+  const [openedAt] = useState(() => Date.now())
+  const isElapsed = (value: string) =>
+    value !== 'never' && new Date(story.created_at).getTime() + Number(value) * HOUR_MS <= openedAt
+  const isLocked = (value: string) => inHighlight ? value !== 'never' : isElapsed(value) && value !== currentDuration(story)
 
+  const [duration, setDuration] = useState<string>(() => currentDuration(story))
   const [caption, setCaption] = useState(story.caption ?? "")
   const [groupLabel, setGroupLabel] = useState(story.group_label ?? "")
   const [circleIds, setCircleIds] = useState<string[]>(story.circleIds)
@@ -48,6 +84,7 @@ export default function EditStoryModal({
       await updateStory(story.id, babyId, {
         caption: caption || null,
         groupLabel: groupLabel.trim() || null,
+        durationHours: duration === 'never' ? null : Number(duration),
       }, circleIds)
 
       onSaved()
@@ -100,6 +137,34 @@ export default function EditStoryModal({
           <p className="text-xs text-muted-foreground">
             {t('groupHint')}
           </p>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={durationId} className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            {t('durationLabel')}
+          </Label>
+          <Select items={DURATION_LABELS} disabled={isPending} value={duration} onValueChange={(value) => value && setDuration(value as string)}>
+            <SelectTrigger id={durationId} className="w-full text-foreground bg-input/50">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {Object.entries(DURATION_LABELS).map(([value, label]) => {
+                  const locked = isLocked(value)
+                  return (
+                    <SelectItem key={value} value={value} disabled={locked}>
+                      {locked && !inHighlight ? `${label} · ${t('durationElapsed')}` : label}
+                    </SelectItem>
+                  )
+                })}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+          {inHighlight && (
+            <p className="text-xs text-muted-foreground">
+              {t('durationHighlightHint')}
+            </p>
+          )}
         </div>
 
         <div className="flex flex-col gap-1.5">

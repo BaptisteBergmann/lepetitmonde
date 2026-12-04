@@ -205,12 +205,17 @@ export async function publishStory(storyId: string, babyId: string) {
   revalidatePath(`/baby/${babyId}/feed`)
 }
 
-type StoryUpdate = { caption: string | null; groupLabel: string | null }
+type StoryUpdate = { caption: string | null; groupLabel: string | null; durationHours: number | null }
 
-// Caption/group/visibility only — the media itself and the duration/expiry
-// are immutable once posted (no UI exposes editing them). Highlighted
-// stories aren't editable here either; the caller (story_viewer.tsx) only
-// offers this for active, non-highlighted stories, same restriction as delete.
+// Same presets as the create form (create_story_modal.tsx). The new expiry is
+// counted from the story's created_at, so "3 days" means 3 days after posting
+// whether it's picked at creation or later.
+const STORY_DURATION_HOURS = new Set([24, 72, 168])
+
+// Caption/group/visibility/duration — the media itself is immutable once
+// posted. Highlighted stories aren't editable here; the caller
+// (story_viewer.tsx) only offers this for active, non-highlighted stories,
+// same restriction as delete.
 export async function updateStory(storyId: string, babyId: string, update: StoryUpdate, circleIds: string[]) {
   const supabase = await createClient()
   const contextLogger = logger.child({ function: updateStory.name, storyId, babyId })
@@ -221,6 +226,31 @@ export async function updateStory(storyId: string, babyId: string, update: Story
   await assertCirclesInBaby(circleIds, babyId)
   const caption = await normalizeText(update.caption, FEED_LIMITS.storyCaption)
   const groupLabel = await normalizeText(update.groupLabel, FEED_LIMITS.groupLabel)
+
+  if (update.durationHours !== null && !STORY_DURATION_HOURS.has(update.durationHours)) {
+    throw await actionError('invalidStoryDuration')
+  }
+
+  const [{ data: current, error: currentError }, { count: highlightCount, error: highlightError }] = await Promise.all([
+    supabase.from('stories').select('created_at').eq('id', storyId).eq('baby_id', babyId).single(),
+    supabase.from('story_highlight_items').select('story_id', { count: 'exact', head: true }).eq('story_id', storyId),
+  ])
+  if (currentError) { contextLogger.error(currentError, "Error fetching story before update"); throw currentError }
+  if (highlightError) { contextLogger.error(highlightError, "Error checking story highlights"); throw highlightError }
+  // Highlight membership is what keeps a story alive (its expires_at is
+  // null, see story_highlights.ts); setting an expiry would get it pruned.
+  if ((highlightCount ?? 0) > 0 && update.durationHours !== null) {
+    throw await actionError('storyInHighlightNoExpiry')
+  }
+
+  const expiresAt = update.durationHours === null
+    ? null
+    : new Date(new Date(current.created_at).getTime() + update.durationHours * 60 * 60 * 1000)
+  // A shorter duration that has already elapsed would make the story vanish
+  // on save; the form disables those options, this guards direct calls.
+  if (expiresAt && expiresAt.getTime() <= Date.now()) {
+    throw await actionError('storyDurationElapsed')
+  }
 
   // Snapshot who could see this story *before* the circle change, so that
   // after re-linking we can notify only the people newly able to see it —
@@ -242,6 +272,7 @@ export async function updateStory(storyId: string, babyId: string, update: Story
     .update({
       caption,
       group_label: groupLabel,
+      expires_at: expiresAt ? expiresAt.toISOString() : null,
     })
     .eq('id', storyId)
     .eq('baby_id', babyId)
