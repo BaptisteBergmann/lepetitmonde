@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-05
 
+- `aaefaaf` fix(feed): cancel stale story view requests
 - `336c6d4` fix(feed): make story navigation pure and resilient to refetch
 - `08f1474` fix(stories): treat expired stories as not visible
 - `5d3b44d` feat(feed): show photo stories for 8 seconds
