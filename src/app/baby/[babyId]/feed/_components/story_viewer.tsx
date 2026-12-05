@@ -43,6 +43,8 @@ type StoryViewerProps = {
   target: ViewerTarget
   onClose: () => void
   onChanged: () => void | Promise<void>
+  // Lets the tray flip its "unseen" ring once the viewer closes.
+  onStoryViewed?: (storyId: string) => void
 }
 
 // Mounted only while media is loading, so its state resets for free. The delay
@@ -136,6 +138,7 @@ function StoryViewerBody({
   target,
   onClose,
   onChanged,
+  onStoryViewed,
   closeViewer,
 }: StoryViewerProps & { closeViewer: () => void }) {
   const t = useTranslations('feed')
@@ -283,6 +286,7 @@ function StoryViewerBody({
     // the latest story's result may land in state.
     let cancelled = false
     if (!isHighlight) {
+      onStoryViewed?.(storyId)
       markStoryViewed(storyId, babyId).catch((err: unknown) => {
         logger.child({ function: 'StoryViewer.markViewed', babyId, storyId }).warn(err, 'Error marking story viewed')
       })
@@ -295,7 +299,7 @@ function StoryViewerBody({
         })
     }
     return () => { cancelled = true }
-  }, [storyId, storyCreatedBy, babyId, isAdmin, isHighlight])
+  }, [storyId, storyCreatedBy, babyId, isAdmin, isHighlight, onStoryViewed])
 
   // The group/highlight disappeared on refetch (e.g. its last story expired
   // or was deleted): close instead of staying mounted with nothing to show.

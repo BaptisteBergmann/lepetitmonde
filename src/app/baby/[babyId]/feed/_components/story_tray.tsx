@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Plus, Film } from 'lucide-react'
 import { Tables } from '@utils/supabase/database.types'
@@ -24,6 +24,19 @@ function bubbleImageFor(story: StoryWithUrl | undefined) {
   if (!story) return null
   if (story.thumbnailUrl) return story.thumbnailUrl
   return story.mime_type.startsWith('video/') ? null : story.url
+}
+
+// Mirrors what the server would return after a reload: viewed flags updated,
+// and fully viewed groups moved after the unseen ones (stable sort, same
+// comparator as getActiveStories).
+function markGroupsViewed(groups: StoryGroup[], viewedIds: Set<string>): StoryGroup[] {
+  return groups
+    .map((group) => {
+      if (!group.stories.some((s) => viewedIds.has(s.id) && !s.viewed)) return group
+      const stories = group.stories.map((s) => (viewedIds.has(s.id) ? { ...s, viewed: true } : s))
+      return { ...group, stories, allViewed: stories.every((s) => s.viewed) }
+    })
+    .sort((a, b) => Number(a.allViewed) - Number(b.allViewed))
 }
 
 function BubbleThumb({
@@ -106,6 +119,19 @@ export default function StoryTray({
     const group = initialStories.find((g) => g.stories.some((s) => s.id === highlightStoryId))
     return group ? { kind: 'group', key: group.key, storyId: highlightStoryId } : null
   })
+
+  // Stories seen while the viewer is open. Applied to the tray when it
+  // closes, not per story, so bubbles don't reorder under the open viewer.
+  const viewedThisSessionRef = useRef(new Set<string>())
+  const handleStoryViewed = useCallback((storyId: string) => {
+    viewedThisSessionRef.current.add(storyId)
+  }, [])
+  const handleViewerClose = useCallback(() => {
+    setViewerTarget(null)
+    const viewedIds = new Set(viewedThisSessionRef.current)
+    viewedThisSessionRef.current.clear()
+    if (viewedIds.size > 0) setGroups((prev) => markGroupsViewed(prev, viewedIds))
+  }, [])
 
   const refresh = async () => {
     const [nextHighlights, nextStories] = await Promise.all([
@@ -232,8 +258,9 @@ export default function StoryTray({
           highlights={highlights}
           groups={groups}
           target={viewerTarget}
-          onClose={() => setViewerTarget(null)}
+          onClose={handleViewerClose}
           onChanged={refresh}
+          onStoryViewed={handleStoryViewed}
         />
       )}
     </div>
