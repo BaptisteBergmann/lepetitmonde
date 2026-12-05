@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-05
 
+- `e4947f3` fix(feed): check for a pictureless video at loadeddata, not loadedmetadata
 - `a5e4533` docs: describe story viewer loading, timing and expiry rules
 - `96840cf` feat(feed): mark stories seen in the tray when the viewer closes
 - `9e87263` perf(feed): preload only neighbouring images, not whole videos
