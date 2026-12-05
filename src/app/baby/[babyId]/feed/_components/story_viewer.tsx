@@ -153,10 +153,13 @@ function StoryViewerBody({
   const [manuallyPaused, setManuallyPaused] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [editing, setEditing] = useState(false)
+  // Freezes the progress bar while a delete is in flight, so the bar can't
+  // run out and advance over the story that is about to shift into this slot.
+  const [deleting, setDeleting] = useState(false)
   const [highlightPickerOpen, setHighlightPickerOpen] = useState(false)
   // The highlight picker counts as a pause: otherwise the photo timer
   // advances (and the reset effect closes the picker) mid-typing.
-  const paused = holdPaused || manuallyPaused || confirming || editing || highlightPickerOpen
+  const paused = holdPaused || manuallyPaused || confirming || editing || highlightPickerOpen || deleting
   const [videoProgress, setVideoProgress] = useState(0)
   const [views, setViews] = useState<StoryViewsData | null>(null)
   const [newHighlightName, setNewHighlightName] = useState("")
@@ -172,6 +175,11 @@ function StoryViewerBody({
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const wasHeld = useRef(false)
 
+  // A refetch can shrink the list under the current index (a story was
+  // deleted or expired). Clamp during render, same pattern as story_tray.tsx;
+  // the `!source` effect below still closes the viewer if the group is gone.
+  if (stories.length > 0 && index > stories.length - 1) setIndex(stories.length - 1)
+
   const story = stories[index]
   // Primitive deps for the effects below: a refetch (onChanged) hands back
   // new story objects for the same story, which must not reset the viewer.
@@ -183,15 +191,12 @@ function StoryViewerBody({
     setIndex((i) => Math.max(0, i - 1))
   }, [])
 
+  // Not inside a setIndex updater: updaters must be pure, and closeViewer has
+  // side effects (it would run twice under StrictMode).
   const goNext = useCallback(() => {
-    setIndex((i) => {
-      if (i >= stories.length - 1) {
-        closeViewer()
-        return i
-      }
-      return i + 1
-    })
-  }, [stories.length, closeViewer])
+    if (index >= stories.length - 1) closeViewer()
+    else setIndex(index + 1)
+  }, [index, stories.length, closeViewer])
 
   // Escape is left to the Dialog so the topmost layer closes first.
   useEffect(() => {
@@ -346,15 +351,35 @@ function StoryViewerBody({
     setConfirming(false)
     if (!confirmed) return
     const contextLogger = logger.child({ function: 'StoryViewer.handleDelete', babyId, storyId: story.id })
+    const wasLast = index >= stories.length - 1
+    setDeleting(true)
     try {
       await deleteStory(story.id, babyId)
     } catch (err) {
       contextLogger.error(err, 'Error deleting story')
       toast.error(t('storyViewer.deleteError'))
+      setDeleting(false)
       return
     }
-    onChanged()
-    goNext()
+    if (wasLast) {
+      // Close first so the `!source` effect can't close a second time once the
+      // refetch removes an emptied group.
+      closeViewer()
+      Promise.resolve()
+        .then(onChanged)
+        .catch((err: unknown) => contextLogger.error(err, 'Error refreshing stories after delete'))
+      return
+    }
+    // The refetch shifts the next story into the current index, so don't
+    // advance (that would skip one).
+    try {
+      await onChanged()
+    } catch (err) {
+      contextLogger.error(err, 'Error refreshing stories after delete')
+      closeViewer()
+      return
+    }
+    setDeleting(false)
   }
 
   const handleTapToPlay = () => {
