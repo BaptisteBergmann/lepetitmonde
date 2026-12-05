@@ -228,7 +228,9 @@ body {
 }
 
 /* Story viewer progress segment fill (photos only — videos drive their
-   width from playback progress in JS instead). */
+   width from playback progress in JS instead). For photos this animation IS
+   the timer (`onAnimationEnd` advances the story), so it must never get
+   `motion-reduce:animate-none` or a global reduced-motion override. */
 @keyframes story-progress {
   from {
     width: 0%;

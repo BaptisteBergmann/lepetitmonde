@@ -171,6 +171,11 @@ function StoryViewerBody({
   // explicit "Play video" control instead of a silently frozen frame.
   const [needsTapToPlay, setNeedsTapToPlay] = useState(false)
 
+  // Load state of the current story's media, keyed by story id so it resets on
+  // navigation without a set-state-in-effect (and never lets the previous
+  // story's `ready` apply to the new one for a frame).
+  const [media, setMedia] = useState<{ storyId: string; state: 'ready' | 'error' } | null>(null)
+
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const wasHeld = useRef(false)
@@ -185,7 +190,14 @@ function StoryViewerBody({
   // new story objects for the same story, which must not reset the viewer.
   const storyId = story?.id
   const storyCreatedBy = story?.created_by ?? null
-  const storyIsVideo = story?.mime_type.startsWith('video/') ?? false
+  const mediaState = media?.storyId === storyId ? media.state : 'loading'
+
+  // An image served from cache can finish loading before React attaches
+  // `onLoad`, so also check `complete` when the element mounts.
+  const imgRef = useCallback((el: HTMLImageElement | null) => {
+    if (!el || !el.complete || !storyId) return
+    setMedia({ storyId, state: el.naturalWidth > 0 ? 'ready' : 'error' })
+  }, [storyId])
 
   const goPrev = useCallback(() => {
     setIndex((i) => Math.max(0, i - 1))
@@ -268,13 +280,6 @@ function StoryViewerBody({
     }
     return () => controller.abort()
   }, [index, stories])
-
-  useEffect(() => {
-    if (!storyId || storyIsVideo) return
-    if (paused) return
-    const timeout = setTimeout(goNext, PHOTO_DURATION_MS)
-    return () => clearTimeout(timeout)
-  }, [storyId, storyIsVideo, paused, goNext])
 
   useEffect(() => {
     const video = videoRef.current
@@ -412,10 +417,15 @@ function StoryViewerBody({
                     : {
                       width: '100%',
                       animation: `story-progress ${PHOTO_DURATION_MS}ms linear forwards`,
-                      animationPlayState: paused ? 'paused' : 'running',
+                      // The animation is the photo timer: it only runs once the
+                      // photo has loaded, and pausing freezes it in place.
+                      animationPlayState: paused || mediaState !== 'ready' ? 'paused' : 'running',
                     }
                   : undefined
               }
+              onAnimationEnd={i === index && !isVideo ? (e) => {
+                if (e.animationName === 'story-progress') goNext()
+              } : undefined}
             />
           </div>
         ))}
@@ -580,7 +590,10 @@ function StoryViewerBody({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             key={story.id}
+            ref={imgRef}
             src={story.url}
+            onLoad={() => setMedia({ storyId: story.id, state: 'ready' })}
+            onError={() => setMedia({ storyId: story.id, state: 'error' })}
             alt={story.caption ?? ""}
             className="w-full h-full object-contain"
             draggable={false}
