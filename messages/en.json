@@ -393,6 +393,10 @@
       "unseenLabel": "{title}, new"
     },
     "storyViewer": {
+      "loading": "Loading story",
+      "mediaError": "Couldn't load this story.",
+      "mediaErrorNext": "Moving to the next story…",
+      "mediaErrorClosing": "Closing…",
       "deleteConfirm": "Delete this story? This action can't be undone.",
       "addToHighlights": "Add to highlights",
       "newHighlightPlaceholder": "New highlight",

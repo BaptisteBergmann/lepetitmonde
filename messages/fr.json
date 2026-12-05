@@ -393,6 +393,10 @@
       "unseenLabel": "{title}, à voir"
     },
     "storyViewer": {
+      "loading": "Chargement de la story",
+      "mediaError": "Impossible de charger cette story.",
+      "mediaErrorNext": "Passage à la story suivante…",
+      "mediaErrorClosing": "Fermeture…",
       "deleteConfirm": "Supprimer cette story ? Cette action est irréversible.",
       "addToHighlights": "Ajouter à la une",
       "newHighlightPlaceholder": "Nouvelle sélection à la une",

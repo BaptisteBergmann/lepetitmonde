@@ -4,7 +4,7 @@ import { ConfirmProvider, useConfirm } from '@/components/confirm_provider'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
-import { X, ChevronLeft, ChevronRight, Eye, Loader2, Pause, Pencil, Play, Plus as PlusIcon, Sparkles, Trash2, Volume2, VolumeX } from 'lucide-react'
+import { X, ChevronLeft, ChevronRight, Eye, ImageOff, Loader2, Pause, Pencil, Play, Plus as PlusIcon, Sparkles, Trash2, VideoOff, Volume2, VolumeX } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@utils/utils'
 import { logger } from '@/utils/logger'
@@ -20,6 +20,10 @@ import { FEED_LIMITS } from '@utils/feed-limits'
 type Circle = Tables<'circles'>
 
 const PHOTO_DURATION_MS = 8000
+// How long a story that failed to load stays on screen before moving on.
+const MEDIA_ERROR_ADVANCE_MS = 3000
+// Don't flash a spinner for media that loads almost instantly.
+const SPINNER_DELAY_MS = 300
 // Press-and-hold pauses without navigating; anything shorter is a tap.
 const HOLD_THRESHOLD_MS = 200
 // Tap zones, as a fraction of screen width: left → prev, right → next,
@@ -39,6 +43,27 @@ type StoryViewerProps = {
   target: ViewerTarget
   onClose: () => void
   onChanged: () => void | Promise<void>
+}
+
+// Mounted only while media is loading, so its state resets for free. The delay
+// is JS-based (not animation-delay) so it also holds under reduced motion. The
+// sr-only text lands in the stage's persistent live region only after the
+// delay, so cached stories announce nothing.
+function DelayedLoader({ label }: { label: string }) {
+  const [show, setShow] = useState(false)
+  useEffect(() => {
+    const id = setTimeout(() => setShow(true), SPINNER_DELAY_MS)
+    return () => clearTimeout(id)
+  }, [])
+  if (!show) return null
+  return (
+    <div className="absolute inset-0 flex items-center justify-center">
+      <span className="sr-only">{label}</span>
+      <span aria-hidden className="flex size-14 items-center justify-center rounded-full bg-black/40 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
+        <Loader2 className="h-7 w-7 text-white/80 animate-spin motion-reduce:animate-none" />
+      </span>
+    </div>
+  )
 }
 
 // Dialog shell: Base UI gives the focus trap + restore, scroll lock and a
@@ -190,6 +215,9 @@ function StoryViewerBody({
   // new story objects for the same story, which must not reset the viewer.
   const storyId = story?.id
   const storyCreatedBy = story?.created_by ?? null
+  // Video stalled mid-play, per story like `media`.
+  const [bufferingId, setBufferingId] = useState<string | null>(null)
+  const buffering = bufferingId === storyId
   const mediaState = media?.storyId === storyId ? media.state : 'loading'
 
   // An image served from cache can finish loading before React attaches
@@ -295,6 +323,11 @@ function StoryViewerBody({
   if (!story) return null
 
   const isVideo = story.mime_type.startsWith('video/')
+  const mediaFailed = mediaState === 'error'
+  // Priority, highest first: error, "Play video" button, manual-pause glyph,
+  // spinner. A hold/picker/edit pause doesn't hide it: media is still loading.
+  const showSpinner = !mediaFailed && !needsTapToPlay && !manuallyPaused
+    && (mediaState === 'loading' || (isVideo && buffering))
 
   const handlePointerDown = (e: React.PointerEvent) => {
     // Tap navigation acts on pointerup, one event before the browser's own
@@ -397,6 +430,13 @@ function StoryViewerBody({
     setDeleting(false)
   }
 
+  const handleMediaError = (code?: number) => {
+    logger
+      .child({ function: 'StoryViewer.onMediaError', babyId, storyId: story.id, mimeType: story.mime_type })
+      .warn({ mediaErrorCode: code }, 'Story media failed to load')
+    setMedia({ storyId: story.id, state: 'error' })
+  }
+
   const handleTapToPlay = () => {
     setNeedsTapToPlay(false)
     setManuallyPaused(false)
@@ -409,10 +449,18 @@ function StoryViewerBody({
         {stories.map((s, i) => (
           <div key={s.id} className="h-0.5 flex-1 rounded-full bg-white/25 overflow-hidden">
             <div
-              className={cn("h-full bg-white", i < index && "w-full", i > index && "w-0")}
+              className={cn("h-full bg-white", i < index && "w-full", i > index && "w-0", i === index && mediaFailed && "bg-white/50")}
               style={
                 i === index
-                  ? isVideo
+                  ? mediaFailed
+                    // Error countdown: the same animation-as-timer as photos,
+                    // over a shorter span. The string change restarts it.
+                    ? {
+                      width: '100%',
+                      animation: `story-progress ${MEDIA_ERROR_ADVANCE_MS}ms linear forwards`,
+                      animationPlayState: paused ? 'paused' : 'running',
+                    }
+                  : isVideo
                     ? { width: `${videoProgress}%` }
                     : {
                       width: '100%',
@@ -423,7 +471,7 @@ function StoryViewerBody({
                     }
                   : undefined
               }
-              onAnimationEnd={i === index && !isVideo ? (e) => {
+              onAnimationEnd={i === index && (!isVideo || mediaFailed) ? (e) => {
                 if (e.animationName === 'story-progress') goNext()
               } : undefined}
             />
@@ -559,7 +607,7 @@ function StoryViewerBody({
       )}
 
       <div
-        className="relative flex-1 overflow-hidden select-none"
+        className="relative isolate flex-1 overflow-hidden select-none"
         style={{ touchAction: 'none' }}
         onPointerDown={handlePointerDown}
         onPointerUp={handlePointerUp}
@@ -580,6 +628,17 @@ function StoryViewerBody({
             muted={muted}
             playsInline
             className="w-full h-full object-contain"
+            onLoadedData={() => setMedia((m) => m?.storyId === story.id && m.state === 'error' ? m : { storyId: story.id, state: 'ready' })}
+            // Desktop Chrome can't decode HEVC but fires no error: it reports
+            // a 0x0 video instead.
+            onLoadedMetadata={(e) => {
+              const el = e.currentTarget
+              if (el.videoWidth === 0 && el.videoHeight === 0) handleMediaError()
+            }}
+            onError={(e) => handleMediaError(e.currentTarget.error?.code)}
+            onWaiting={() => setBufferingId(story.id)}
+            onPlaying={() => setBufferingId(null)}
+            onCanPlay={() => setBufferingId(null)}
             onTimeUpdate={(e) => {
               const el = e.currentTarget
               if (el.duration) setVideoProgress((el.currentTime / el.duration) * 100)
@@ -593,14 +652,33 @@ function StoryViewerBody({
             ref={imgRef}
             src={story.url}
             onLoad={() => setMedia({ storyId: story.id, state: 'ready' })}
-            onError={() => setMedia({ storyId: story.id, state: 'error' })}
+            onError={() => handleMediaError()}
             alt={story.caption ?? ""}
-            className="w-full h-full object-contain"
+            // `invisible` keeps the browser's broken-image glyph off the stage.
+            className={cn("w-full h-full object-contain", mediaFailed && "invisible")}
             draggable={false}
           />
         )}
 
-        {manuallyPaused && !needsTapToPlay && (
+        {/* Persistent live region: text inserted into an existing region is
+            announced reliably, a status element mounted already filled often
+            isn't. The visible error text is the announced text. */}
+        <div role="status" aria-live="polite" className="absolute inset-0 pointer-events-none">
+          {showSpinner && <DelayedLoader key={story.id} label={t('storyViewer.loading')} />}
+          {mediaFailed && (
+            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-black px-8 text-center animate-in fade-in-0 duration-150 motion-reduce:animate-none">
+              {isVideo
+                ? <VideoOff aria-hidden className="h-8 w-8 text-white/60" />
+                : <ImageOff aria-hidden className="h-8 w-8 text-white/60" />}
+              <p className="max-w-xs text-sm font-medium text-white">{t('storyViewer.mediaError')}</p>
+              <p className="max-w-xs text-xs text-white/60">
+                {index >= stories.length - 1 ? t('storyViewer.mediaErrorClosing') : t('storyViewer.mediaErrorNext')}
+              </p>
+            </div>
+          )}
+        </div>
+
+        {manuallyPaused && !needsTapToPlay && !mediaFailed && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none" aria-hidden>
             <span className="flex size-16 items-center justify-center rounded-full bg-black/40 animate-in fade-in-0 duration-150 motion-reduce:animate-none">
               <Play className="h-8 w-8 text-white fill-white" />
@@ -608,7 +686,7 @@ function StoryViewerBody({
           </div>
         )}
 
-        {isVideo && needsTapToPlay && (
+        {isVideo && needsTapToPlay && !mediaFailed && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
             <button
               type="button"
@@ -632,7 +710,7 @@ function StoryViewerBody({
           onClick={(e) => { e.stopPropagation(); goPrev() }}
           type="button"
           disabled={index === 0}
-          className="absolute left-1 sm:left-2 top-1/2 -translate-y-1/2 flex items-center justify-center size-9 sm:size-auto sm:p-2 rounded-full bg-black/30 sm:bg-black/40 text-white/70 sm:text-white/80 hover:text-white hover:bg-black/60 transition-colors cursor-pointer disabled:opacity-0 disabled:pointer-events-none outline-none focus-visible:ring-2 focus-visible:ring-white/70 touch-target"
+          className="absolute z-10 left-1 sm:left-2 top-1/2 -translate-y-1/2 flex items-center justify-center size-9 sm:size-auto sm:p-2 rounded-full bg-black/30 sm:bg-black/40 text-white/70 sm:text-white/80 hover:text-white hover:bg-black/60 transition-colors cursor-pointer disabled:opacity-0 disabled:pointer-events-none outline-none focus-visible:ring-2 focus-visible:ring-white/70 touch-target"
         >
           <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" />
         </button>
@@ -642,7 +720,7 @@ function StoryViewerBody({
           onPointerUp={(e) => e.stopPropagation()}
           onClick={(e) => { e.stopPropagation(); goNext() }}
           type="button"
-          className="absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 flex items-center justify-center size-9 sm:size-auto sm:p-2 rounded-full bg-black/30 sm:bg-black/40 text-white/70 sm:text-white/80 hover:text-white hover:bg-black/60 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/70 touch-target"
+          className="absolute z-10 right-1 sm:right-2 top-1/2 -translate-y-1/2 flex items-center justify-center size-9 sm:size-auto sm:p-2 rounded-full bg-black/30 sm:bg-black/40 text-white/70 sm:text-white/80 hover:text-white hover:bg-black/60 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/70 touch-target"
         >
           <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6" />
         </button>
