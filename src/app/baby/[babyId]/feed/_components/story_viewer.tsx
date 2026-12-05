@@ -304,20 +304,27 @@ function StoryViewerBody({
   }, [source, onClose])
 
   // Every story's media goes through this app's own storage proxy (auth
-  // check + DB access check + an upstream fetch to Supabase Storage on every
-  // request — see api/storage/[babyId]/[...path]/route.ts), so navigating
-  // starts that whole round trip from zero. Warm the browser's HTTP cache for
-  // the adjacent stories while the current one is showing, so by the time
-  // the user actually taps next/prev the response the proxy set an immutable
-  // Cache-Control on is already sitting in cache.
+  // check + DB access check + an upstream fetch to Supabase Storage — see
+  // api/storage/[babyId]/[...path]/route.ts), which sends `private, no-cache`
+  // so every HTTP request is re-validated. Preloading still works for images:
+  // the browser reuses an image already loaded in this document without
+  // revalidating, so loading the neighbours here makes next/prev instant.
+  // Videos are skipped (only their poster is loaded): <video> uses Range
+  // requests, so a full download of a neighbour would be wasted bandwidth.
   useEffect(() => {
-    const controller = new AbortController()
-    const neighborUrls = [stories[index + 1]?.url, stories[index - 1]?.url]
-      .filter((url): url is string => !!url)
-    for (const url of neighborUrls) {
-      fetch(url, { cache: 'force-cache', signal: controller.signal }).catch(() => {})
+    const preloaded: HTMLImageElement[] = []
+    for (const neighbor of [stories[index + 1], stories[index - 1]]) {
+      if (!neighbor) continue
+      const url = neighbor.mime_type.startsWith('video/') ? neighbor.thumbnailUrl : neighbor.url
+      if (!url) continue
+      const img = new Image()
+      img.src = url
+      img.decode().catch(() => {})
+      preloaded.push(img)
     }
-    return () => controller.abort()
+    // Hold the references while this story is showing; unfinished loads
+    // don't need aborting.
+    return () => { preloaded.length = 0 }
   }, [index, stories])
 
   useEffect(() => {
