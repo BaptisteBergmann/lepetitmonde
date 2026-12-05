@@ -246,10 +246,13 @@ function StoryViewerBody({
   // earlier would flash its error again when revisited. Reset them on
   // navigation (event handlers, not effects) so it reloads from scratch.
   const goPrev = useCallback(() => {
+    // Nothing to go back to: the same media element stays mounted, so its load
+    // events would never re-fire and a reset would leave it "loading" forever.
+    if (index === 0) return
     setMedia(null)
     setBufferingId(null)
-    setIndex((i) => Math.max(0, i - 1))
-  }, [])
+    setIndex(index - 1)
+  }, [index])
 
   // Not inside a setIndex updater: updaters must be pure, and closeViewer has
   // side effects (it would run twice under StrictMode).
