@@ -2,6 +2,10 @@
 
 Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
+## 2026-12-05
+
+- `5d3b44d` feat(feed): show photo stories for 8 seconds
+
 ## 2026-12-04
 
 - `a6068c8` feat(feed): allow changing a story's duration from the edit modal
