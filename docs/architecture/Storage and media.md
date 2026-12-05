@@ -39,6 +39,8 @@ sequenceDiagram
 - Checks the session, membership and that the caller can see the content the path belongs to (`canViewStorageObject` in `feed-access.ts`).
 - Proxies the bytes through the app's own HTTPS origin. A raw Supabase signed URL would point at an internal LAN host and be blocked as mixed content.
 - Implements HTTP `Range` requests, which iOS Safari requires to play `<video>`.
+- Responses are `private, no-cache` with the upstream `ETag` passed through, so every view re-runs the visibility check. This is deliberate: a longer cache would let media outlive circle removal, deletion or expiry.
+- Story media stops being served (404 for non-admins) once the story expires, even before it is pruned.
 
 ## Public reads
 

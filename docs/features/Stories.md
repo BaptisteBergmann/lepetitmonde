@@ -10,8 +10,14 @@ Short-lived photo or video stories shown as bubbles above the [[Feed]], in the s
 
 - Admins post a story with a caption, an optional group label (stories with the same label share a bubble), circles and a duration: 24 h, 3 days, 7 days or never.
 - Expired stories are pruned (`pruneExpiredStories`).
+- Pruning is lazy, so an expired-but-unpruned story is treated as not visible by `findVisibleStory`: story actions and (for non-admins) the media proxy reject it. Highlighted stories pass because their `expires_at` is null. Admins can still fetch the media until it is pruned.
 - **Highlights**: named, non-expiring collections. Adding a story to a highlight clears its `expires_at`.
 - The viewer opens on the first unseen story, with tap zones (back / pause / next), hold to pause, and reactions.
+- **Viewer timing and loading**:
+  - A photo's 8 s timer starts once the photo has loaded and is driven by the progress bar's CSS animation (`onAnimationEnd` advances), so it can't drift from the bar. Hold, middle tap, the highlight picker, the edit modal, the delete confirm and an in-flight delete all pause it, and it resumes where it stopped.
+  - While media loads (or a video buffers) a spinner appears after 300 ms. If media fails (error, or a video with no picture) the viewer shows a message and auto-advances after 3 s, or closes on the last story. Going back and forward again retries.
+  - Only neighbouring images (and video thumbnails) are preloaded, never whole videos.
+  - When the viewer closes, the tray marks the stories seen: the ring turns grey and fully seen bubbles move after the unseen ones.
 - Admins can edit a story; adding a circle notifies only the newly visible members.
 - The tray updates live through the [[Realtime]] relay.
 - Story photos are copied into the [[Albums]] library. The copy is best-effort (`bestEffort`): if it fails the story still exists and is still announced.
