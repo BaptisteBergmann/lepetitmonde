@@ -651,12 +651,16 @@ function StoryViewerBody({
             muted={muted}
             playsInline
             className="w-full h-full object-contain"
-            onLoadedData={() => setMedia((m) => m?.storyId === story.id && m.state === 'error' ? m : { storyId: story.id, state: 'ready' })}
             // Desktop Chrome can't decode HEVC but fires no error: it reports
-            // a 0x0 video instead.
-            onLoadedMetadata={(e) => {
+            // a 0x0 video instead. Checked here, not at loadedmetadata: some
+            // iOS Safari versions only fill the dimensions in by loadeddata.
+            onLoadedData={(e) => {
               const el = e.currentTarget
-              if (el.videoWidth === 0 && el.videoHeight === 0) handleMediaError()
+              if (el.videoWidth === 0 && el.videoHeight === 0) {
+                handleMediaError()
+                return
+              }
+              setMedia((m) => m?.storyId === story.id && m.state === 'error' ? m : { storyId: story.id, state: 'ready' })
             }}
             onError={(e) => handleMediaError(e.currentTarget.error?.code)}
             onWaiting={() => setBufferingId(story.id)}
