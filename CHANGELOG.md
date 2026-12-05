@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-05
 
+- `a5e4533` docs: describe story viewer loading, timing and expiry rules
 - `96840cf` feat(feed): mark stories seen in the tray when the viewer closes
 - `9e87263` perf(feed): preload only neighbouring images, not whole videos
 - `2637bdd` perf(feed): update video progress without re-rendering the viewer
