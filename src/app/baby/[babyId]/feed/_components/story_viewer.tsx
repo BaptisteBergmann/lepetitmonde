@@ -228,12 +228,22 @@ function StoryViewerBody({
     setEditing(false)
     setNeedsTapToPlay(false)
     if (!storyId) return
+    // A fast tap-through leaves earlier getStoryViews calls in flight: only
+    // the latest story's result may land in state.
+    let cancelled = false
     if (!isHighlight) {
-      markStoryViewed(storyId, babyId)
+      markStoryViewed(storyId, babyId).catch((err: unknown) => {
+        logger.child({ function: 'StoryViewer.markViewed', babyId, storyId }).warn(err, 'Error marking story viewed')
+      })
     }
     if (isAdmin) {
-      getStoryViews(storyId, babyId, storyCreatedBy).then(setViews)
+      getStoryViews(storyId, babyId, storyCreatedBy)
+        .then((data) => { if (!cancelled) setViews(data) })
+        .catch((err: unknown) => {
+          logger.child({ function: 'StoryViewer.loadViews', babyId, storyId }).warn(err, 'Error loading story views')
+        })
     }
+    return () => { cancelled = true }
   }, [storyId, storyCreatedBy, babyId, isAdmin, isHighlight])
 
   // The group/highlight disappeared on refetch (e.g. its last story expired
