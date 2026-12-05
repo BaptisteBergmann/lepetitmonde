@@ -334,13 +334,14 @@ function StoryViewerBody({
   useEffect(() => {
     const video = videoRef.current
     if (!video) return
-    if (paused) video.pause()
+    // A failed video must not keep playing (audio) behind the error screen.
+    if (paused || mediaState === 'error') video.pause()
     else video.play().catch((err: unknown) => {
       // AbortError just means a pause/navigation interrupted play(); only a
       // policy refusal needs the manual play control.
       if (err instanceof DOMException && err.name === 'NotAllowedError') setNeedsTapToPlay(true)
     })
-  }, [paused, index])
+  }, [paused, index, mediaState])
 
   if (!story) return null
 
@@ -672,7 +673,8 @@ function StoryViewerBody({
                 activeBarRef.current.style.width = `${(el.currentTime / el.duration) * 100}%`
               }
             }}
-            onEnded={goNext}
+            // A short clip must not skip the error countdown.
+            onEnded={() => { if (!mediaFailed) goNext() }}
           />
         ) : (
           // eslint-disable-next-line @next/next/no-img-element
