@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-05
 
+- `2b9cf04` feat(feed): loading and error states for story media
 - `c5b00ba` fix(feed): start the photo timer once the photo has loaded and drive it from the progress bar
 - `aaefaaf` fix(feed): cancel stale story view requests
 - `336c6d4` fix(feed): make story navigation pure and resilient to refetch
