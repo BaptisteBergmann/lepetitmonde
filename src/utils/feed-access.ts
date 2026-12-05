@@ -95,6 +95,8 @@ export async function assertPostVisible(postId: string, babyId: string, viewer?:
 
 export type VisibleStory = { id: string; created_by: string | null; circleIds: string[] }
 
+// Expired-but-unpruned stories count as not visible (pruning is lazy, in getActiveStories).
+// Highlighted stories pass because their expires_at is null.
 export async function findVisibleStory(
   storyId: string,
   babyId: string,
@@ -110,6 +112,7 @@ export async function findVisibleStory(
     .select('id, created_by, stories_circles (circle_id)')
     .eq('id', storyId)
     .eq('baby_id', babyId)
+    .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
     .maybeSingle()
 
   if (error) { contextLogger.error(error, "Error checking story visibility"); return null }
