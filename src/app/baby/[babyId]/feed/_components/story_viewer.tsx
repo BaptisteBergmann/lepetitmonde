@@ -185,7 +185,6 @@ function StoryViewerBody({
   // The highlight picker counts as a pause: otherwise the photo timer
   // advances (and the reset effect closes the picker) mid-typing.
   const paused = holdPaused || manuallyPaused || confirming || editing || highlightPickerOpen || deleting
-  const [videoProgress, setVideoProgress] = useState(0)
   const [views, setViews] = useState<StoryViewsData | null>(null)
   const [newHighlightName, setNewHighlightName] = useState("")
   const [highlightSaving, setHighlightSaving] = useState(false)
@@ -200,6 +199,19 @@ function StoryViewerBody({
   // navigation without a set-state-in-effect (and never lets the previous
   // story's `ready` apply to the new one for a frame).
   const [media, setMedia] = useState<{ storyId: string; state: 'ready' | 'error' } | null>(null)
+
+  // The active video segment's fill, written straight to the DOM on
+  // `timeupdate`: a state update there would re-render the whole viewer ~4x/s.
+  const activeBarRef = useRef<HTMLDivElement | null>(null)
+  const barRef = useCallback((el: HTMLDivElement | null) => {
+    activeBarRef.current = el
+    // Clearing the inline width lets a finished segment fall back to `w-full`
+    // instead of keeping e.g. 97%.
+    return () => {
+      if (el) el.style.width = ''
+      activeBarRef.current = null
+    }
+  }, [])
 
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -261,7 +273,6 @@ function StoryViewerBody({
   // file-list reset in use-supabase-upload.ts.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setVideoProgress(0)
     setViews(null)
     setHighlightPickerOpen(false)
     setManuallyPaused(false)
@@ -449,7 +460,8 @@ function StoryViewerBody({
         {stories.map((s, i) => (
           <div key={s.id} className="h-0.5 flex-1 rounded-full bg-white/25 overflow-hidden">
             <div
-              className={cn("h-full bg-white", i < index && "w-full", i > index && "w-0", i === index && mediaFailed && "bg-white/50")}
+              ref={i === index && isVideo && !mediaFailed ? barRef : undefined}
+              className={cn("h-full bg-white", i < index && "w-full", i >= index && "w-0", i === index && mediaFailed && "bg-white/50")}
               style={
                 i === index
                   ? mediaFailed
@@ -461,7 +473,7 @@ function StoryViewerBody({
                       animationPlayState: paused ? 'paused' : 'running',
                     }
                   : isVideo
-                    ? { width: `${videoProgress}%` }
+                    ? undefined
                     : {
                       width: '100%',
                       animation: `story-progress ${PHOTO_DURATION_MS}ms linear forwards`,
@@ -641,7 +653,9 @@ function StoryViewerBody({
             onCanPlay={() => setBufferingId(null)}
             onTimeUpdate={(e) => {
               const el = e.currentTarget
-              if (el.duration) setVideoProgress((el.currentTime / el.duration) * 100)
+              if (el.duration && activeBarRef.current) {
+                activeBarRef.current.style.width = `${(el.currentTime / el.duration) * 100}%`
+              }
             }}
             onEnded={goNext}
           />
