@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-05
 
+- `e4c97f0` fix(feed): keep media state when going back on the first story
 - `b004e03` fix(feed): reset media state when navigating between stories
 - `fc80fb9` fix(feed): stop a failed video from playing or advancing early
 - `e4947f3` fix(feed): check for a pictureless video at loadeddata, not loadedmetadata
