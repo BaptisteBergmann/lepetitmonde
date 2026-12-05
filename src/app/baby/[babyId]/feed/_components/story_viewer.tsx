@@ -242,7 +242,12 @@ function StoryViewerBody({
     setMedia({ storyId, state: el.naturalWidth > 0 ? 'ready' : 'error' })
   }, [storyId])
 
+  // `media`/`bufferingId` only remember one story, so a story that errored
+  // earlier would flash its error again when revisited. Reset them on
+  // navigation (event handlers, not effects) so it reloads from scratch.
   const goPrev = useCallback(() => {
+    setMedia(null)
+    setBufferingId(null)
     setIndex((i) => Math.max(0, i - 1))
   }, [])
 
@@ -250,7 +255,11 @@ function StoryViewerBody({
   // side effects (it would run twice under StrictMode).
   const goNext = useCallback(() => {
     if (index >= stories.length - 1) closeViewer()
-    else setIndex(index + 1)
+    else {
+      setMedia(null)
+      setBufferingId(null)
+      setIndex(index + 1)
+    }
   }, [index, stories.length, closeViewer])
 
   // Escape is left to the Dialog so the topmost layer closes first.
