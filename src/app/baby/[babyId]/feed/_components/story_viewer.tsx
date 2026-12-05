@@ -19,7 +19,7 @@ import { FEED_LIMITS } from '@utils/feed-limits'
 
 type Circle = Tables<'circles'>
 
-const PHOTO_DURATION_MS = 5000
+const PHOTO_DURATION_MS = 8000
 // Press-and-hold pauses without navigating; anything shorter is a tap.
 const HOLD_THRESHOLD_MS = 200
 // Tap zones, as a fraction of screen width: left → prev, right → next,
