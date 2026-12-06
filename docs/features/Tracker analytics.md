@@ -15,6 +15,7 @@ Trends over days and weeks for the [[Baby tracker]]: sleep, feeds, bottles, diap
 - **Charts**: hand-drawn SVG, no chart library (same call as [[Health]]). Two client components, `inspect_bar_chart.tsx` and `inspect_dot_chart.tsx`, give tap-to-inspect: tap or scrub a column, or use the previous/next buttons or arrow keys, and a readout card shows the exact values. Each chart also has a "show as table" alternative. Daily columns up to 31 days, ISO-week buckets (per-day averages) above, so `90d` and `all` show weekly bars.
 - **History**: one 24 h row per day (last 31 days at most, newest first), each linking to that day on Suivi.
 - **Live**: `TrackerLive` refreshes the page when a parent logs something ([[Realtime]]).
+- **Typical ranges**: a section under the stat cards compares feeds, diapers and sleep per day with published ranges for the baby's age (Free: yesterday only, Pro: the range). Behind the `ENABLE_CARE_RANGES` flag, see [[Sleep window]].
 - **Not covered**: the [[MCP server]] has no stats tool yet.
 
 ## Counting rules

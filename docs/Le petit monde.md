@@ -50,6 +50,7 @@ Each baby has a set of pages that an admin can turn on or off and restrict to ad
 - [[Pumping and reflux]] (tire-lait and spit-up in the tracker)
 - [[Tracker time zones]] (entries keep the time they were lived when travelling)
 - [[Tracker analytics]] (trends and history for the tracker)
+- [[Sleep window]] (next nap and feed estimate, typical ranges for the age)
 - [[Health]] (growth charts, vaccinations)
 - [[Circles]] (nested sharing circles)
 - [[Admin console]] (circles, invitations, members, bug reports)

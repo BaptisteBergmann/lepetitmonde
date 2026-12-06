@@ -21,4 +21,6 @@ Diaper and sleep (start/stop) can also be logged while the server is unreachable
 
 Trends over days and weeks live on a sub-route, see [[Tracker analytics]] (`/baby/[babyId]/tracker/analytics`, linked from the page header).
 
+The Suivi page also shows an estimate of the next nap and next feed, see [[Sleep window]].
+
 Table: `care_events` (RLS on, column-level update grants; see [[Row Level Security]]).
