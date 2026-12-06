@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `7da674c` fix(export): always free the concurrency slot when generation fails
 - `1763bda` docs(export): describe the data export and update the plans
 - `dd07f69` feat(export): add the export request action and the settings card
 - `70d445d` feat(export): stream the export zip from /api/export/[token]
