@@ -20,7 +20,7 @@ export function registerBuyListTools(server: McpServer, ctx: ToolContext) {
     'list_buy_list',
     {
       title: 'List the buy list',
-      description: 'Lists what the family still needs to buy: items whose target is above what is owned, with the remaining count. url is the family's own stored shop link, unchanged (never an affiliate redirect).',
+      description: 'Lists what the family still needs to buy: items whose target is above what is owned, with the remaining count. url is the stored shop link as entered, unchanged (never an affiliate redirect).',
       inputSchema: z.object({ babyId }),
       annotations: { readOnlyHint: true },
     },

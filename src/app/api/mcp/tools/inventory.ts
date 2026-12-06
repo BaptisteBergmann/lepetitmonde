@@ -15,7 +15,7 @@ export function registerInventoryTools(server: McpServer, ctx: ToolContext) {
     {
       title: 'List the inventory',
       description:
-        'Lists every inventory item (owned count, optional target, size, condition, shop link url, ...). The url is the family's own stored link, untagged. Admins only. kind narrows to one category, matched exactly (e.g. as returned in the kind field).',
+        'Lists every inventory item (owned count, optional target, size, condition, shop link url, ...). The url is the stored link as the family entered it, untagged. Admins only. kind narrows to one category, matched exactly (e.g. as returned in the kind field).',
       inputSchema: z.object({ babyId, kind: z.string().max(INPUT_LIMITS.inventoryKind).optional() }),
       annotations: { readOnlyHint: true },
     },
