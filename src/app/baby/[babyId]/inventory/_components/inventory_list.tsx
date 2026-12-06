@@ -39,6 +39,7 @@ export default function InventoryList({
   babyId,
   items,
   links,
+  affiliateActive,
   kindOptions,
   subtypesByKind,
   sources,
@@ -46,6 +47,7 @@ export default function InventoryList({
   babyId: string;
   items: InventoryItem[];
   links: Record<string, ItemLinkInfo>;
+  affiliateActive: boolean;
   kindOptions: string[];
   subtypesByKind: Partial<Record<ItemKind, string[]>>;
   sources: string[];
@@ -135,6 +137,7 @@ export default function InventoryList({
         sources={sources}
         item={item}
         link={links[item.id]}
+        affiliateActive={affiliateActive}
         trigger={
           <button
             type="button"

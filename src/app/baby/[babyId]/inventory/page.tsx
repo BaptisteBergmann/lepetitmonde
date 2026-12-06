@@ -7,6 +7,9 @@ import { Reveal } from "@components/reveal";
 import { compareItemKinds, DEFAULT_ITEM_KINDS } from "@utils/inventory_kind";
 import { formatCurrency } from "@utils/formatting";
 import { buildItemLinks } from "@utils/affiliate";
+import { getAffiliateSettings } from "@utils/affiliate-settings";
+import { createClient } from "@utils/supabase/server";
+import AffiliateDisclosure from "./_components/affiliate_disclosure";
 
 export default async function InventoryPage({
   params,
@@ -20,7 +23,8 @@ export default async function InventoryPage({
   await assertPageAccess(babyId, 'inventory');
 
   const items = await getInventoryItems(babyId);
-  const links = buildItemLinks(items, { affiliateActive: false });
+  const { active: affiliateActive } = await getAffiliateSettings(await createClient(), babyId);
+  const links = buildItemLinks(items, { affiliateActive });
 
   const totalSpent = items.reduce((sum, item) => sum + (item.price_paid ?? 0), 0);
   // Datalist suggestions for the "Type d'article" field: the built-in
@@ -50,12 +54,13 @@ export default async function InventoryPage({
               </p>
             ) : <div />}
             <div className="flex shrink-0">
-              <InventoryItemModal babyId={babyId} items={items} kindOptions={kindOptions} subtypesByKind={subtypesByKind} sources={sources} />
+              <InventoryItemModal babyId={babyId} items={items} kindOptions={kindOptions} subtypesByKind={subtypesByKind} sources={sources} affiliateActive={affiliateActive} />
             </div>
           </div>
         </Reveal>
 
-        <InventoryList babyId={babyId} items={items} links={links} kindOptions={kindOptions} subtypesByKind={subtypesByKind} sources={sources} />
+        <InventoryList babyId={babyId} items={items} links={links} affiliateActive={affiliateActive} kindOptions={kindOptions} subtypesByKind={subtypesByKind} sources={sources} />
+        {Object.values(links).some((link) => link.isAffiliate) && <AffiliateDisclosure />}
       </div>
     </div>
   );
