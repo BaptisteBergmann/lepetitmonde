@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `afeb228` feat(on-this-day): add pure candidate date and free subset helpers
 - `e22c8f0` docs(plans): add contributor, affiliate, export, sleep window and PDF plans
 - `de365fa` feat(plans): add hasFeature plan gating stub, feature flags and UpgradeNote
 - `dd0596d` feat(db): add on this day indexes and album photo taken_at column
