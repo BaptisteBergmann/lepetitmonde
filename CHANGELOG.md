@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `a1a704b` feat(feed): add On this day card above the posts
 - `bfc7458` feat(albums): store the EXIF capture date of album photos at upload
 - `d92e4dc` feat(on-this-day): add visibility helper and getOnThisDay loader
 - `afeb228` feat(on-this-day): add pure candidate date and free subset helpers
