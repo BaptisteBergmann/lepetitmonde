@@ -844,6 +844,63 @@ export type Database = {
           },
         ]
       }
+      data_exports: {
+        Row: {
+          baby_id: string | null
+          bytes: number | null
+          completed_at: string | null
+          created_at: string
+          download_count: number
+          expires_at: string
+          file_count: number | null
+          id: string
+          last_downloaded_at: string | null
+          token_hash: string
+          user_id: string
+        }
+        Insert: {
+          baby_id?: string | null
+          bytes?: number | null
+          completed_at?: string | null
+          created_at?: string
+          download_count?: number
+          expires_at: string
+          file_count?: number | null
+          id?: string
+          last_downloaded_at?: string | null
+          token_hash: string
+          user_id: string
+        }
+        Update: {
+          baby_id?: string | null
+          bytes?: number | null
+          completed_at?: string | null
+          created_at?: string
+          download_count?: number
+          expires_at?: string
+          file_count?: number | null
+          id?: string
+          last_downloaded_at?: string | null
+          token_hash?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "data_exports_baby_id_fkey"
+            columns: ["baby_id"]
+            isOneToOne: false
+            referencedRelation: "babies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "data_exports_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       events: {
         Row: {
           baby_id: string
