@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `8bd6997` docs(recaps): describe row-by-row recap insert and note review follow-ups
 - `60ddad2` docs: document recap identity, birth date changes and plan deviations
 - `2ba2709` perf(recaps): load list covers in one pass and fall back to the next recap on the feed
 - `27a0676` fix(recaps): use thumbnails, translate tracker units and drop unused keys
