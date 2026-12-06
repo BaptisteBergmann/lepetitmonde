@@ -35,14 +35,16 @@ hooks users, limits drive conversion.
       policies. This is the #1 blocker: without it, one leaked key = full DB.
 - [ ] Audit all server actions for `getUser()` checks (some already done per
       security plans).
-- [ ] Add a `plans` table (`user_id`, `plan`, `limits`, `trial_ends_at`) to gate
-      features server-side.
+- [ ] Plan state per user: `subscriptions` table + `babies.owner_id`, limits
+      evaluated against the baby owner's plan (design in `saas-polish.md` →
+      Data and migrations; replaces the earlier `plans` table idea, no trial).
 
 ### 0.2 Billing (Stripe)
 - [ ] Stripe integration: Checkout for signup, Customer Portal for self-service,
       webhooks for plan changes.
-- [ ] Tables: `subscriptions` (mirrors Stripe state), `usage` (storage bytes, photo
-      count, baby count).
+- [ ] Tables: `subscriptions` (mirrors Stripe state), `stripe_events` (webhook
+      idempotency). Usage is computed (storage function / row counts), not stored —
+      see `saas-polish.md` #6.
 - [ ] Server-side plan enforcement: middleware or helper that checks limits before
       mutations (photo upload, baby creation, circle invites).
 - [ ] Enforce tier limits per the pricing table in Strategy (Free: 1 baby / 500 MB /
@@ -95,9 +97,11 @@ hooks users, limits drive conversion.
 - [ ] **Analytics**: PostHog free tier (1M events/mo, 5K session replays — supports
       ~400-500 families). Privacy-first, fits the brand.
 
-### 1.3 PWA improvements
-- [ ] Service worker for offline read access (cached feed, recent photos).
-- [ ] Background sync for tracker entries logged offline.
+### 1.3 PWA improvements (post-launch, except offline tracker)
+- [ ] Service worker for offline read access (cached feed, recent photos) —
+      post-launch (`saas-polish.md` → Out of scope).
+- [ ] Offline tracker logging — approved separately in `offline-tracker.md`,
+      not tied to the launch.
 - [ ] Install prompt / add-to-homescreen nudge after 3rd visit.
 
 ### 1.4 GDPR / Legal
@@ -108,7 +112,11 @@ hooks users, limits drive conversion.
 - [ ] Cookie consent (if adding analytics).
 - [ ] DPA with Supabase if using their cloud.
 
-### 1.5 Open-source release
+### 1.5 Open-source release (post-launch)
+
+Deferred until after the SaaS launch (`saas-polish.md` → Out of scope). The
+self-hosted release scope is in `saas-polish.md` → Sequencing.
+
 - [ ] Execute the existing `public-release.md` plan.
 - [ ] License: AGPL (like Immich/Plausible — forces SaaS competitors to open-source
       their changes, protects your hosted offering).
@@ -233,14 +241,19 @@ Assumptions: ~2 GB storage/paid user, ~300 MB/free user, ~10 emails/user/mo.
 | | 50 paid | 200 paid | 500 paid | 1K paid | 5K paid |
 |---|---|---|---|---|---|
 | Gross MRR | $250 | $1,000 | $2,500 | $5,000 | $25,000 |
-| Stripe fees (~3.2%) | -$48 | -$192 | -$480 | -$960 | -$4,800 |
-| Apple IAP 15% (est. 40% iOS) | -$15 | -$60 | -$150 | -$300 | -$1,500 |
-| **Net revenue** | **$187** | **$748** | **$1,870** | **$3,740** | **$18,700** |
-| **Profit/mo** | **$144** | **$674** | **$1,702** | **$3,407** | **$17,563** |
-| **Margin %** | **77%** | **90%** | **91%** | **91%** | **94%** |
+| Stripe fees (60% web, ~$0.48/charge) | -$14 | -$58 | -$144 | -$288 | -$1,440 |
+| Apple IAP 15% (40% iOS) | -$15 | -$60 | -$150 | -$300 | -$1,500 |
+| **Net revenue** | **$221** | **$882** | **$2,206** | **$4,412** | **$22,060** |
+| **Profit/mo** | **$178** | **$808** | **$2,038** | **$4,079** | **$20,923** |
+| **Margin % (of gross)** | **71%** | **81%** | **82%** | **82%** | **84%** |
 | Cost per paid user | $0.86 | $0.37 | $0.34 | $0.33 | $0.23 |
 
-Break-even at **~5 paid users** ($43 infra / ~$7.50 net per user).
+Fees: Stripe 2.9% + $0.30 per charge + 0.7% Stripe Billing ≈ $0.48 per $5 monthly
+charge, paid only by the ~60% who subscribe on the web; the 40% on iOS pay Apple's 15%
+instead (no Stripe fee). Annual plans lower the per-charge cost. Blended net ≈ $4.41
+per paid user/mo.
+
+Break-even at **~10 paid users** ($43 infra / ~$4.41 net per user).
 
 ### Bandwidth / egress
 
@@ -305,7 +318,7 @@ OVH Object Storage can be added later without app changes (S3-compatible API).
   codebases, and the UX ceiling is higher.
 - **Pricing at $5/mo not $7:** baby tracker competitors charge $5-6/mo. $49/yr annual
   plan (~$4.08/mo) locks in retention through sleep-deprived months. $8 Family tier
-  captures multi-generational households. Break-even at ~5 paid users.
+  captures multi-generational households. Break-even at ~10 paid users.
 - **Apple IAP budget:** 15% cut (small business program) on est. 40% of paid users
   coming through iOS. Push web signups and annual plans to reduce the IAP drag. DMA
   web-checkout loophole is upside, not the baseline plan.

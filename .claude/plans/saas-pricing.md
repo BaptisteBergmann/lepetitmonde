@@ -50,14 +50,19 @@ Assumptions: 10% free→paid conversion, ~2 GB storage/paid user, ~300 MB/free u
 | | 50 paid | 200 paid | 500 paid | 1K paid | 5K paid |
 |---|---|---|---|---|---|
 | Gross MRR | $250 | $1,000 | $2,500 | $5,000 | $25,000 |
-| Stripe fees (~3.2%) | -$48 | -$192 | -$480 | -$960 | -$4,800 |
-| Apple IAP 15% (est. 40% iOS) | -$15 | -$60 | -$150 | -$300 | -$1,500 |
-| **Net revenue** | **$187** | **$748** | **$1,870** | **$3,740** | **$18,700** |
-| **Profit/mo** | **$144** | **$674** | **$1,702** | **$3,407** | **$17,563** |
-| **Margin %** | **77%** | **90%** | **91%** | **91%** | **94%** |
+| Stripe fees (60% web, ~$0.48/charge) | -$14 | -$58 | -$144 | -$288 | -$1,440 |
+| Apple IAP 15% (40% iOS) | -$15 | -$60 | -$150 | -$300 | -$1,500 |
+| **Net revenue** | **$221** | **$882** | **$2,206** | **$4,412** | **$22,060** |
+| **Profit/mo** | **$178** | **$808** | **$2,038** | **$4,079** | **$20,923** |
+| **Margin % (of gross)** | **71%** | **81%** | **82%** | **82%** | **84%** |
 | Cost per paid user | $0.86 | $0.37 | $0.34 | $0.33 | $0.23 |
 
-Break-even at ~5 paid users ($43 infra / ~$7.50 net per user).
+Fees: Stripe 2.9% + $0.30 per charge + 0.7% Stripe Billing ≈ $0.48 per $5 monthly
+charge, paid only by the ~60% who subscribe on the web; the 40% on iOS pay Apple's 15%
+instead (no Stripe fee). Annual plans lower the per-charge cost. Blended net ≈ $4.41
+per paid user/mo.
+
+Break-even at ~10 paid users ($43 infra / ~$4.41 net per user).
 
 ---
 

@@ -511,7 +511,8 @@ once the direction is known.
 
 - Background job runner (scheduled hard deletes, async exports)
 - Free trial
-- PWA offline support
+- PWA offline support (offline read access, install prompt). Offline tracker
+  logging is approved separately in `offline-tracker.md` and not tied to launch
 - Demo/sandbox mode (screenshots on landing instead)
 - Native iOS/Android apps; Apple IAP (see `saas-pre-launch.md` #13)
 - AI features beyond the shipped MCP (chat, digests)
