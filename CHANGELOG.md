@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `a6fc1b4` feat(tracker): compare logged days with the age ranges
 - `19d061b` feat(tracker): show next nap and next feed estimates on the Suivi page
 - `249f4f4` feat(tracker): add the server read for next nap and next feed estimates
 - `bb427aa` feat(tracker): add the pure next nap and next feed forecast
