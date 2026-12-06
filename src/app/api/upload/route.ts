@@ -334,9 +334,9 @@ export async function POST(request: Request) {
     // also the magic-byte check for images) are rejected rather than stored
     // with their EXIF/GPS intact.
     try {
-      takenAt ??= await readImageTakenAt(uploadBody)
       const release = await acquireStripSlot()
       try {
+        takenAt ??= await readImageTakenAt(uploadBody)
         const stripped = await stripImageMetadata(uploadBody as Buffer)
         uploadBody = stripped.buffer
         uploadContentType = stripped.contentType
