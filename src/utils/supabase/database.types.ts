@@ -2312,13 +2312,13 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      increment_affiliate_click: {
-        Args: { p_partner: string }
-        Returns: undefined
-      }
       circle_descendants_or_self: {
         Args: { target_circle_ids: string[] }
         Returns: string[]
+      }
+      increment_affiliate_click: {
+        Args: { p_partner: string }
+        Returns: undefined
       }
       is_baby_admin: { Args: { target_baby_id: string }; Returns: boolean }
       is_baby_member: { Args: { target_baby_id: string }; Returns: boolean }
