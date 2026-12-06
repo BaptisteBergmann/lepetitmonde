@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `7ff9769` feat(affiliate): add the per-family partner links opt-out
 - `8422b79` fix(mcp): remove apostrophes that broke the tool descriptions
 - `25f7571` feat(mcp): expose and accept the item shop link
 - `d0eba00` feat(affiliate): add /go redirect, partner hrefs and disclosure
