@@ -15,7 +15,7 @@ There is no job runner, so creation is lazy. When an **admin** opens the feed or
 - Monthly: month `n` covers `[birth + (n-1) months, birth + n months)`; due once today is on or after `birth + n months`. Needs the birth date from [[Health]]; without it the list page shows an admin hint.
 - Yearly: calendar year, from Dec 1 through January; skipped when the year has fewer than 5 photos.
 - A recap is identified by its month number (monthly) or its year (yearly), never by its dates (partial unique indexes on `baby_recaps`). If the birth date is corrected, the next admin visit moves the dates of the existing monthly rows silently (service role, no new notification) instead of creating duplicates.
-- Existing babies get past months silently. Only a recap due within the last 7 days sends a `new_recap` notification, and only to the people who can see at least one photo (not video) of the period and can open the feed page (see [[Notifications pipeline]]). The push title has no baby name: `notifyUsers` adds it for people who follow several babies. The insert is `ON CONFLICT DO NOTHING` and only rows really inserted notify, so concurrent visits never double-notify.
+- Existing babies get past months silently. Only a recap due within the last 7 days sends a `new_recap` notification, and only to the people who can see at least one photo (not video) of the period and can open the feed page (see [[Notifications pipeline]]). The push title has no baby name: `notifyUsers` adds it for people who follow several babies. Rows are inserted one by one, a unique violation is skipped, and only rows really inserted notify, so concurrent visits never double-notify.
 
 ## What a recap shows
 

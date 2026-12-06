@@ -570,3 +570,8 @@ Notes for the designer (behaviour and data only):
 - Push title has no baby name (`notifyUsers` prefixes it for multi-baby users); recipients also need the feed page.
 - Feed card prefers a fresh monthly recap over the yearly one and falls back when the viewer sees no photo.
 - The list page loads covers for all recaps in one query pass.
+
+## Follow-ups (from review round 2, low)
+
+- [ ] After a birth date change, also move the birth-year yearly row (`yearPeriod`), and leave monthly rows alone when their new end date is after today.
+- [ ] In the row-by-row insert loop, keep going after a non-duplicate error and log once, so earlier rows still get `full_access` and notifications.
