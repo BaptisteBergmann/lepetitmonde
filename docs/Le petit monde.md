@@ -53,7 +53,7 @@ Each baby has a set of pages that an admin can turn on or off and restrict to ad
 - [[Health]] (growth charts, vaccinations)
 - [[Circles]] (nested sharing circles)
 - [[Admin console]] (circles, invitations, members, bug reports)
-- [[Onboarding]], [[Settings and profile]], [[Bug reports]]
+- [[Onboarding]], [[Settings and profile]], [[Data export]], [[Bug reports]]
 
 ## Guides
 

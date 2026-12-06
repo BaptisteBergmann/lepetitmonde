@@ -64,6 +64,7 @@ erDiagram
 | `anecdotes`, `anecdotes_circles` | [[Anecdotes]] |
 | `albums`, `albums_circles`, `album_photos` | [[Albums]] (`album_photos.album_id` is optional: the "All photos" library; `source_post_id`/`source_story_id` link mirrored feed photos) |
 | `album_shares`, `album_share_photos`, `album_share_accesses` | [[Share links]] |
+| `data_exports` | [[Data export]] |
 | `guess_questions`, `guesses` | [[Guessing game]] |
 
 ## Family organisation and care

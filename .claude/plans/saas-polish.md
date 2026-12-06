@@ -97,8 +97,8 @@ New functions: `REVOKE EXECUTE ... FROM anon, public`. Regenerate
       EXECUTE on new functions)
 - [ ] `users.terms_accepted_at timestamptz`
 - [ ] `users.deletion_requested_at timestamptz` (soft-delete flag)
-- [ ] `users.last_export_at timestamptz` (export rate limit survives restarts;
-      the in-memory limiter in `src/utils/rate-limit.ts` does not)
+- [x] ~~`users.last_export_at`~~ replaced by the `data_exports` table
+      (`data-export.md`, `20261206150000_data_exports.sql`)
 - [ ] Limit checks that count rows (`baby`, `member`) run as **check + insert
       in one locked SQL function** (service role only) so two concurrent
       creates can't both pass
@@ -377,6 +377,8 @@ All data hosted in Canada (`saas-roadmap.md` → Data residency).
 - [ ] Sub-processors (OVHcloud, Supabase, Cloudflare (CDN), Stripe, Resend,
       PostHog if enabled), with where each one processes data
 - [ ] Contact for data requests
+- [ ] Data export (`data-export.md`): self-service zip; the `data_exports` table
+      logs who exported when (no content), rows older than 30 days deleted by hand
 - [ ] Affiliate links (`affiliate-links.md`): no tracking cookie or third-party
       script is added; the retailer receives only the click itself (no referrer,
       no family or user data); we keep anonymous per-day click counts per partner
@@ -442,20 +444,19 @@ Hard delete is a **manual admin task** at launch.
 
 ### 14. Data export
 
-No job runner: export is generated on request and streamed.
+Planned and built in `data-export.md` (docs: `docs/features/Data export.md`). Shipped:
+streamed zip of JSON plus original media, per account or per baby; admins export
+everything they can see, members their own contributions; page access respected;
+`data_exports` table as the persistent 1-per-day rate limit (replaces
+`users.last_export_at`); confirmation email without a link.
 
-- [ ] "Export my data" in settings
-- [ ] JSON: profile, babies, posts, tracker entries, events, health
-- [ ] Photos: zip streamed from a route handler, organized by baby/album
-- [ ] Authorization: storage is service-role only by design, so the export
-      reuses the **app-layer** access rules, not RLS: `getUserAccess`,
-      feed `canSee` + circle rules, unsorted album photos admin-only,
-      `page_settings` role rules. Then service role for storage reads (same as
-      `/api/storage/[babyId]`)
-- [ ] Leave other members' emails out
-- [ ] Streamed to the authenticated user only — no emailed signed URL (it
-      would be a bearer link to every photo of the child)
-- [ ] Rate-limited via `users.last_export_at` (1 per day)
+- [x] "Export my data" in settings
+- [x] JSON and photos in one streamed zip, organized by baby
+- [x] App-layer access rules, service role for storage reads
+- [x] Other members' emails left out
+- [x] Streamed to the authenticated user only, no emailed signed URL
+- [x] Rate-limited via `data_exports`
+- [ ] Privacy policy data inventory: mention the export and the `data_exports` log (#10)
 
 ---
 

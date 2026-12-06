@@ -1,6 +1,8 @@
 # Data export (GDPR Art. 20)
 
-Status: approved (2026-12-06), not started
+Status: implemented, awaiting migration apply and manual verification (2026-12-06)
+
+Deviations: no change to `feed-access.ts` (the collectors filter by authorship or admin, so no circle visibility rule is needed); `errors.*` keys live under `serverErrors`; the README uses the deployment locale (`DEFAULT_LOCALE`); `[name]-[id]` placeholders in the README because ICU treats `<...>` as tags.
 Approved by:
 
 ## Decisions (2026-12-06, approved by Baptiste)
