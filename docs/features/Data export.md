@@ -21,6 +21,7 @@ There is no job runner, so nothing is generated in the background and nothing is
 - One request per user and scope (account, or one baby) per rolling 24 h. A repeat while the link is still usable returns a **new link** for the same row (only the sha256 of the token is stored, so rotating it is the only way to show it again); otherwise the card shows when the next request is allowed.
 - A link works 3 times and for 24 h; every failure (unknown, someone else's, expired, used up) answers the same 404.
 - At most 2 exports stream at once, with 4 waiting up to 10 s (`limits.ts`); otherwise the route answers 429 and does not use up a download.
+- A unique index on user, scope and UTC day makes a double click return the existing row's link instead of creating a second export.
 - Rows of `data_exports` hold no content, only who exported when. Delete rows older than 30 days by hand (no job runner); list it in the privacy policy's data inventory.
 
 ## What is in the zip
@@ -41,9 +42,9 @@ lepetitmonde-export-<date>/
 
 ### Who gets what, per baby
 
-- **Admins** get everything they can see for the baby: all posts, stories, comments, reactions, albums (unsorted photos included), events, guesses, tracker, health, inventory, to-dos, recaps (with the pinned photos), plus the admin data: page settings, invitations (no invitee emails) and share links (no `token_hash`, and visit logs without IP or user agent). The member list has names, nickname, relation and role, never emails.
+- **Admins** get everything in the baby: all posts, stories, comments, reactions, albums (unsorted photos included), events, guesses, tracker, health, inventory, to-dos, recaps (with the pinned photos), plus the admin data: page settings, invitations (no invitee emails) and share links (no `token_hash`, and visit logs without IP or user agent). The member list has names, nickname, relation and role, never emails.
 - **Other members** get only their own contributions: rows they created or authored (posts and their photos, stories and highlights, comments, reactions, poll votes, anecdotes, albums they made with their photos, events, care events, health rows, inventory and to-do items, guesses), plus their circle memberships, own views, notifications and notification preferences.
-- **Page access applies to every source, for both.** A page that is turned off, or whose required role the member lacks, is left out: the same `canAccessPage` rule the pages use (tracker, health, inventory and to-do are admin-only by default). When the inventory page is closed but the buy list is open, only the items still short of their target are exported.
+- **Page access is not applied.** A member's own data stays theirs even if a page was later turned off or closed to their role; the authorship filter already keeps other people's content out. Admins get everything, so there is nothing to gate.
 - Authorship is the only filter for members. A comment on a post they can no longer see is still theirs.
 
 Access is re-checked when the zip is built, not only when it was requested: a baby the user left in between yields nothing.

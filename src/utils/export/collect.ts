@@ -7,16 +7,16 @@
 // join on the parent row's baby_id), and for non-admins additionally by authorship.
 //
 // Who gets what, per baby:
-//  - admins: everything they can see for the baby, page by page;
+//  - admins: everything in the baby;
 //  - other members: only their own contributions (rows they created or authored), plus
 //    their own profile, settings, views and notifications.
-// Page access is applied to every source for both, with the same pure rule the pages use
-// (canAccessPage): a disabled page, or one that needs a role the member lacks, is left out.
+// Page access is deliberately NOT applied: a member's own data stays theirs (Art. 20) even
+// if a page was later turned off or closed to their role, and the authorship filter already
+// keeps other people's content out of a member's export.
 // Never included: emails of other users, token hashes, push endpoints, invitee emails.
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { canAccessPage, getMemberAccess, type PageOverride } from '@utils/member-access'
-import { PAGE_REGISTRY, type PageId } from '@utils/page_registry'
+import { getMemberAccess } from '@utils/member-access'
 
 export type Row = Record<string, unknown>
 export type ExportTable = { name: string; rows: Row[] }
@@ -115,20 +115,6 @@ function extractMediaPaths(tables: ExportTable[]) {
   return Array.from(paths)
 }
 
-async function loadPageRules(admin: SupabaseClient, babyId: string) {
-  const { data, error } = await admin
-    .from('page_settings')
-    .select('page_id, enabled, required_role')
-    .eq('baby_id', babyId)
-  if (error) throw error
-
-  const overrides = new Map<string, PageOverride>()
-  for (const row of data ?? []) {
-    overrides.set(row.page_id as string, { enabled: row.enabled as boolean, required_role: row.required_role })
-  }
-  return overrides
-}
-
 // Collects one baby for `userId`. Null when the user is not a member (access lost since
 // the export was requested): nothing of that baby is read.
 export async function collectBaby(
@@ -141,12 +127,6 @@ export async function collectBaby(
   if (!level) return null
 
   const isAdmin = level === 'admin'
-  const overrides = await loadPageRules(admin, babyId)
-  const can = (pageId: PageId) => {
-    const entry = PAGE_REGISTRY.find((page) => page.id === pageId)
-    return !!entry && canAccessPage(entry, overrides.get(pageId), level)
-  }
-
   const tables: ExportTable[] = []
   // One failing table must not abort a multi-GB export halfway: it is reported in errors.json.
   const add = async (name: string, spec: RowsSpec | null, post?: (rows: Row[]) => Row[]) => {
@@ -159,8 +139,8 @@ export async function collectBaby(
     }
   }
 
-  // Non-admins only get what they authored: `own(column)` filters on the row itself,
-  // `ownVia(path)` on a column of its embedded parent row.
+  // Non-admins only get what they authored: `own(column)` filters on the row itself; tables
+  // without an author column filter on their embedded parent row inside each spec.
   const own = (column: string) => isAdmin ? undefined : (query: Query) => query.eq(column, userId)
 
   // --- baby.json -----------------------------------------------------------------------
@@ -170,16 +150,19 @@ export async function collectBaby(
     return null
   }
 
-  const { data: youRow } = await admin.from('baby_access').select('*').eq('baby_id', babyId).eq('user_id', userId).maybeSingle()
+  const { data: youRow, error: youError } = await admin.from('baby_access').select('*').eq('baby_id', babyId).eq('user_id', userId).maybeSingle()
+  if (youError) errors.push({ scope: babyId, name: 'baby_access', reason: 'read_failed' })
 
   let members: Row[] | undefined
   if (isAdmin) {
     // Names only: emails of other users never leave the app.
-    const { data: access } = await admin.from('baby_access').select('user_id, access_level, nickname, relation_to_baby, created_at').eq('baby_id', babyId)
+    const { data: access, error: accessError } = await admin.from('baby_access').select('user_id, access_level, nickname, relation_to_baby, created_at').eq('baby_id', babyId)
+    if (accessError) errors.push({ scope: babyId, name: 'members', reason: 'read_failed' })
     const ids = (access ?? []).map((row) => row.user_id as string)
     const names = new Map<string, { first_name: string | null; last_name: string | null }>()
     for (let i = 0; i < ids.length; i += 100) {
-      const { data: users } = await admin.from('users').select('id, first_name, last_name').in('id', ids.slice(i, i + 100))
+      const { data: users, error: usersError } = await admin.from('users').select('id, first_name, last_name').in('id', ids.slice(i, i + 100))
+      if (usersError) errors.push({ scope: babyId, name: 'member_names', reason: 'read_failed' })
       for (const user of users ?? []) names.set(user.id as string, user)
     }
     members = (access ?? []).map((row) => ({
@@ -203,7 +186,7 @@ export async function collectBaby(
   })
 
   // --- feed: posts, stories and their dependants ----------------------------------------
-  if (can('feed')) {
+  {
     const postsOwn = isAdmin ? undefined : (query: Query) => query.eq('posts.created_by', userId)
     await add('posts', { table: 'posts', order: ['id'], filter: own('created_by') })
     await add('post_photos', { table: 'post_photos', babyKey: 'posts.baby_id', embed: 'posts!inner(baby_id)', order: ['id'], filter: postsOwn })
@@ -235,7 +218,7 @@ export async function collectBaby(
     if (isAdmin) await add('baby_recaps', { table: 'baby_recaps', order: ['id'] })
   }
 
-  if (can('anecdotes')) {
+  {
     await add('anecdotes', { table: 'anecdotes', order: ['id'], filter: own('created_by') })
     await add('anecdotes_circles', {
       table: 'anecdotes_circles', babyKey: 'anecdotes.baby_id', embed: 'anecdotes!inner(baby_id)', order: ['anecdote_id', 'circle_id'],
@@ -243,7 +226,7 @@ export async function collectBaby(
     })
   }
 
-  if (can('albums')) {
+  {
     await add('albums', { table: 'albums', order: ['id'], filter: own('created_by') })
     await add('albums_circles', {
       table: 'albums_circles', babyKey: 'albums.baby_id', embed: 'albums!inner(baby_id)', order: ['album_id', 'circle_id'],
@@ -256,7 +239,7 @@ export async function collectBaby(
       : { table: 'album_photos', embed: 'albums!inner(created_by)', order: ['id'], filter: (query) => query.eq('albums.created_by', userId) })
   }
 
-  if (can('calendar')) {
+  {
     await add('events', { table: 'events', order: ['id'], filter: own('created_by') })
     await add('events_circles', {
       table: 'events_circles', babyKey: 'events.baby_id', embed: 'events!inner(baby_id)', order: ['event_id', 'circle_id'],
@@ -264,30 +247,24 @@ export async function collectBaby(
     })
   }
 
-  if (can('guess')) {
+  {
     await add('guess_questions', { table: 'guess_questions', order: ['id'], filter: own('created_by') })
     await add('guesses', { table: 'guesses', order: ['id'], filter: own('user_id') })
   }
 
-  if (can('tracker')) {
+  {
     await add('care_events', { table: 'care_events', order: ['id'], filter: own('created_by') })
   }
 
-  if (can('health')) {
+  {
     await add('baby_health_profiles', { table: 'baby_health_profiles', order: ['baby_id'], filter: own('updated_by') })
     await add('growth_measurements', { table: 'growth_measurements', order: ['id'], filter: own('created_by') })
     await add('vaccinations', { table: 'vaccinations', order: ['id'], filter: own('created_by') })
   }
 
-  // The buy list is the subset of items still short of their target, shown on its own page.
-  if (can('inventory')) {
-    await add('inventory_items', { table: 'inventory_items', order: ['id'], filter: own('created_by') })
-  } else if (can('buy-list')) {
-    await add('inventory_items', { table: 'inventory_items', order: ['id'], filter: own('created_by') }, (rows) => rows.filter((row) =>
-      typeof row.quantity_target === 'number' && typeof row.quantity_owned === 'number' && row.quantity_target > row.quantity_owned))
-  }
+  await add('inventory_items', { table: 'inventory_items', order: ['id'], filter: own('created_by') })
 
-  if (can('todo')) {
+  {
     await add('todo_lists', { table: 'todo_lists', order: ['id'], filter: own('created_by') })
     await add('todo_items', { table: 'todo_items', order: ['id'], filter: own('created_by') })
   }
@@ -298,7 +275,7 @@ export async function collectBaby(
     // No token and no invitee email: the table holds neither, columns are listed anyway.
     await add('invitations', { table: 'invitations', columns: 'id, baby_id, created_at, expires_at, revoked_at, used_at, used_by', order: ['id'] })
 
-    if (can('albums') || can('feed')) {
+    {
       // Never token_hash. Visit logs keep the time only, not the visitor's IP or user agent.
       await add('album_shares', { table: 'album_shares', columns: 'id, baby_id, album_id, kind, label, created_at, created_by, expires_at, opened_at, revoked_at, single_use', order: ['id'] })
       await add('album_share_photos', { table: 'album_share_photos', babyKey: 'album_shares.baby_id', embed: 'album_shares!inner(baby_id)', order: ['share_id', 'photo_id'] })
