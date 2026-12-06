@@ -14,7 +14,8 @@ There is no job runner, so creation is lazy. When an **admin** opens the feed or
 
 - Monthly: month `n` covers `[birth + (n-1) months, birth + n months)`; due once today is on or after `birth + n months`. Needs the birth date from [[Health]]; without it the list page shows an admin hint.
 - Yearly: calendar year, from Dec 1 through January; skipped when the year has fewer than 5 photos.
-- Existing babies get past months silently. Only a recap due within the last 7 days sends a `new_recap` notification, and only to the people who can see at least one photo of the period (see [[Notifications pipeline]]). The insert is `ON CONFLICT DO NOTHING` and only rows really inserted notify, so concurrent visits never double-notify.
+- A recap is identified by its month number (monthly) or its year (yearly), never by its dates (partial unique indexes on `baby_recaps`). If the birth date is corrected, the next admin visit moves the dates of the existing monthly rows silently (service role, no new notification) instead of creating duplicates.
+- Existing babies get past months silently. Only a recap due within the last 7 days sends a `new_recap` notification, and only to the people who can see at least one photo (not video) of the period and can open the feed page (see [[Notifications pipeline]]). The push title has no baby name: `notifyUsers` adds it for people who follow several babies. The insert is `ON CONFLICT DO NOTHING` and only rows really inserted notify, so concurrent visits never double-notify.
 
 ## What a recap shows
 
@@ -30,12 +31,12 @@ A viewer who sees no photo of a recap gets no card and a 404 on its page.
 
 ## Feed card
 
-A Server Component above [[On this day]]: cover, title, photo count, firsts count, CTA. Monthly recaps show for 7 days after the month birthday, the yearly one from Dec 1 to Jan 31. After that a quiet "All recaps" link keeps the list reachable. The card is not dismissible in v1. The page has no entry in the page registry; it follows the feed page access.
+A Server Component above [[On this day]]: cover, title, photo count, firsts count, CTA. Monthly recaps show for 7 days after the month birthday, the yearly one from Dec 1 to Jan 31; a fresh monthly recap wins over the yearly one, and a recap the viewer sees no photo of is skipped for the next. After that a quiet "All recaps" link keeps the list reachable. The card is not dismissible in v1. The page has no entry in the page registry; it follows the feed page access.
 
 ## Admin controls
 
 - Edit photos: pick up to 9 (month) or 24 (year) post photos of the period; `setRecapPhotos` checks every id belongs to a post of this baby dated inside the period. "Back to automatic selection" clears the pins.
-- Share: the album share dialog ([[Share links]]) with the recap's photos mapped to `album_photos` rows. The public page is a bare photo gallery: no title, text, growth or tracker data leaves the app. Photos of anecdotes aren't album photos and are left out.
+- Share: the shared `ShareModal` (`src/components/share_modal.tsx`, [[Share links]]) with the recap's photos mapped to `album_photos` rows. The public page is a bare photo gallery: no title, text, growth or tracker data leaves the app. Photos of anecdotes aren't album photos and are left out.
 
 ## Plans
 
@@ -43,6 +44,6 @@ A Server Component above [[On this day]]: cover, title, photo count, firsts coun
 
 ## Security
 
-- Table `baby_recaps` has RLS (members read, admins insert and update) and a full revoke. `full_access` is not granted to `authenticated`: the server sets it with the **service role**, scoped by id and baby, right after the insert. See [[Row Level Security]].
+- Table `baby_recaps` has RLS (members read, admins insert and update) and a full revoke. `full_access` is not granted to `authenticated`: the server sets it with the **service role**, scoped by id and baby, right after the insert. The same client moves the dates of a monthly row after a birth date change. See [[Row Level Security]].
 - `getRecap`, `listRecaps`, `getFeedRecapCard` and `setRecapPhotos` re-check session, membership and the feed page; a missing and a hidden recap both return null.
 - Photos go through the `/api/storage` proxy, which re-checks each object.

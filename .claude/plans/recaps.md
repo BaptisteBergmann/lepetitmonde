@@ -558,3 +558,15 @@ Notes for the designer (behaviour and data only):
 - On Dec 1 (or with a fixed `today` in a scratch run of `recap-periods.ts`): the yearly row
   is created and the card shows until Jan 31.
 - `pnpm typecheck` and `pnpm lint` pass.
+
+## Deviations from this plan (builder)
+
+- Read side lives in `src/utils/recaps-content.ts` (`buildRecapCore`, `buildRecapCovers`), not `recaps-core.ts`.
+- Share reuses `ShareModal` (moved to `src/components/share_modal.tsx`, new optional `description` and `defaultLabel` props) instead of a new share dialog; the picker uses the app's `Modal` (built on `Dialog`) rather than `Dialog` directly.
+- Identity of a recap is month number / year via partial unique indexes (not `UNIQUE (baby_id, kind, period_start)`); rows are inserted one by one and a unique violation is skipped, because PostgREST can't target a partial index with ON CONFLICT. A birth date change moves the dates of existing monthly rows silently (second service-role use).
+- `triggerDueRecaps` wrapper with a 10-minute per-admin cache; `error.tsx` and a shared skeleton added; a small "All recaps" link stays on the feed after the card window.
+- Yearly growth shows the change since the last measurement before the year; tracker values are per-day averages over days with entries; diapers are one tile (wet and dirty).
+- Anecdote photos can't be pinned (pins are post_photos ids). Videos are excluded everywhere, including pin validation.
+- Push title has no baby name (`notifyUsers` prefixes it for multi-baby users); recipients also need the feed page.
+- Feed card prefers a fresh monthly recap over the yearly one and falls back when the viewer sees no photo.
+- The list page loads covers for all recaps in one query pass.
