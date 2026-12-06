@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `2ba2709` perf(recaps): load list covers in one pass and fall back to the next recap on the feed
 - `27a0676` fix(recaps): use thumbnails, translate tracker units and drop unused keys
 - `55486e3` fix(recaps): key recaps by month or year and tidy notification recipients
 - `4102bd0` refactor(albums): move ShareModal to shared components and use path aliases in recaps
