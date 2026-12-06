@@ -14,7 +14,7 @@ import { adjustInventoryOwned, type getBuyListItems } from "@utils/actions/inven
 import { useBabyRealtime } from "@/utils/hooks/use-baby-realtime";
 import { compareItemKinds, getItemKindIcon, ItemKind } from "@utils/inventory_kind";
 import type { ItemLinkInfo } from "@utils/affiliate";
-import ItemLink from "../../inventory/_components/item_link";
+import ItemLink from "@/components/item_link";
 
 type BuyListItem = Awaited<ReturnType<typeof getBuyListItems>>[number];
 

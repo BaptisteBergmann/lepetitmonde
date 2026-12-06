@@ -9,7 +9,7 @@ import { formatCurrency } from "@utils/formatting";
 import { buildItemLinks } from "@utils/affiliate";
 import { getAffiliateSettings } from "@utils/affiliate-settings";
 import { createClient } from "@utils/supabase/server";
-import AffiliateDisclosure from "./_components/affiliate_disclosure";
+import AffiliateDisclosure from "@/components/affiliate_disclosure";
 
 export default async function InventoryPage({
   params,

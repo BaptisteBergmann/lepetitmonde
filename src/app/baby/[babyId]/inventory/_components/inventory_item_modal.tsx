@@ -23,7 +23,7 @@ import { Plus, Loader2, Package, Pencil, Trash2 } from 'lucide-react'
 import { Tables, Enums } from '@utils/supabase/database.types'
 import { DEFAULT_ITEM_KINDS, ItemKind } from '@utils/inventory_kind'
 import type { ItemLinkInfo } from '@utils/affiliate'
-import ItemLink from './item_link'
+import ItemLink from '@/components/item_link'
 
 type InventoryItem = Tables<'inventory_items'>
 type Condition = Enums<'item_condition'>
@@ -54,6 +54,7 @@ export default function InventoryItemModal({
 }) {
   const router = useRouter()
   const t = useTranslations('inventory.form')
+  const tServerErrors = useTranslations('serverErrors')
   const confirmAction = useConfirm()
   const isEditMode = !!item
   const [open, setOpen] = useState(false)
@@ -138,7 +139,13 @@ export default function InventoryItemModal({
       router.refresh()
     } catch (err) {
       console.error(err)
-      toast.error(err instanceof Error ? err.message : t('saveError'))
+      // The server's invalidUrl message belongs next to the field, not in a toast.
+      if (err instanceof Error && err.message === tServerErrors('invalidUrl')) {
+        setUrlError(true)
+        document.getElementById('item_url')?.focus()
+      } else {
+        toast.error(err instanceof Error ? err.message : t('saveError'))
+      }
     } finally {
       setIsPending(false)
     }

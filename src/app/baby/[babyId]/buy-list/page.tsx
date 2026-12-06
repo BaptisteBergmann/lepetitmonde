@@ -3,7 +3,7 @@ import { assertPageAccess } from "@/utils/actions/page_settings";
 import { buildItemLinks } from "@/utils/affiliate";
 import { getAffiliateSettings } from "@/utils/affiliate-settings";
 import { createClient } from "@/utils/supabase/server";
-import AffiliateDisclosure from "../inventory/_components/affiliate_disclosure";
+import AffiliateDisclosure from "@/components/affiliate_disclosure";
 import BuyList from "./_components/buy_list";
 
 export default async function BuyListPage({
