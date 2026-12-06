@@ -20,7 +20,7 @@ export function registerBuyListTools(server: McpServer, ctx: ToolContext) {
     'list_buy_list',
     {
       title: 'List the buy list',
-      description: 'Lists what the family still needs to buy: items whose target is above what is owned, with the remaining count.',
+      description: 'Lists what the family still needs to buy: items whose target is above what is owned, with the remaining count. url is the family's own stored shop link, unchanged (never an affiliate redirect).',
       inputSchema: z.object({ babyId }),
       annotations: { readOnlyHint: true },
     },
@@ -34,6 +34,7 @@ export function registerBuyListTools(server: McpServer, ctx: ToolContext) {
         owned: item.quantity_owned,
         target: item.quantity_target,
         remaining: (item.quantity_target ?? 0) - item.quantity_owned,
+        url: item.url,
       }))
     }),
   )
@@ -70,7 +71,7 @@ export function registerBuyListTools(server: McpServer, ctx: ToolContext) {
       title: 'Add an item to the buy list',
       description:
         'Adds a new inventory item with a target, so it shows on the buy list. Admins only. ' +
-        'kind is a free category such as "clothes"; quantityOwned defaults to 0.',
+        'kind is a free category such as "clothes"; quantityOwned defaults to 0. url is an optional http(s) shop link.',
       inputSchema: z.object({
         babyId,
         name: z.string().max(INPUT_LIMITS.inventoryName),
@@ -78,13 +79,14 @@ export function registerBuyListTools(server: McpServer, ctx: ToolContext) {
         size: z.string().max(INPUT_LIMITS.inventorySize).optional(),
         quantityTarget: z.number().int().min(1).max(INPUT_LIMITS.inventoryQuantityMax),
         quantityOwned: z.number().int().min(0).max(INPUT_LIMITS.inventoryQuantityMax).optional(),
+        url: z.string().max(INPUT_LIMITS.inventoryUrl).optional(),
       }).refine(
         (v) => v.quantityOwned === undefined || v.quantityOwned < v.quantityTarget,
         { message: 'quantityOwned must be below quantityTarget, otherwise the item would not show on the buy list', path: ['quantityOwned'] },
       ),
       annotations: { destructiveHint: false },
     },
-    ({ babyId, name, kind, size, quantityTarget, quantityOwned }) => run('add_buy_list_item', { ...ctx, babyId }, async () => {
+    ({ babyId, name, kind, size, quantityTarget, quantityOwned, url }) => run('add_buy_list_item', { ...ctx, babyId }, async () => {
       await createInventoryItemCore(admin, userId, babyId, {
         kind,
         name,
@@ -94,6 +96,7 @@ export function registerBuyListTools(server: McpServer, ctx: ToolContext) {
         quantity_target: quantityTarget,
         price_paid: null,
         purchased_from: null,
+        url: url ?? null,
         condition: null,
       })
       return 'Item added to the buy list.'
