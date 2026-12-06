@@ -20,6 +20,7 @@ export type Database = {
           source_post_id: string | null
           source_story_id: string | null
           storage_path: string
+          taken_at: string | null
           thumbnail_path: string | null
         }
         Insert: {
@@ -32,6 +33,7 @@ export type Database = {
           source_post_id?: string | null
           source_story_id?: string | null
           storage_path: string
+          taken_at?: string | null
           thumbnail_path?: string | null
         }
         Update: {
@@ -44,6 +46,7 @@ export type Database = {
           source_post_id?: string | null
           source_story_id?: string | null
           storage_path?: string
+          taken_at?: string | null
           thumbnail_path?: string | null
         }
         Relationships: [
