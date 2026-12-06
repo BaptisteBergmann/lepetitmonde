@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { logger } from '@/utils/logger'
@@ -29,6 +29,7 @@ export default function FeedView({
   initialStories,
   highlightPostId,
   highlightStoryId,
+  aboveFeed,
 }: {
   babyId: string
   isAdmin: boolean
@@ -42,6 +43,8 @@ export default function FeedView({
   initialStories: StoryGroup[]
   highlightPostId?: string
   highlightStoryId?: string
+  // Server-rendered block (On this day) streamed in under the story tray.
+  aboveFeed?: ReactNode
 }) {
   const t = useTranslations('feed')
   const [posts, setPosts] = useState<PostWithDetails[]>(initialPosts)
@@ -105,6 +108,8 @@ export default function FeedView({
         initialStories={initialStories}
         highlightStoryId={highlightStoryId}
       />
+
+      {aboveFeed}
 
       {isAdmin && (
         <div className="flex justify-end">

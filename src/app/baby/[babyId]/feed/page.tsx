@@ -12,6 +12,7 @@ import { logger } from "@/utils/logger";
 import { withTiming } from "@/utils/timing";
 import FeedView from "./feed_view";
 import FeedSkeleton from "./_components/feed_skeleton";
+import { OnThisDaySection } from "./_components/on_this_day_section";
 
 const PAGE_SIZE = 10;
 
@@ -97,6 +98,11 @@ async function FeedContent({ babyId, isAdmin, highlightPostId, highlightStoryId 
       initialStories={stories}
       highlightPostId={targetPost ? targetPost.id : undefined}
       highlightStoryId={highlightStoryId}
+      aboveFeed={
+        <Suspense fallback={null}>
+          <OnThisDaySection babyId={babyId} />
+        </Suspense>
+      }
     />
   )
 }

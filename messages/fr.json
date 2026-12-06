@@ -2082,5 +2082,29 @@
     "noCircles": "Aucun cercle pour l'instant.",
     "optionLabel": "{name}, niveau {level}",
     "optionLabelIncluded": "{name}, niveau {level}, inclus via {parent}"
+  },
+  "onThisDay": {
+    "title": "Ce jour-là",
+    "monthsAgo": "Il y a {count} mois",
+    "yearsAgo": "{count, plural, one {Il y a # an} other {Il y a # ans}}",
+    "seeAll": "Tout voir",
+    "seeAllCount": "Tout voir ({count})",
+    "moreItems": "{count, plural, one {# autre souvenir} other {# autres souvenirs}}",
+    "emptyDay": "Aucun souvenir ce jour-là.",
+    "previousDay": "Jour précédent",
+    "nextDay": "Jour suivant",
+    "today": "Aujourd'hui",
+    "backToToday": "Retour à aujourd'hui",
+    "backToFeed": "Retour au fil",
+    "anecdoteLabel": "Anecdote",
+    "storyLabel": "Story",
+    "albumLabel": "Album",
+    "moreMedia": "{count} autres photos",
+    "videoSr": "Vidéo",
+    "loading": "Chargement des souvenirs",
+    "upgradeTitle": "Retrouvez tous les souvenirs de ce jour",
+    "upgradeBody": "Votre formule affiche 3 souvenirs par jour. Rien n'est perdu : tout reste dans le fil.",
+    "upgradeCta": "En savoir plus",
+    "pageTitle": "Ce jour-là — {date}"
   }
 }

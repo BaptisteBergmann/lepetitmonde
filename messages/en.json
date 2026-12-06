@@ -2082,5 +2082,29 @@
     "noCircles": "No circles yet.",
     "optionLabel": "{name}, level {level}",
     "optionLabelIncluded": "{name}, level {level}, included via {parent}"
+  },
+  "onThisDay": {
+    "title": "On this day",
+    "monthsAgo": "{count, plural, one {# month ago} other {# months ago}}",
+    "yearsAgo": "{count, plural, one {# year ago} other {# years ago}}",
+    "seeAll": "See all",
+    "seeAllCount": "See all ({count})",
+    "moreItems": "{count, plural, one {# more memory} other {# more memories}}",
+    "emptyDay": "Nothing from this day yet.",
+    "previousDay": "Previous day",
+    "nextDay": "Next day",
+    "today": "Today",
+    "backToToday": "Back to today",
+    "backToFeed": "Back to the feed",
+    "anecdoteLabel": "Anecdote",
+    "storyLabel": "Story",
+    "albumLabel": "Album",
+    "moreMedia": "{count} more photos",
+    "videoSr": "Video",
+    "loading": "Loading memories",
+    "upgradeTitle": "See every memory from this day",
+    "upgradeBody": "Your plan shows 3 memories a day. Nothing is lost: everything is still in the feed.",
+    "upgradeCta": "Learn more",
+    "pageTitle": "On this day — {date}"
   }
 }
