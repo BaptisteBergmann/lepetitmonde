@@ -58,9 +58,9 @@ From planning conversation 2026-11-06:
 1. **"Circle members" limit (3 / 10 / unlimited)**: count `baby_access` rows per
    baby (people with app access) or `circle_members`? Default assumption:
    `baby_access` rows on the owner's babies, excluding the owner.
-2. **MCP / API tokens**: `saas-pricing.md` lists "AI features (MCP, digests)" as
-   Pro, but MCP is already shipped (`src/app/api/mcp`, tokens in settings).
-   Gate API-token creation behind Pro when billing is on, or keep it free?
+2. ~~**MCP / API tokens**~~ — decided 2026-12-06: paid (Pro/Family) on the
+   SaaS, free on self-hosted. Gated only when `billing` is on; see `api_token`
+   in #6.
 3. **Export tiers**: `saas-pricing.md` says Free = "JSON only". GDPR
    portability applies to everyone, so default: JSON + photos for all tiers;
    PDF/photobook is a separate post-launch paid feature. Confirm and update
@@ -298,7 +298,13 @@ New dependency: `stripe`.
   - `invite_email` — cap invite emails per user per day, verified users only
     (today any user can make the app email any address with a baby name they
     choose — spam relay)
-  - `api_token` — only if open question 2 is answered "gate it"
+  - `api_token` — MCP / API access is Pro/Family only (decided 2026-12-06).
+    Billing off (self-hosted) = no gate, current behavior. Billing on:
+    `createApiToken` and the OAuth consent require the user to have access to
+    at least one baby whose owner is on Pro/Family, and the token resolvers
+    (`src/utils/api-token.ts`, OAuth) reject requests for a baby whose owner
+    isn't, so a downgrade cuts MCP access without deleting tokens. Settings
+    shows an upgrade prompt instead of "create token" on Free
 - [ ] Limits are evaluated against `babies.owner_id`'s subscription
 - [ ] Downgrade: over-limit data stays readable; only new creates are blocked
 - [ ] Upgrade prompt UI on `limit_reached`

@@ -11,9 +11,11 @@ Status: planning
 | Babies | 1 | 3 | Unlimited |
 | Storage | 500 MB (~200 photos) | 10 GB | 50 GB |
 | Circle members | 3 | 10 | Unlimited |
-| AI features (MCP, digests) | — | Yes | Yes |
+| AI features (MCP, digests)¹ | — | Yes | Yes |
 | Priority support | — | — | Yes |
 | Data export | JSON only | JSON + PDF | JSON + PDF + photobook |
+
+¹ SaaS only. Self-hosted installs (billing off) get MCP for free.
 
 ### Rationale
 
