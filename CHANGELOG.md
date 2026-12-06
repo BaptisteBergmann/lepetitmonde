@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `7fd79e5` feat(recaps): build recap contents per viewer and add recap actions
 - `0b812cf` feat(recaps): trigger recap generation from the feed and baby home
 - `26c3edb` feat(recaps): generate due recaps lazily and notify members
 - `0afbdb6` feat(recaps): add pure period and photo selection helpers
