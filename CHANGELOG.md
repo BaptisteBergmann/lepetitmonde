@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `0afbdb6` feat(recaps): add pure period and photo selection helpers
 - `43f438f` feat(db): add baby_recaps table and new_recap notification type
 - `3b05cf3` fix(upload): read EXIF date inside the sharp concurrency slot
 - `45dada2` fix(on-this-day): fall back to the max look-back when no post or birth date
