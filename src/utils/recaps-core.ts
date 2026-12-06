@@ -20,6 +20,7 @@ import { hasFeature } from '@utils/plan-limits'
 import { notifyUsers } from '@utils/actions/notify'
 import { logger } from '@utils/logger'
 import { getMemberAccess, getVisibleUserIdsWith } from '@utils/member-access'
+import { canUse } from '@utils/digest-core'
 import {
   MIN_YEAR_PHOTOS,
   dueMonths,
@@ -56,39 +57,43 @@ async function yearHasEnoughPhotos(supabase: SupabaseClient, babyId: string, sta
 async function photoCircleIds(supabase: SupabaseClient, babyId: string, start: string, end: string) {
   const { data, error } = await supabase
     .from('posts')
-    .select('id, posts_circles (circle_id), post_photos (id)')
+    .select('id, posts_circles (circle_id), post_photos (id, mime_type)')
     .eq('baby_id', babyId)
     .gte('taken_at', start)
     .lt('taken_at', end)
     .limit(2000)
   if (error) throw error
 
-  const withPhotos = data.filter((post) => post.post_photos.length > 0)
+  // Videos never appear in a recap, so a post with only a video doesn't widen the audience.
+  const withPhotos = data.filter((post) => post.post_photos.some((photo) => !photo.mime_type?.startsWith('video/')))
   if (withPhotos.length === 0) return null
   return Array.from(new Set(withPhotos.flatMap((post) => post.posts_circles.map((pc) => pc.circle_id as string))))
 }
 
-async function notifyRecap(supabase: SupabaseClient, babyId: string, row: RecapRow, babyName: string) {
+async function notifyRecap(supabase: SupabaseClient, babyId: string, row: RecapRow) {
   const circleIds = await photoCircleIds(supabase, babyId, row.period_start, row.period_end)
   if (!circleIds) return
 
-  const recipients = await getVisibleUserIdsWith(supabase, babyId, circleIds)
+  // The recap page needs the feed page, so someone without it gets no push to a 404-ish page.
+  const visible = await getVisibleUserIdsWith(supabase, babyId, circleIds)
+  const allowed = await Promise.all(visible.map((id) => canUse(supabase, id, babyId, 'feed')))
+  const recipients = visible.filter((_, i) => allowed[i])
+  // notifyUsers already prefixes the baby name for people who follow several babies.
   const t = await getTranslations({ locale: resolveLocale(), namespace: 'pushNotifications.newRecap' })
   const title = row.kind === 'year'
-    ? t('yearTitle', { name: babyName, year: Number(row.period_end.slice(0, 4)) - 1 })
-    : t('title', { name: babyName, count: row.month_index ?? 0 })
+    ? t('yearTitle', { year: Number(row.period_end.slice(0, 4)) - 1 })
+    : t('title', { count: row.month_index ?? 0 })
   await notifyUsers(babyId, 'new_recap', { title, body: t('body'), url: recapPath(babyId, row) }, recipients)
 }
 
 // Inserts the recaps that are due and don't exist yet, as the calling admin (RLS applies).
 // Best effort and silent on failure: the page that triggered it must never break.
 //
-// Service role, one use: setting full_access on the rows just inserted, because the column
-// is not granted to `authenticated` (an admin can't unlock the paywall via PostgREST). The
-// update is scoped by id AND baby_id.
+// Service role, two uses, both scoped by id AND baby_id: setting full_access on the rows just
+// inserted (the column is not granted to `authenticated`, so an admin can't unlock the
+// paywall via PostgREST), and moving the dates of a monthly recap after a birth date change.
 //
-// Notifies only for rows this call really inserted (ON CONFLICT DO NOTHING returns only
-// those), so concurrent visits can't double-notify. Rows made by the first run for an
+// Notifies only for rows this call really inserted (a unique violation is skipped), so concurrent visits can't double-notify. Rows made by the first run for an
 // existing baby (backfill) are silent unless due within the last 7 days.
 export async function ensureDueRecaps(supabase: SupabaseClient, userId: string, babyId: string, tz: string): Promise<number> {
   const contextLogger = logger.child({ function: ensureDueRecaps.name, babyId })
@@ -98,13 +103,39 @@ export async function ensureDueRecaps(supabase: SupabaseClient, userId: string, 
     const today = todayInZone(tz)
     const [profile, existing] = await Promise.all([
       supabase.from('baby_health_profiles').select('birth_date').eq('baby_id', babyId).maybeSingle(),
-      supabase.from('baby_recaps').select('kind, period_start').eq('baby_id', babyId),
+      supabase.from('baby_recaps').select('id, kind, month_index, period_start, period_end').eq('baby_id', babyId),
     ])
     if (profile.error) throw profile.error
     if (existing.error) throw existing.error
 
     const birth = profile.data?.birth_date ?? null
-    const have = new Set(existing.data.map((row) => `${row.kind}|${row.period_start}`))
+    // A recap's identity is its month number or its year, never its dates, so a changed
+    // birth date can't create a second "1 month".
+    const identity = (row: { kind: string; month_index: number | null; period_end: string }) =>
+      row.kind === 'year' ? `y${row.period_end}` : `m${row.month_index}`
+    const have = new Set(existing.data.map(identity))
+
+    // Birth date corrected: existing monthly rows follow the new dates, silently (no new notification).
+    if (birth) {
+      const drifted = existing.data.filter((row) => {
+        if (row.kind !== 'month' || !row.month_index) return false
+        const { start, end } = monthPeriod(birth, row.month_index)
+        return start !== row.period_start || end !== row.period_end
+      })
+      if (drifted.length > 0) {
+        // Service role: period_start/period_end are not granted to `authenticated`. Scoped by id and baby_id.
+        const admin = createAdminClient()
+        for (const row of drifted) {
+          const { start, end } = monthPeriod(birth, row.month_index as number)
+          const { error: driftError } = await admin
+            .from('baby_recaps')
+            .update({ period_start: start, period_end: end })
+            .eq('id', row.id)
+            .eq('baby_id', babyId)
+          if (driftError) contextLogger.error(driftError, "Error moving recap period")
+        }
+      }
+    }
 
     const wanted: NewRecap[] = dueMonths(birth, today).map((n) => {
       const { start, end } = monthPeriod(birth as string, n)
@@ -113,11 +144,10 @@ export async function ensureDueRecaps(supabase: SupabaseClient, userId: string, 
     const year = dueYear(today)
     if (year !== null) {
       const { start, end } = yearPeriod(year, birth)
-      // Born after the year ended is impossible here, but a birth date in the future would give start >= end.
       if (start < end) wanted.push({ kind: 'year', period_start: start, period_end: end, month_index: null })
     }
 
-    let missing = wanted.filter((row) => !have.has(`${row.kind}|${row.period_start}`))
+    let missing = wanted.filter((row) => !have.has(identity(row)))
     if (missing.length === 0) return 0
 
     // Only worth a database read when the yearly row is actually missing.
@@ -127,14 +157,22 @@ export async function ensureDueRecaps(supabase: SupabaseClient, userId: string, 
     }
     if (missing.length === 0) return 0
 
-    const { data: inserted, error } = await supabase
-      .from('baby_recaps')
-      .upsert(
-        missing.map((row) => ({ baby_id: babyId, created_by: userId, ...row })),
-        { onConflict: 'baby_id,kind,period_start', ignoreDuplicates: true },
-      )
-      .select('*')
-    if (error) throw error
+    // One insert per row: the identity indexes are partial, which PostgREST can't target
+    // with ON CONFLICT. A unique violation means another visit got there first: skip it,
+    // so only rows really inserted here notify.
+    const inserted: RecapRow[] = []
+    for (const row of missing) {
+      const { data, error } = await supabase
+        .from('baby_recaps')
+        .insert({ baby_id: babyId, created_by: userId, ...row })
+        .select('*')
+        .single()
+      if (error) {
+        if (error.code === '23505') continue
+        throw error
+      }
+      inserted.push(data)
+    }
     if (inserted.length === 0) return 0
 
     const [monthFull, yearFull] = await Promise.all([
@@ -155,11 +193,9 @@ export async function ensureDueRecaps(supabase: SupabaseClient, userId: string, 
     // Billing on: only full-plan families hear about the yearly recap (the others just see the feed card).
     const toNotify = (inserted as RecapRow[]).filter((row) => isFresh(row, today) && (row.kind !== 'year' || yearFull))
     if (toNotify.length > 0) {
-      const { data: baby } = await supabase.from('babies').select('baby_surname').eq('id', babyId).maybeSingle()
-      const babyName = baby?.baby_surname ?? ''
       for (const row of toNotify) {
         try {
-          await notifyRecap(supabase, babyId, row, babyName)
+          await notifyRecap(supabase, babyId, row)
         } catch (err) {
           contextLogger.error({ err, recapId: row.id }, "Error notifying about recap")
         }

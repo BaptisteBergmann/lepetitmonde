@@ -19,7 +19,6 @@ CREATE TABLE "public"."baby_recaps" (
   CONSTRAINT "baby_recaps_baby_id_fkey" FOREIGN KEY ("baby_id") REFERENCES "public"."babies"("id") ON DELETE CASCADE,
   CONSTRAINT "baby_recaps_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE SET NULL,
   CONSTRAINT "baby_recaps_updated_by_fkey" FOREIGN KEY ("updated_by") REFERENCES "public"."users"("id") ON DELETE SET NULL,
-  CONSTRAINT "baby_recaps_unique_period" UNIQUE ("baby_id", "kind", "period_start"),
   CONSTRAINT "baby_recaps_kind" CHECK ("kind" IN ('month', 'year')),
   CONSTRAINT "baby_recaps_period" CHECK ("period_end" > "period_start"),
   CONSTRAINT "baby_recaps_month_index" CHECK (
@@ -29,6 +28,11 @@ CREATE TABLE "public"."baby_recaps" (
 );
 
 ALTER TABLE "public"."baby_recaps" OWNER TO "postgres";
+
+-- Identity of a recap is the month number (monthly) or the year (yearly), not its dates:
+-- changing the birth date shifts the dates of a monthly recap but must not create a second one.
+CREATE UNIQUE INDEX "baby_recaps_month_unique" ON "public"."baby_recaps" ("baby_id", "month_index") WHERE "kind" = 'month';
+CREATE UNIQUE INDEX "baby_recaps_year_unique" ON "public"."baby_recaps" ("baby_id", "period_end") WHERE "kind" = 'year';
 
 -- The baseline's default privileges grant ALL to anon/authenticated on every new table, so
 -- revoke everything and grant back only what the app needs (same as care_events, health).
