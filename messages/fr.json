@@ -2112,5 +2112,60 @@
     "upgradeBody": "Votre formule affiche 3 souvenirs par jour. Rien n'est perdu : tout reste dans le fil.",
     "upgradeCta": "En savoir plus",
     "pageTitle": "Ce jour-là — {date}"
+  },
+  "recaps": {
+    "monthTitle": "{name} — {count} mois",
+    "yearTitle": "L'année de {name} {year}",
+    "listTitle": "Les récaps",
+    "listEmpty": "Le premier récap arrive pour le premier mois de {name}.",
+    "needsBirthDate": "Ajoutez la date de naissance de {name} dans la page santé pour recevoir les récaps mensuels.",
+    "needsBirthDateLink": "Ouvrir la page santé",
+    "allRecaps": "Tous les récaps",
+    "cardCta": "Voir le récap",
+    "periodRange": "{start} – {end}",
+    "photoCount": "{count, plural, one {# photo} other {# photos}}",
+    "firstsCount": "{count, plural, one {# première fois} other {# premières fois}}",
+    "photoAlt": "Photo de {name}, {date}",
+    "sections": {
+      "photos": "Les plus belles photos",
+      "firsts": "Premières fois",
+      "growth": "Croissance",
+      "tracker": "Au quotidien",
+      "months": "Mois par mois"
+    },
+    "firstAnecdote": "Anecdote",
+    "growth": {
+      "weight": "Poids",
+      "length": "Taille",
+      "head": "Périmètre crânien",
+      "change": "{delta} depuis la dernière fois",
+      "same": "Identique à la dernière fois"
+    },
+    "tracker": {
+      "feeds": "Tétées par jour",
+      "bottleMl": "Biberons par jour",
+      "sleepPerDay": "Sommeil par jour",
+      "diapers": "Couches par jour",
+      "diapersValue": "{wet} pipi · {dirty} selles",
+      "basedOn": "Moyenne sur les {count} jours avec des saisies."
+    },
+    "editPhotos": "Modifier les photos",
+    "editPhotosHint": "Choisissez jusqu'à {max} photos pour ce récap.",
+    "selectedCount": "{count} / {max} sélectionnées",
+    "resetPhotos": "Revenir à la sélection automatique",
+    "savePhotos": "Enregistrer",
+    "photosSaved": "Photos enregistrées",
+    "photosSaveError": "Impossible d'enregistrer les photos.",
+    "cancel": "Annuler",
+    "share": "Partager",
+    "shareLabelDefault": "{name} — {count} mois",
+    "shareLabelYear": "L'année de {name} {year}",
+    "shareOnlyPhotos": "Seules les photos sont partagées, pas les textes, la croissance ni les chiffres du quotidien.",
+    "offline": "Vous êtes hors ligne. Reconnectez-vous pour modifier.",
+    "loading": "Chargement du récap",
+    "includedInPro": "Dans le récap complet",
+    "upgradeTitle": "Découvrez le récap complet",
+    "upgradeBody": "Les plus belles photos, les premières fois, la croissance et le quotidien, à garder et à partager.",
+    "upgradeCta": "En savoir plus"
   }
 }

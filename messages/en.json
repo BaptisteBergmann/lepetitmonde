@@ -2112,5 +2112,60 @@
     "upgradeBody": "Your plan shows 3 memories a day. Nothing is lost: everything is still in the feed.",
     "upgradeCta": "Learn more",
     "pageTitle": "On this day — {date}"
+  },
+  "recaps": {
+    "monthTitle": "{name} — {count, plural, one {# month} other {# months}}",
+    "yearTitle": "{name}'s year {year}",
+    "listTitle": "Recaps",
+    "listEmpty": "Your first recap arrives on {name}'s one-month birthday.",
+    "needsBirthDate": "Add {name}'s birth date on the health page to get monthly recaps.",
+    "needsBirthDateLink": "Open the health page",
+    "allRecaps": "All recaps",
+    "cardCta": "See the recap",
+    "periodRange": "{start} – {end}",
+    "photoCount": "{count, plural, one {# photo} other {# photos}}",
+    "firstsCount": "{count, plural, one {# first} other {# firsts}}",
+    "photoAlt": "Photo of {name}, {date}",
+    "sections": {
+      "photos": "Best photos",
+      "firsts": "First times",
+      "growth": "Growth",
+      "tracker": "Day to day",
+      "months": "Month by month"
+    },
+    "firstAnecdote": "Anecdote",
+    "growth": {
+      "weight": "Weight",
+      "length": "Length",
+      "head": "Head circumference",
+      "change": "{delta} since last time",
+      "same": "Same as last time"
+    },
+    "tracker": {
+      "feeds": "Feeds per day",
+      "bottleMl": "Bottle per day",
+      "sleepPerDay": "Sleep per day",
+      "diapers": "Diapers per day",
+      "diapersValue": "{wet} wet · {dirty} dirty",
+      "basedOn": "Average over the {count} days with entries."
+    },
+    "editPhotos": "Edit photos",
+    "editPhotosHint": "Choose up to {max} photos for this recap.",
+    "selectedCount": "{count} / {max} selected",
+    "resetPhotos": "Back to automatic selection",
+    "savePhotos": "Save",
+    "photosSaved": "Photos saved",
+    "photosSaveError": "Couldn't save the photos.",
+    "cancel": "Cancel",
+    "share": "Share",
+    "shareLabelDefault": "{name} — {count, plural, one {# month} other {# months}}",
+    "shareLabelYear": "{name}'s year {year}",
+    "shareOnlyPhotos": "Only the photos are shared, not the text, growth or daily numbers.",
+    "offline": "You're offline. Reconnect to make changes.",
+    "loading": "Loading the recap",
+    "includedInPro": "With the full recap",
+    "upgradeTitle": "Get the full recap",
+    "upgradeBody": "Best photos, first times, growth and daily numbers, ready to keep and share.",
+    "upgradeCta": "Learn more"
   }
 }
