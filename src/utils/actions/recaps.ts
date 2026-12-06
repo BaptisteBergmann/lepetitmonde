@@ -10,7 +10,7 @@ import { hasPageAccess } from '@utils/actions/page_settings'
 import { actionError } from '@utils/actions/errors'
 import { hasFeature } from '@utils/plan-limits'
 import { photoLimit } from '@utils/recap-select'
-import { buildRecapCore, type RecapContent } from '@utils/recaps-content'
+import { buildRecapCore, buildRecapCovers, type RecapContent } from '@utils/recaps-content'
 import type { RecapRow } from '@utils/recaps-core'
 import { feedCardWindow, recapKey, recapPath } from '@utils/recap-periods'
 
@@ -18,7 +18,6 @@ import { feedCardWindow, recapKey, recapPath } from '@utils/recap-periods'
 // membership and the feed page itself, and a missing recap and a hidden one both give null.
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const LIST_CONCURRENCY = 4
 
 export type RecapSummary = {
   id: string
@@ -146,18 +145,6 @@ export async function getRecap(babyId: string, kind: 'month' | 'year', key: stri
 
 export type RecapListItem = RecapSummary & { cover: RecapContent['cover']; photoCount: number }
 
-async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
-  const out: R[] = new Array(items.length)
-  let next = 0
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (next < items.length) {
-      const index = next++
-      out[index] = await fn(items[index])
-    }
-  }))
-  return out
-}
-
 // Recaps the viewer can see something of, the current yearly one first, then newest first.
 export async function listRecaps(babyId: string): Promise<{ babyName: string; isAdmin: boolean; needsBirthDate: boolean; items: RecapListItem[] } | null> {
   const contextLogger = logger.child({ function: listRecaps.name, babyId })
@@ -175,19 +162,21 @@ export async function listRecaps(babyId: string): Promise<{ babyName: string; is
   ])
   if (rows.error) { contextLogger.error(rows.error, "Error listing recaps"); return null }
 
-  const built = await mapLimit(rows.data, LIST_CONCURRENCY, async (row) => {
-    const isFull = await isFullRecap(babyId, row)
-    const content = await buildRecapCore(supabase, viewer.userId, babyId, row, { tz, include: { photos: true } })
-    return { row, summary: toSummary(babyId, row, isFull), content }
-  })
+  const covers = await buildRecapCovers(supabase, viewer.userId, babyId, rows.data, tz)
+  const built = await Promise.all(rows.data.map(async (row) => ({
+    row,
+    summary: toSummary(babyId, row, await isFullRecap(babyId, row)),
+    photoCount: covers.get(row.id)?.photoCount ?? 0,
+    cover: covers.get(row.id)?.cover ?? null,
+  })))
 
   const items = built
-    .filter(({ content }) => content.photoCount > 0)
+    .filter(({ photoCount }) => photoCount > 0)
     .sort((a, b) => {
       const season = (x: typeof a) => (x.row.kind === 'year' && feedCardWindow(x.row, today) ? 1 : 0)
       return season(b) - season(a)
     })
-    .map(({ summary, content }) => ({ ...summary, cover: content.cover, photoCount: content.photoCount }))
+    .map(({ summary, cover, photoCount }) => ({ ...summary, cover, photoCount }))
 
   return {
     babyName,
@@ -224,12 +213,19 @@ export async function getFeedRecapCard(babyId: string): Promise<{ card: RecapCar
   if (error) { contextLogger.error(error, "Error fetching recaps for the feed"); return null }
   if (rows.length === 0) return { card: null, hasRecaps: false }
 
-  const inWindow = rows.filter((row) => feedCardWindow(row, today))
-  const row = inWindow.find((r) => r.kind === 'year') ?? inWindow[0]
-  if (!row) return { card: null, hasRecaps: true }
+  // A fresh monthly recap first (the yearly one stays up for two months and would otherwise
+  // hide every December and January month birthday), then the yearly one. A recap the viewer
+  // sees no photo of is skipped for the next one.
+  const inWindow = rows.filter((r) => feedCardWindow(r, today))
+  const ordered = [...inWindow.filter((r) => r.kind === 'month'), ...inWindow.filter((r) => r.kind === 'year')]
 
-  const content = await buildRecapCore(supabase, viewer.userId, babyId, row, { tz, include: { photos: true, firsts: true } })
-  if (!content.cover) return { card: null, hasRecaps: true }
+  let row: RecapRow | undefined
+  let content: RecapContent | undefined
+  for (const candidate of ordered) {
+    const built = await buildRecapCore(supabase, viewer.userId, babyId, candidate, { tz, include: { photos: true, firsts: true } })
+    if (built.cover) { row = candidate; content = built; break }
+  }
+  if (!row || !content?.cover) return { card: null, hasRecaps: true }
 
   return {
     hasRecaps: true,
@@ -272,6 +268,8 @@ export async function setRecapPhotos(babyId: string, recapId: string, photoIds: 
       .select('id, posts!inner (baby_id, taken_at)')
       .in('id', ids)
       .eq('posts.baby_id', babyId)
+      // Videos never show in a recap. A photo with no mime type is an image.
+      .or('mime_type.is.null,mime_type.not.like.video/*')
       .gte('posts.taken_at', row.period_start)
       .lt('posts.taken_at', row.period_end)
     if (photosError) { contextLogger.error(photosError, "Error checking recap photos"); throw photosError }

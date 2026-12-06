@@ -72,6 +72,7 @@ export type RecapContent = {
 export type RecapInclude = { photos?: boolean; firsts?: boolean; growth?: boolean; tracker?: boolean; picker?: boolean }
 
 const ROW_LIMIT = 1000
+const POST_SPAN_LIMIT = 5000
 const ANECDOTE_SHOWN = 5
 const ID_CHUNK = 100
 
@@ -171,14 +172,28 @@ async function loadPhotoPool(
   const candidates: RecapCandidate[] = []
   const byId = new Map<string, RecapPhoto>()
 
-  const { data: posts, error } = await supabase
-    .from('posts')
-    .select('id, caption, taken_at, posts_circles (circle_id), post_photos (id, storage_path, thumbnail_path, mime_type, position)')
-    .eq('baby_id', babyId)
-    .gte('taken_at', row.period_start)
-    .lt('taken_at', row.period_end)
-    .limit(ROW_LIMIT)
-  if (error) throw error
+  // A list over two years can pass PostgREST's 1000-row cap: page until a short page.
+  const posts: {
+    id: string
+    caption: string | null
+    taken_at: string
+    posts_circles: { circle_id: string }[]
+    post_photos: { id: string; storage_path: string; thumbnail_path: string | null; mime_type: string | null; position: number }[]
+  }[] = []
+  for (let offset = 0; offset < POST_SPAN_LIMIT; offset += ROW_LIMIT) {
+    const { data, error } = await supabase
+      .from('posts')
+      .select('id, caption, taken_at, posts_circles (circle_id), post_photos (id, storage_path, thumbnail_path, mime_type, position)')
+      .eq('baby_id', babyId)
+      .gte('taken_at', row.period_start)
+      .lt('taken_at', row.period_end)
+      .order('taken_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(offset, offset + ROW_LIMIT - 1)
+    if (error) throw error
+    posts.push(...data)
+    if (data.length < ROW_LIMIT) break
+  }
 
   const visible = posts.filter((post) => isVisibleTo(viewer, post.posts_circles.map((pc) => pc.circle_id)))
   const scores = await scoreByPost(supabase, visible.filter((p) => p.post_photos.length > 0).map((p) => p.id))
@@ -323,6 +338,21 @@ async function loadTracker(supabase: SupabaseClient, userId: string, babyId: str
   }
 }
 
+// Photos, cover and (yearly) month strip of one recap from a pool of visible candidates.
+function derivePhotos(row: RecapRow, pool: PhotoPool) {
+  const toPhoto = (c: RecapCandidate) => pool.byId.get(c.id) as RecapPhoto
+  const selected = selectPhotos(row, pool)
+  const photos = selected.map(toPhoto)
+  if (row.kind === 'year') {
+    const best = bestPerMonth(pool.candidates, monthKeys(row))
+    const months = [...best].map(([month, c]) => ({ month, cover: c ? toPhoto(c) : null }))
+    return { photos, cover: months.find((m) => m.cover)?.cover ?? null, months }
+  }
+  // The selection is chronological; the cover is its best-ranked photo.
+  const top = [...selected].sort((a, b) => b.score - a.score)[0]
+  return { photos, cover: top ? toPhoto(top) : null, months: null }
+}
+
 // Builds the contents of `row` for `userId`, with that user's own page access and circle
 // visibility. `include` picks the sections (the feed card and the list only need some).
 // A section the viewer can't use, or that fails, is null/empty and the rest still renders.
@@ -357,20 +387,12 @@ export async function buildRecapCore(
       return loadPhotoPool(supabase, viewer, babyId, row, anecdotes)
     })
     if (pool) {
-      const selected = selectPhotos(row, pool)
-      const toPhoto = (c: RecapCandidate) => pool.byId.get(c.id) as RecapPhoto
+      const { photos, cover, months } = derivePhotos(row, pool)
       content.photoCount = pool.candidates.length
-      content.photos = selected.map(toPhoto)
-      if (row.kind === 'year') {
-        const best = bestPerMonth(pool.candidates, monthKeys(row))
-        content.months = [...best].map(([month, c]) => ({ month, cover: c ? toPhoto(c) : null }))
-        content.cover = content.months.find((m) => m.cover)?.cover ?? null
-      } else {
-        // The selection is chronological; the cover is its best-ranked photo.
-        const top = [...selected].sort((a, b) => b.score - a.score)[0]
-        content.cover = top ? toPhoto(top) : null
-      }
-      if (include.picker) content.pickerPhotos = pool.candidates.filter((c) => !c.id.startsWith('anecdote-')).sort(chronological).map(toPhoto)
+      content.photos = photos
+      content.cover = cover
+      content.months = months
+      if (include.picker) content.pickerPhotos = pool.candidates.filter((c) => !c.id.startsWith('anecdote-')).sort(chronological).map((c) => pool.byId.get(c.id) as RecapPhoto)
     }
   }
 
@@ -379,4 +401,39 @@ export async function buildRecapCore(
   }
 
   return content
+}
+
+// Photo count and cover of several recaps at once (the list page): one viewer lookup, one
+// access check and one posts query for the whole span, bucketed per recap in memory.
+export async function buildRecapCovers(
+  supabase: SupabaseClient,
+  userId: string,
+  babyId: string,
+  rows: RecapRow[],
+  tz: string,
+): Promise<Map<string, { photoCount: number; cover: RecapPhoto | null }>> {
+  const out = new Map<string, { photoCount: number; cover: RecapPhoto | null }>()
+  const mine = rows.filter((row) => row.baby_id === babyId)
+  if (mine.length === 0) return out
+
+  const viewer = await loadViewer(supabase, userId, babyId)
+  if (!viewer) return out
+
+  const span = {
+    period_start: mine.reduce((min, r) => (r.period_start < min ? r.period_start : min), mine[0].period_start),
+    period_end: mine.reduce((max, r) => (r.period_end > max ? r.period_end : max), mine[0].period_end),
+  } as RecapRow
+  const pool = await section('photos', babyId, async () => {
+    if (!(await canUse(supabase, userId, babyId, 'feed'))) return null
+    const anecdotes = await section('anecdotes', babyId, () => loadAnecdotes(supabase, userId, viewer, babyId, span, tz))
+    return loadPhotoPool(supabase, viewer, babyId, span, anecdotes)
+  })
+  if (!pool) return out
+
+  for (const row of mine) {
+    const candidates = pool.candidates.filter((c) => c.date >= row.period_start && c.date < row.period_end)
+    const { cover } = derivePhotos(row, { candidates, byId: pool.byId })
+    out.set(row.id, { photoCount: candidates.length, cover })
+  }
+  return out
 }
