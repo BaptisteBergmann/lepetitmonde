@@ -29,7 +29,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   const admin = createAdminClient()
   const { data: item, error } = await admin
     .from('inventory_items')
-    .select('id, baby_id, url')
+    .select('id, baby_id, url, quantity_owned, quantity_target')
     .eq('id', itemId)
     .maybeSingle()
   if (error) {
@@ -44,7 +44,11 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   try {
     for (const pageId of ['buy-list', 'inventory'] as const) {
       try {
-        await assertPageAccessForUser(admin, user.id, item.baby_id, pageId)
+        const level = await assertPageAccessForUser(admin, user.id, item.baby_id, pageId)
+        // Non-admins only see the buy-list, which lists just the items still
+        // needed; an item off that list must answer like a missing one.
+        const onBuyList = item.quantity_target !== null && item.quantity_target > item.quantity_owned
+        if (pageId === 'buy-list' && level !== 'admin' && !onBuyList) continue
         allowed = true
         break
       } catch (err) {
