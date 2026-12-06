@@ -22,6 +22,8 @@ import { Label } from '@/components/ui/label'
 import { Plus, Loader2, Package, Pencil, Trash2 } from 'lucide-react'
 import { Tables, Enums } from '@utils/supabase/database.types'
 import { DEFAULT_ITEM_KINDS, ItemKind } from '@utils/inventory_kind'
+import type { ItemLinkInfo } from '@utils/affiliate'
+import ItemLink from './item_link'
 
 type InventoryItem = Tables<'inventory_items'>
 type Condition = Enums<'item_condition'>
@@ -35,6 +37,8 @@ export default function InventoryItemModal({
   subtypesByKind,
   sources,
   item,
+  link,
+  affiliateActive = false,
   trigger,
 }: {
   babyId: string
@@ -43,6 +47,9 @@ export default function InventoryItemModal({
   subtypesByKind: Partial<Record<ItemKind, string[]>>
   sources: string[]
   item?: InventoryItem
+  // Resolved on the server: the href already points at /go for partner links.
+  link?: ItemLinkInfo
+  affiliateActive?: boolean
   trigger?: React.ReactNode
 }) {
   const router = useRouter()
@@ -59,6 +66,8 @@ export default function InventoryItemModal({
   const [quantityTarget, setQuantityTarget] = useState(item?.quantity_target != null ? String(item.quantity_target) : "")
   const [pricePaid, setPricePaid] = useState(item?.price_paid != null ? String(item.price_paid) : "")
   const [purchasedFrom, setPurchasedFrom] = useState(item?.purchased_from ?? "")
+  const [url, setUrl] = useState(item?.url ?? "")
+  const [urlError, setUrlError] = useState(false)
   const [condition, setCondition] = useState<string>(item?.condition ?? UNSPECIFIED)
 
   const [isPending, setIsPending] = useState(false)
@@ -89,10 +98,20 @@ export default function InventoryItemModal({
     setQuantityTarget("")
     setPricePaid("")
     setPurchasedFrom("")
+    setUrl("")
+    setUrlError(false)
     setCondition(UNSPECIFIED)
   }
 
   const handleConfirm = async () => {
+    // The server re-validates (parseItemUrl); this only gives the common typo an
+    // inline message next to the field instead of a toast.
+    if (url.trim() && !/^https?:\/\//i.test(url.trim())) {
+      setUrlError(true)
+      document.getElementById('item_url')?.focus()
+      return
+    }
+    setUrlError(false)
     setIsPending(true)
     try {
       const payload = {
@@ -104,6 +123,7 @@ export default function InventoryItemModal({
         quantity_target: quantityTarget === "" ? null : Number(quantityTarget),
         price_paid: pricePaid === "" ? null : Number(pricePaid),
         purchased_from: purchasedFrom.trim() || null,
+        url: url.trim() || null,
         condition: condition === UNSPECIFIED ? null : (condition as Condition),
       }
 
@@ -313,6 +333,32 @@ export default function InventoryItemModal({
                 <datalist id="inventory-sources">
                   {sources.map((s) => <option key={s} value={s} />)}
                 </datalist>
+              </div>
+
+              <div className="flex flex-col gap-1.5 col-span-2">
+                <Label htmlFor="item_url" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  {t('urlLabel')}
+                </Label>
+                <Input
+                  id="item_url"
+                  type="url"
+                  inputMode="url"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  maxLength={INPUT_LIMITS.inventoryUrl}
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                  placeholder={t('urlPlaceholder')}
+                  aria-invalid={urlError}
+                  aria-describedby={urlError ? 'item_url_error' : affiliateActive ? 'item_url_hint' : undefined}
+                />
+                {urlError ? (
+                  <p id="item_url_error" role="alert" className="text-xs text-destructive">{t('urlInvalid')}</p>
+                ) : affiliateActive ? (
+                  <p id="item_url_hint" className="text-xs text-muted-foreground">{t('urlAffiliateHint')}</p>
+                ) : null}
+                {link && <ItemLink {...link} />}
               </div>
             </div>
           </div>

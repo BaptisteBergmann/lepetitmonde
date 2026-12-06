@@ -9,6 +9,7 @@ export const INPUT_LIMITS = {
   inventorySize: 50,
   inventoryDetail: 1000,
   inventoryPurchasedFrom: 200,
+  inventoryUrl: 2000,
   inventoryQuantityMax: 9999,
   inventoryPriceMax: 1_000_000,
   eventTitle: 200,

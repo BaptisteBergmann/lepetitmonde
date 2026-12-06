@@ -15,6 +15,7 @@ import { actionError } from './actions/errors'
 import { assertPageAccessForUser, getMemberAccess } from './member-access'
 import { normalizeText } from './feed-validation'
 import { INPUT_LIMITS } from './input-limits'
+import { parseItemUrl } from './affiliate'
 import { assertOneOf, normalizeInteger, normalizeNumber } from './input-validation'
 
 // The web app never checked page_settings in these actions (only the page
@@ -40,6 +41,7 @@ export type InventoryItemFields = {
   quantity_target: number | null
   price_paid: number | null
   purchased_from: string | null
+  url: string | null
   condition: Enums<'item_condition'> | null
 }
 
@@ -70,6 +72,11 @@ async function assertInventoryAdminAccess(supabase: SupabaseClient, userId: stri
 export async function pickInventoryFields(raw: Partial<Record<keyof InventoryItemFields, unknown>>): Promise<InventoryItemFields> {
   if (typeof raw !== 'object' || raw === null) throw await actionError('invalidInput')
 
+  // Empty clears the link; anything else must be a valid http(s) URL.
+  const rawUrl = await normalizeText(raw.url, INPUT_LIMITS.inventoryUrl)
+  const url = rawUrl === null ? null : parseItemUrl(rawUrl)
+  if (rawUrl !== null && url === null) throw await actionError('invalidUrl')
+
   return {
     kind: await normalizeText(raw.kind, INPUT_LIMITS.inventoryKind, { requiredKey: 'textRequired' }),
     name: await normalizeText(raw.name, INPUT_LIMITS.inventoryName, { requiredKey: 'textRequired' }),
@@ -79,6 +86,7 @@ export async function pickInventoryFields(raw: Partial<Record<keyof InventoryIte
     quantity_target: await normalizeInteger(raw.quantity_target, { min: 0, max: INPUT_LIMITS.inventoryQuantityMax, nullable: true }),
     price_paid: await normalizeNumber(raw.price_paid, { min: 0, max: INPUT_LIMITS.inventoryPriceMax, nullable: true }),
     purchased_from: await normalizeText(raw.purchased_from, INPUT_LIMITS.inventoryPurchasedFrom),
+    url,
     condition: await assertOneOf(raw.condition, Constants.public.Enums.item_condition, { nullable: true }),
   }
 }

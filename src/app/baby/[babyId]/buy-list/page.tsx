@@ -1,5 +1,6 @@
 import { getBuyListItems } from "@/utils/actions/inventory";
 import { assertPageAccess } from "@/utils/actions/page_settings";
+import { buildItemLinks } from "@/utils/affiliate";
 import BuyList from "./_components/buy_list";
 
 export default async function BuyListPage({
@@ -12,11 +13,12 @@ export default async function BuyListPage({
   await assertPageAccess(babyId, 'buy-list');
 
   const items = await getBuyListItems(babyId);
+  const links = buildItemLinks(items, { affiliateActive: false });
 
   return (
     <div className="text-landing-foreground">
       <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-16">
-        <BuyList babyId={babyId} initialItems={items} />
+        <BuyList babyId={babyId} initialItems={items} links={links} />
       </div>
     </div>
   );

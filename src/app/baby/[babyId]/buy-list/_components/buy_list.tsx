@@ -13,15 +13,19 @@ import { Button } from "@/components/ui/button";
 import { adjustInventoryOwned, type getBuyListItems } from "@utils/actions/inventory";
 import { useBabyRealtime } from "@/utils/hooks/use-baby-realtime";
 import { compareItemKinds, getItemKindIcon, ItemKind } from "@utils/inventory_kind";
+import type { ItemLinkInfo } from "@utils/affiliate";
+import ItemLink from "../../inventory/_components/item_link";
 
 type BuyListItem = Awaited<ReturnType<typeof getBuyListItems>>[number];
 
 export default function BuyList({
   babyId,
   initialItems,
+  links,
 }: {
   babyId: string;
   initialItems: BuyListItem[];
+  links: Record<string, ItemLinkInfo>;
 }) {
   const router = useRouter();
   const t = useTranslations('buyList');
@@ -97,6 +101,7 @@ export default function BuyList({
                         {t('missing', { count: missing })}
                       </Badge>
                     </div>
+                    {links[item.id] && <ItemLink {...links[item.id]} />}
                     {item.updatedByName && (
                       <p className="mt-1 text-xs text-landing-muted">
                         {t('checkedBy', {

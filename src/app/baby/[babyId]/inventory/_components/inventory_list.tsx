@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { compareItemKinds, getItemKindIcon, ItemKind } from "@utils/inventory_kind";
 import { formatCurrency } from "@utils/formatting";
+import type { ItemLinkInfo } from "@utils/affiliate";
 import InventoryItemModal from "./inventory_item_modal";
 
 type InventoryItem = Tables<'inventory_items'>;
@@ -37,12 +38,14 @@ function subgroupBySubtype(items: InventoryItem[]) {
 export default function InventoryList({
   babyId,
   items,
+  links,
   kindOptions,
   subtypesByKind,
   sources,
 }: {
   babyId: string;
   items: InventoryItem[];
+  links: Record<string, ItemLinkInfo>;
   kindOptions: string[];
   subtypesByKind: Partial<Record<ItemKind, string[]>>;
   sources: string[];
@@ -131,6 +134,7 @@ export default function InventoryList({
         subtypesByKind={subtypesByKind}
         sources={sources}
         item={item}
+        link={links[item.id]}
         trigger={
           <button
             type="button"

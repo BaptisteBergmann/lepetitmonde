@@ -6,6 +6,7 @@ import InventoryList from "./_components/inventory_list";
 import { Reveal } from "@components/reveal";
 import { compareItemKinds, DEFAULT_ITEM_KINDS } from "@utils/inventory_kind";
 import { formatCurrency } from "@utils/formatting";
+import { buildItemLinks } from "@utils/affiliate";
 
 export default async function InventoryPage({
   params,
@@ -19,6 +20,7 @@ export default async function InventoryPage({
   await assertPageAccess(babyId, 'inventory');
 
   const items = await getInventoryItems(babyId);
+  const links = buildItemLinks(items, { affiliateActive: false });
 
   const totalSpent = items.reduce((sum, item) => sum + (item.price_paid ?? 0), 0);
   // Datalist suggestions for the "Type d'article" field: the built-in
@@ -53,7 +55,7 @@ export default async function InventoryPage({
           </div>
         </Reveal>
 
-        <InventoryList babyId={babyId} items={items} kindOptions={kindOptions} subtypesByKind={subtypesByKind} sources={sources} />
+        <InventoryList babyId={babyId} items={items} links={links} kindOptions={kindOptions} subtypesByKind={subtypesByKind} sources={sources} />
       </div>
     </div>
   );
