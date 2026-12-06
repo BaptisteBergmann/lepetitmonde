@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `00d59f2` docs(plans): note data export review follow-ups
 - `11a65d9` fix(export): never gate a member's own data on page access
 - `001e800` fix(export): reset the rate-limited state on time and focus only after a request
 - `afcfb55` fix(export): make a double click return the existing export link
