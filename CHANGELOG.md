@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `627010f` feat(health): add gestational age for corrected age
 - `807aa42` feat(billing): add sleep window plan features and the care ranges flag
 - `00d59f2` docs(plans): note data export review follow-ups
 - `11a65d9` fix(export): never gate a member's own data on page access
