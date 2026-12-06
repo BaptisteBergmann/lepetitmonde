@@ -75,8 +75,15 @@ signup form.
 SaaS = responsible for baby photos. Non-negotiable.
 
 - [ ] Daily automated DB backups (Supabase Pro includes this — verify config)
-- [ ] Object storage versioning or replication (staying in Canada) for photo storage — document
-      retention and purge old versions on account deletion (GDPR)
+- [ ] Backup copy of every photo/video in OVH Object Storage **One Zone
+      Infrequent Access** (CA$0.00584/GiB/mo + CA$0.00584/GiB retrieval, 30-day
+      minimum billed; ≈ US$20/mo at 1K paid users), in a **different Canadian
+      datacenter** than the main BHS bucket (Toronto if OVH offers Object Storage
+      there; a same-zone backup doesn't survive a site loss). Not Active/Cold
+      Archive: multi-zone only, so they'd leave Canada
+- [ ] Copy on upload (or a nightly sync job); deletes propagate to the backup
+      bucket right away for GDPR erasure (the 30-day minimum is only billing)
+- [ ] Document retention and purge backup objects on account deletion
 - [ ] Documented restore procedure (DB + storage)
 - [ ] Test the restore procedure once before launch
 
