@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `fe759c9` docs: describe On this day and note plan-limits in the billing plan
 - `8983fca` feat(feed): add the On this day full page with day navigation
 - `0099291` fix(feed): render the On this day card outside the try block
 - `a1a704b` feat(feed): add On this day card above the posts
