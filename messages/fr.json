@@ -664,6 +664,15 @@
     "bugReportsDescription": "Problèmes remontés par les membres du journal.",
     "pagesAccessTitle": "Pages & accès",
     "pagesAccessDescription": "Activez ou restreignez l'accès à chaque page de ce journal.",
+    "affiliate": {
+      "title": "Liens partenaires",
+      "description": "Liens Amazon.fr de la liste d'achats et de l'inventaire",
+      "toggleLabel": "Utiliser les liens partenaires",
+      "helpOn": "Les liens Amazon.fr passent par Le petit monde, qui touche une petite commission. Le prix ne change pas pour vous.",
+      "helpOff": "Les liens s'ouvrent directement, sans commission.",
+      "saved": "Réglage enregistré",
+      "saveError": "Impossible d'enregistrer le réglage. Réessayez."
+    },
     "createCircle": {
       "title": "Créer un cercle de partage",
       "description": "Regroupez vos proches (ex: Famille proche, Amis) pour organiser les partages.",

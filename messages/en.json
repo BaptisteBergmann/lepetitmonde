@@ -664,6 +664,15 @@
     "bugReportsDescription": "Issues reported by journal members.",
     "pagesAccessTitle": "Pages & access",
     "pagesAccessDescription": "Enable or restrict access to each page of this journal.",
+    "affiliate": {
+      "title": "Partner links",
+      "description": "Amazon.fr links in the buy-list and inventory",
+      "toggleLabel": "Use partner links",
+      "helpOn": "Amazon.fr links go through Le petit monde, which earns a small commission. The price doesn't change for you.",
+      "helpOff": "Links open directly, with no commission.",
+      "saved": "Setting saved",
+      "saveError": "Couldn't save the setting. Try again."
+    },
     "createCircle": {
       "title": "Create a sharing circle",
       "description": "Group your family and friends (e.g. Close family, Friends) to organize sharing.",

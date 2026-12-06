@@ -15,8 +15,11 @@ import { getBugReports } from "@/utils/actions/bug_reports";
 import { getPageSettings, assertPageAccess } from "@/utils/actions/page_settings";
 import DisplayBugReports from "./_components/display_bug_reports";
 import DisplayPageSettings from "./_components/display_page_settings";
+import AffiliateSettings from "./_components/affiliate_settings";
+import { getAffiliateSettings } from "@/utils/affiliate-settings";
+import { createClient } from "@/utils/supabase/server";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, UserPlus, Mail, ShieldCheck, Bug, LayoutGrid, Eye } from "lucide-react";
+import { Users, UserPlus, Mail, ShieldCheck, Bug, LayoutGrid, Eye, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -40,6 +43,8 @@ export default async function InviteForm({
   // Plain objects only — this is passed into DisplayPageSettings, a Client
   // Component, and ResolvedPage's `icon` (a function reference) can't cross
   // that boundary. See the note on NavPage in _header/types.ts.
+  // Only read for admins: the card is hidden when the server flag is off.
+  const affiliate = isAdmin ? await getAffiliateSettings(await createClient(), babyId) : null;
   const manageablePages = isAdmin
     ? (await getPageSettings(babyId))
       .filter((page) => page.manageable)
@@ -216,6 +221,24 @@ export default async function InviteForm({
                 </CardHeader>
                 <CardContent className="px-0 pb-2">
                   <DisplayPageSettings babyId={babyId} pages={manageablePages} />
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Partner links opt-out (admin only, SaaS only) */}
+            {isAdmin && affiliate?.flagOn && (
+              <Card className="border-landing-border bg-landing-surface">
+                <CardHeader className="pb-3">
+                  <CardTitle className="font-display text-base font-semibold flex items-center gap-2">
+                    <Tag className="h-4.5 w-4.5 text-primary" />
+                    {t('affiliate.title')}
+                  </CardTitle>
+                  <CardDescription className="text-xs text-landing-muted">
+                    {t('affiliate.description')}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="px-0 pb-2">
+                  <AffiliateSettings babyId={babyId} enabled={affiliate.familyEnabled} />
                 </CardContent>
               </Card>
             )}
