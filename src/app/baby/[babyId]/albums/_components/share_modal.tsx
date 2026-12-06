@@ -27,6 +27,8 @@ export default function ShareModal({
   onClose,
   onDone,
   onShowLinks,
+  description: descriptionOverride,
+  defaultLabel,
 }: {
   babyId: string
   target: ShareTarget
@@ -34,6 +36,9 @@ export default function ShareModal({
   // Fires when the admin is done with the one-time link (selection mode exits).
   onDone?: () => void
   onShowLinks?: () => void
+  // Callers outside the albums page (recaps) say what the link contains, and prefill the label.
+  description?: string
+  defaultLabel?: string
 }) {
   const t = useTranslations('albums.share')
   const dateFnsLocale = getDateFnsLocale(useLocale())
@@ -42,7 +47,7 @@ export default function ShareModal({
 
   // Fixed at mount so render stays pure; only used for the live "expires on" note.
   const [openedAt] = useState(() => Date.now())
-  const [label, setLabel] = useState('')
+  const [label, setLabel] = useState(defaultLabel ?? '')
   const [duration, setDuration] = useState<DurationKey>('7d')
   const [generating, setGenerating] = useState(false)
   const [link, setLink] = useState<string | null>(null)
@@ -53,7 +58,7 @@ export default function ShareModal({
   const title = target.kind === 'album'
     ? t('title')
     : photoCount === 1 ? t('titlePhoto') : t('titleSelection', { count: photoCount })
-  const description = target.kind === 'album' ? t('description') : t('descriptionPhotos', { count: photoCount })
+  const description = descriptionOverride ?? (target.kind === 'album' ? t('description') : t('descriptionPhotos', { count: photoCount }))
 
   // Move focus to the primary action once the one-time link is on screen.
   useEffect(() => {
