@@ -2,6 +2,10 @@
 
 Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
+## 2026-12-06
+
+- `f572dba` docs(plans): fix SaaS fee maths and align roadmap with polish plan
+
 ## 2026-12-05
 
 - `e4c97f0` fix(feed): keep media state when going back on the first story
