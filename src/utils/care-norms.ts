@@ -186,3 +186,122 @@ export function sourcesFor(bands: readonly (AgeBand | null)[]): NormSource[] {
   for (const band of bands) for (const id of band?.sourceIds ?? []) ids.add(id)
   return NORM_SOURCES.filter((source) => ids.has(source.id))
 }
+
+// ---------------------------------------------------------------------------
+// Comparison of logged days with the ranges above
+// ---------------------------------------------------------------------------
+
+export type NormMetric = 'feeds' | 'wet' | 'dirty' | 'sleep'
+export const NORM_METRICS: readonly NormMetric[] = ['feeds', 'wet', 'dirty', 'sleep']
+
+// not_logged: nothing trustworthy to compare (day unfinished or not logged, or too few days for an
+// average). It is never read as "below": a missing log is not a low count.
+export type NormStatus = 'below' | 'within' | 'above' | 'no_reference' | 'not_logged'
+
+export type MetricResult = {
+  metric: NormMetric
+  status: NormStatus
+  // Count per day, or hours of sleep per day. Null when not_logged.
+  value: number | null
+  range: Range | null
+}
+
+function rangeFor(band: AgeBand | null, metric: NormMetric): Range | null {
+  if (!band) return null
+  switch (metric) {
+    case 'feeds': return band.feedsPerDay
+    case 'wet': return band.wetPerDay
+    case 'dirty': return band.dirtyPerDay
+    case 'sleep': return band.sleepHoursPerDay
+  }
+}
+
+function judge(metric: NormMetric, value: number | null, band: AgeBand | null): MetricResult {
+  const range = rangeFor(band, metric)
+  if (value === null) return { metric, status: 'not_logged', value: null, range }
+  if (!range) return { metric, status: 'no_reference', value, range: null }
+  const status: NormStatus = value < range[0] ? 'below' : value > range[1] ? 'above' : 'within'
+  return { metric, status, value, range }
+}
+
+// The slice of DayStats this needs (structural, so this file stays free of care-analytics).
+export type DayForNorms = {
+  day: string
+  logged: boolean
+  partial: boolean
+  sleepMs: number
+  feedCount: number
+  diaperCount: number
+  wetCount: number
+  dirtyCount: number
+}
+
+const MS_PER_HOUR = 60 * 60 * 1000
+
+// The value a day contributes to a metric, or null when the day isn't complete enough to judge.
+function dayValue(stats: DayForNorms, metric: NormMetric): number | null {
+  if (stats.partial) return null
+  switch (metric) {
+    case 'feeds': return stats.logged ? stats.feedCount : null
+    // Rounded to the minute so 11h59m30s doesn't read as below an 12 h range edge.
+    case 'sleep': return stats.logged ? Math.round((stats.sleepMs / MS_PER_HOUR) * 60) / 60 : null
+    case 'wet': return stats.diaperCount > 0 ? stats.wetCount : null
+    case 'dirty': return stats.diaperCount > 0 ? stats.dirtyCount : null
+  }
+}
+
+// One day against the band for the baby's age on that day.
+export function compareDay(stats: DayForNorms, ageDays: number | null): MetricResult[] {
+  const band = bandForAge(ageDays)
+  return NORM_METRICS.map((metric) => judge(metric, dayValue(stats, metric), band))
+}
+
+export type RangeMetricResult = MetricResult & {
+  // Days that were compared and how many of them fell inside their own day's range.
+  comparedDays: number
+  withinDays: number
+}
+
+export type RangeAverages = {
+  loggedDays: number
+  diaperLoggedDays: number
+  avgFeedCount: number | null
+  avgWetCount: number | null
+  avgDirtyCount: number | null
+  avgSleepMs: number | null
+}
+
+// Fewer complete days than this is too little to call an average (same threshold as the
+// "vs previous period" comparison in care-analytics.ts).
+export const MIN_NORM_DAYS = 3
+
+// The range average against the band at the middle of the range (bands change inside a 90-day
+// range), plus how many individual days were inside their own day's band.
+export function compareRange(
+  days: readonly DayForNorms[],
+  averages: RangeAverages,
+  ageAt: (day: string) => number | null,
+): RangeMetricResult[] {
+  const midDay = days.length ? days[Math.floor((days.length - 1) / 2)].day : null
+  const midBand = midDay ? bandForAge(ageAt(midDay)) : null
+  return NORM_METRICS.map((metric) => {
+    let comparedDays = 0
+    let withinDays = 0
+    for (const stats of days) {
+      const value = dayValue(stats, metric)
+      if (value === null) continue
+      const result = judge(metric, value, bandForAge(ageAt(stats.day)))
+      if (result.status === 'no_reference') continue
+      comparedDays++
+      if (result.status === 'within') withinDays++
+    }
+    const enough = (metric === 'wet' || metric === 'dirty' ? averages.diaperLoggedDays : averages.loggedDays) >= MIN_NORM_DAYS
+    const avg =
+      metric === 'feeds' ? averages.avgFeedCount
+        : metric === 'wet' ? averages.avgWetCount
+          : metric === 'dirty' ? averages.avgDirtyCount
+            : averages.avgSleepMs === null ? null : averages.avgSleepMs / MS_PER_HOUR
+    const base = judge(metric, enough ? avg : null, midBand)
+    return { ...base, comparedDays, withinDays }
+  })
+}
