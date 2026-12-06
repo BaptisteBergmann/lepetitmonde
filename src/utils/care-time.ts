@@ -82,7 +82,7 @@ export function deviceTimeZone(): string {
   }
 }
 
-function zoneParts(date: Date, tz: string) {
+export function zoneParts(date: Date, tz: string) {
   const parts = zoneFormatter(tz).formatToParts(date)
   const get = (type: string) => Number(parts.find((p) => p.type === type)?.value)
   return { year: get('year'), month: get('month'), day: get('day'), hour: get('hour'), minute: get('minute'), second: get('second') }
