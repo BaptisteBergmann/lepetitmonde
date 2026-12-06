@@ -1892,6 +1892,49 @@
     },
     "lastPumping": {
       "title": "Last pumped"
+    },
+    "forecast": {
+      "title": "Estimates",
+      "nextNap": "Next nap",
+      "nextFeed": "Next feed",
+      "window": "{from} – {to}",
+      "windowSr": "From {from} to {to}",
+      "anyTime": "Any time now",
+      "basis": {
+        "personal": "Based on the last few days",
+        "blended": "Based on the last few days and age (rough guide)",
+        "age": "Based on age only (rough guide)"
+      },
+      "state": {
+        "sleeping": "Asleep now",
+        "sleepingHint": "The next estimate appears after waking.",
+        "feeding": "Feeding now",
+        "feedingHint": "The next estimate appears after the feed.",
+        "night": "Night time",
+        "nightHint": "Nap estimates are shown during the day.",
+        "notEnoughData": "Not enough data yet",
+        "notEnoughDataHint": "Log a few naps or feeds and an estimate will appear.",
+        "noAge": "Add the birth date",
+        "noAgeLink": "Open Health",
+        "noAgeMember": "Birth date needed",
+        "noAgeMemberHint": "Ask a family admin to add it.",
+        "pendingSync": "Waiting to sync",
+        "pendingSyncHint": "Estimates come back once your entries are saved.",
+        "unavailable": "Estimate unavailable right now"
+      },
+      "lockedTeaserNap": "Next nap estimate",
+      "lockedTeaserFeed": "Next feed estimate",
+      "method": {
+        "open": "How is this estimated?",
+        "title": "How is this estimated?",
+        "body": "These times are rough guides, not advice. They combine your baby's recent naps and feeds with typical ranges for their age. Every baby has their own rhythm.",
+        "wakeWindows": "Wake-time guides come from common sleep guides, not a medical standard."
+      },
+      "sources": "Sources",
+      "disclaimer": "Every baby is different. If something worries you, talk to your doctor or midwife."
+    },
+    "norms": {
+      "opensNewTab": "(opens in a new tab)"
     }
   },
   "oauthConsent": {
@@ -2233,6 +2276,12 @@
     "email": {
       "subject": "An export of your data was requested",
       "body": "An export of your data was requested from your account. If this was you, there is nothing to do. If not, change your password now."
+    }
+  },
+  "plan": {
+    "locked": {
+      "badge": "Pro",
+      "cta": "Included with Pro"
     }
   }
 }

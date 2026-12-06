@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { assertPageAccess } from "@/utils/actions/page_settings";
-import { getTrackerDay, getTrackerNow } from "@/utils/actions/care_events";
+import { getTrackerDay, getTrackerForecast, getTrackerNow } from "@/utils/actions/care_events";
 import { getBaby } from "@/utils/actions/baby";
 import { getAuthUser } from "@/utils/supabase/auth";
 import { getRequestTimeZone } from "@/utils/care-timezone";
@@ -15,6 +15,7 @@ import { AddEntryButton } from "./_components/add_entry_button";
 import { CareLog } from "./_components/care_log";
 import { NowPanel } from "./_components/now_panel";
 import { OfflineRuntime } from "./_components/offline_runtime";
+import { ForecastCard } from "./_components/forecast_card";
 import { DayNav } from "./_components/day_nav";
 import { TrackerLive } from "./_components/tracker_live";
 import { TzCookie } from "@components/tz_cookie";
@@ -37,9 +38,11 @@ export default async function TrackerPage({
   const today = todayInZone(tz, now);
   const day = parseDayParam(dayParam, tz, now);
 
-  const [events, nowState, baby, { data: { user } }] = await Promise.all([
+  const [events, nowState, forecast, baby, { data: { user } }] = await Promise.all([
     getTrackerDay(babyId, day),
     getTrackerNow(babyId),
+    // A failed estimate must not break logging: the card shows a quiet "unavailable" line instead.
+    getTrackerForecast(babyId).catch(() => null),
     getBaby(babyId),
     getAuthUser(),
   ]);
@@ -59,6 +62,8 @@ export default async function TrackerPage({
     { id: 'pumping', label: t('summary.pumping'), value: pumpMl > 0 ? t('summary.pumpingValue', { count: pumpCount, amount: pumpMl }) : String(pumpCount), small: true },
     { id: 'reflux', label: t('summary.reflux'), value: String(refluxCount) },
   ];
+
+  const forecastCard = <ForecastCard babyId={babyId} tz={tz} forecast={forecast} />;
 
   return (
     <div className="text-landing-foreground">
@@ -88,10 +93,10 @@ export default async function TrackerPage({
           <div className="md:sticky md:top-24">
             {user ? (
               <OfflineRuntime userId={user.id} babyId={babyId} babyName={babyName} state={nowState}>
-                <NowPanel babyId={babyId} tz={tz} state={nowState} />
+                <NowPanel babyId={babyId} tz={tz} state={nowState} forecast={forecastCard} />
               </OfflineRuntime>
             ) : (
-              <NowPanel babyId={babyId} tz={tz} state={nowState} />
+              <NowPanel babyId={babyId} tz={tz} state={nowState} forecast={forecastCard} />
             )}
           </div>
 

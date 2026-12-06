@@ -21,6 +21,8 @@ export type SaveTapResult = 'reloading' | 'queued' | 'reachable' | 'failed'
 type OfflineContextValue = {
   // True when the phone has no network or the last probe could not reach the server.
   unreachable: boolean
+  // True while entries are waiting to be sent: server-derived numbers (estimates) are stale until then.
+  hasPending: boolean
   // True when a service worker controls the page, so /offline/index.html can be served.
   canOpenOfflinePage: boolean
   // Queues a tap whose Server Action threw, then probes. `keepIfReachable` is for network errors and
@@ -31,6 +33,7 @@ type OfflineContextValue = {
 
 const OfflineContext = createContext<OfflineContextValue>({
   unreachable: false,
+  hasPending: false,
   canOpenOfflinePage: false,
   saveTap: async () => 'failed',
 })
@@ -218,8 +221,8 @@ export function OfflineRuntime({
   }, [queue, userId, babyId, refreshStrip, drain, t])
 
   const value = useMemo<OfflineContextValue>(
-    () => ({ unreachable: !online || probeUnreachable, canOpenOfflinePage: hasController, saveTap }),
-    [online, probeUnreachable, hasController, saveTap],
+    () => ({ unreachable: !online || probeUnreachable, hasPending: strip.waiting > 0, canOpenOfflinePage: hasController, saveTap }),
+    [online, probeUnreachable, strip.waiting, hasController, saveTap],
   )
 
   const stripCount = strip.waiting

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -75,10 +75,14 @@ export function NowPanel({
   babyId,
   tz,
   state,
+  forecast,
 }: {
   babyId: string
   tz: string
   state: TrackerNow
+  // Rendered between the diaper and last-feed cards. A slot rather than an import: the card is
+  // fed by the server page (composition rule).
+  forecast?: ReactNode
 }) {
   const router = useRouter()
   const t = useTranslations('tracker')
@@ -412,6 +416,8 @@ export function NowPanel({
       )}
 
       <DiaperCard babyId={babyId} tz={tz} state={state} busy={busy} pendingKey={pendingKey} run={run} />
+
+      {forecast}
 
       <LastFeedCard state={state} suggested={suggested} />
 

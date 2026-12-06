@@ -25,6 +25,7 @@ export default async function Loading() {
               ))}
             </div>
             <div className="h-28 rounded-3xl bg-muted/70" />
+            <div className="h-28 rounded-2xl bg-muted motion-safe:animate-pulse" />
             <div className="h-20 rounded-2xl bg-muted/70" />
           </div>
           <div className="h-11 rounded-2xl bg-muted" />

@@ -1892,6 +1892,49 @@
     },
     "lastPumping": {
       "title": "Dernier tire-lait"
+    },
+    "forecast": {
+      "title": "Estimations",
+      "nextNap": "Prochaine sieste",
+      "nextFeed": "Prochain repas",
+      "window": "{from} – {to}",
+      "windowSr": "De {from} à {to}",
+      "anyTime": "Dès maintenant",
+      "basis": {
+        "personal": "D'après les derniers jours de bébé",
+        "blended": "D'après ses derniers jours et son âge (repère indicatif)",
+        "age": "D'après son âge seulement (repère indicatif)"
+      },
+      "state": {
+        "sleeping": "Il ou elle dort",
+        "sleepingHint": "La prochaine estimation apparaît au réveil.",
+        "feeding": "Repas en cours",
+        "feedingHint": "La prochaine estimation apparaît après le repas.",
+        "night": "C'est la nuit",
+        "nightHint": "Les estimations de sieste s'affichent en journée.",
+        "notEnoughData": "Pas encore assez de données",
+        "notEnoughDataHint": "Enregistrez quelques siestes ou repas et une estimation apparaîtra.",
+        "noAge": "Ajoutez la date de naissance",
+        "noAgeLink": "Ouvrir Santé",
+        "noAgeMember": "Date de naissance nécessaire",
+        "noAgeMemberHint": "Demandez à un administrateur de l'ajouter.",
+        "pendingSync": "En attente de synchronisation",
+        "pendingSyncHint": "Les estimations reviennent une fois vos saisies enregistrées.",
+        "unavailable": "Estimation indisponible pour le moment"
+      },
+      "lockedTeaserNap": "Estimation de la prochaine sieste",
+      "lockedTeaserFeed": "Estimation du prochain repas",
+      "method": {
+        "open": "Comment est-ce estimé ?",
+        "title": "Comment est-ce estimé ?",
+        "body": "Ces horaires sont des repères indicatifs, pas des conseils. Ils combinent les siestes et repas récents de bébé avec des fourchettes habituelles pour son âge. Chaque bébé a son propre rythme.",
+        "wakeWindows": "Les durées d'éveil par âge viennent de guides de sommeil courants, pas d'une norme médicale."
+      },
+      "sources": "Sources",
+      "disclaimer": "Chaque bébé est différent. Si quelque chose vous inquiète, parlez-en à votre médecin ou sage-femme."
+    },
+    "norms": {
+      "opensNewTab": "(s'ouvre dans un nouvel onglet)"
     }
   },
   "oauthConsent": {
@@ -2233,6 +2276,12 @@
     "email": {
       "subject": "Un export de vos données a été demandé",
       "body": "Un export de vos données a été demandé depuis votre compte. Si c'est vous, il n'y a rien à faire. Sinon, changez votre mot de passe dès maintenant."
+    }
+  },
+  "plan": {
+    "locked": {
+      "badge": "Pro",
+      "cta": "Inclus avec Pro"
     }
   }
 }
