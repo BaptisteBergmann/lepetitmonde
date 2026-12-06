@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `2a855ec` feat(recaps): add recap pages, photo picker and share
 - `071e49b` feat(albums): let the share modal take a description and a default label
 - `2848d70` feat(recaps): add the recap card to the feed
 - `1175000` feat(recaps): add recaps translations
