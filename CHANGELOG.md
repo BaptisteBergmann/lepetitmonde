@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `55486e3` fix(recaps): key recaps by month or year and tidy notification recipients
 - `4102bd0` refactor(albums): move ShareModal to shared components and use path aliases in recaps
 - `68a3c21` docs: describe recaps and link them from the docs hub
 - `2a855ec` feat(recaps): add recap pages, photo picker and share
