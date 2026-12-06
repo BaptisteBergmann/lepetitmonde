@@ -531,3 +531,8 @@ The plan's keys `ready`, `busy`, `rateLimited` keep their names; their French wo
   can start)
 - Logs contain no token and no row contents
 - `pnpm typecheck` and `pnpm lint` pass
+
+## Follow-ups (from review round 2, low)
+
+- [ ] Members should not receive the whole `baby_health_profiles` row just because they were the last to edit it (it mixes fields edited by others): limit members to growth and vaccination rows they created.
+- [ ] Client ignores a superseded `requestExport` response (only reachable by scripted concurrent calls).
