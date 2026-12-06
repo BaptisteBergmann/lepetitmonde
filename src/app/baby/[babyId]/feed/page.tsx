@@ -13,6 +13,7 @@ import { withTiming } from "@/utils/timing";
 import FeedView from "./feed_view";
 import FeedSkeleton from "./_components/feed_skeleton";
 import { OnThisDaySection } from "./_components/on_this_day_section";
+import { triggerDueRecaps } from "@/utils/recaps-core";
 
 const PAGE_SIZE = 10;
 
@@ -37,6 +38,9 @@ export default async function FeedPage({
     return null
   }
   const isAdmin = access.access_level === "admin"
+  // Recaps have no scheduler: the first admin visit after a month birthday creates them.
+  // Fire-and-forget, only after the membership check (same idea as pruneExpiredStories).
+  if (isAdmin) triggerDueRecaps(babyId)
 
   return (
     <div className="overflow-hidden text-landing-foreground">

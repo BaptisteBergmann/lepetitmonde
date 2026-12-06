@@ -10,6 +10,7 @@ import { format } from "date-fns";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getDateFnsLocale } from "@utils/formatting";
 import { Reveal } from "@components/reveal";
+import { triggerDueRecaps } from "@utils/recaps-core";
 
 export default async function BabyPage({
   params,
@@ -27,6 +28,9 @@ export default async function BabyPage({
   if (!("baby_surname" in baby)) {
     notFound();
   }
+
+  // Recaps have no scheduler: the first admin visit after a month birthday creates them.
+  if (accessLevel === "admin") triggerDueRecaps(babyId);
 
   const pages = await getPageSettings(babyId);
   const sections = pages.filter(
