@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `70d445d` feat(export): stream the export zip from /api/export/[token]
 - `ac0e5c3` feat(export): collect a user's account and per-baby data by role and page access
 - `0947e72` refactor(storage): read objects through one fetchStorageObject helper
 - `707828f` feat(export): add the data_exports table and the client-zip dependency
