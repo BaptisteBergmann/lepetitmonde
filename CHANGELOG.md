@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `e1b8183` fix(affiliate): only let non-admins open /go links for items still on the buy list
 - `08daa7c` chore(db): regenerate database types after affiliate links migration
 - `4304d31` docs(affiliate): describe affiliate links and link them from the docs hub
 - `7ff9769` feat(affiliate): add the per-family partner links opt-out
