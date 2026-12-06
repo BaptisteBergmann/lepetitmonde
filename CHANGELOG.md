@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `bec5844` feat(affiliate): add item url, family opt-out and anonymous click counter
 - `e29762e` feat(affiliate): add the affiliate links feature flag and env vars
 - `8bd6997` docs(recaps): describe row-by-row recap insert and note review follow-ups
 - `60ddad2` docs: document recap identity, birth date changes and plan deviations
