@@ -10,6 +10,7 @@ import { getRequestTimeZone } from '@utils/care-timezone'
 import { isValidDay, todayInZone, zonedDayBounds } from '@utils/care-time'
 import {
   FREE_ITEM_LIMIT,
+  MAX_YEARS_BACK,
   candidateDates,
   monthlyApplies,
   pickFreeSubset,
@@ -115,7 +116,11 @@ async function loadItems(babyId: string, viewer: FeedViewer, day: string, tz: st
   const birthDate = profile.data?.birth_date ?? null
   // The look-back starts at the earliest of the two so a post dated before the
   // birth (a scan, say) isn't missed.
-  const earliest = [oldestPostDate, birthDate].filter((d): d is string => !!d).sort()[0] ?? null
+  // With neither, look back as far as the cap allows so other sources
+  // (stories, anecdotes, album photos) still surface.
+  const earliest =
+    [oldestPostDate, birthDate].filter((d): d is string => !!d).sort()[0] ??
+    `${Number(day.slice(0, 4)) - MAX_YEARS_BACK}-01-01`
   // Monthly matches while under a year: from the birth date, or the oldest post
   // when the birth date isn't set.
   const monthlyAnchor = birthDate ?? oldestPostDate
