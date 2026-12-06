@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `3b05cf3` fix(upload): read EXIF date inside the sharp concurrency slot
 - `45dada2` fix(on-this-day): fall back to the max look-back when no post or birth date
 - `f2385fb` fix(on-this-day): respect the albums page access setting
 - `fe759c9` docs: describe On this day and note plan-limits in the billing plan
