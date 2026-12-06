@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `707828f` feat(export): add the data_exports table and the client-zip dependency
 - `5f84d2e` docs(affiliate): note the empty-body 404 and buy-list rule for /go
 - `dec2e72` refactor(affiliate): move item link and disclosure to shared components
 - `c81232a` fix(inventory): show server invalid link errors inline and say http(s)://
