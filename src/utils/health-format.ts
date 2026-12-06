@@ -20,6 +20,11 @@ export function splitAge(days: number): { months: number; days: number } {
 export function formatAge(birthDate: string, date: string, t: AgeTranslator): string | null {
   const total = ageInDays(birthDate, date)
   if (total < 0) return null
+  return formatAgeDays(total, t)
+}
+
+// Same wording from a day count (corrected age has no birth date to count from).
+export function formatAgeDays(total: number, t: AgeTranslator): string {
   const { months, days } = splitAge(total)
   if (months < 1) return t('days', { count: total })
   if (months < 24) {

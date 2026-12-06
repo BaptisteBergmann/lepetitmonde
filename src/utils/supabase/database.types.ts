@@ -483,6 +483,7 @@ export type Database = {
         Row: {
           baby_id: string
           birth_date: string | null
+          gestational_age_weeks: number | null
           sex: Database["public"]["Enums"]["baby_sex"] | null
           updated_at: string
           updated_by: string | null
@@ -491,6 +492,7 @@ export type Database = {
         Insert: {
           baby_id: string
           birth_date?: string | null
+          gestational_age_weeks?: number | null
           sex?: Database["public"]["Enums"]["baby_sex"] | null
           updated_at?: string
           updated_by?: string | null
@@ -499,6 +501,7 @@ export type Database = {
         Update: {
           baby_id?: string
           birth_date?: string | null
+          gestational_age_weeks?: number | null
           sex?: Database["public"]["Enums"]["baby_sex"] | null
           updated_at?: string
           updated_by?: string | null

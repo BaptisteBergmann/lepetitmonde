@@ -1947,7 +1947,8 @@
         "missingBirthDate": "La date de naissance n'est pas encore renseignée.",
         "missingSex": "Le sexe n'est pas encore renseigné.",
         "invalidSex": "Choisissez fille ou garçon.",
-        "invalidSchedule": "Choisissez un calendrier vaccinal dans la liste."
+        "invalidSchedule": "Choisissez un calendrier vaccinal dans la liste.",
+        "invalidGestationalAge": "L'âge gestationnel doit être compris entre 22 et 44 semaines."
       }
     },
     "offline": "Vous êtes hors connexion. Vous pouvez consulter les données mais pas les modifier.",
@@ -1983,7 +1984,12 @@
       "missingSex": "Choisissez fille ou garçon pour afficher les courbes de l'OMS",
       "setBirthDate": "Renseigner la naissance",
       "setSex": "Choisir fille ou garçon",
-      "missingBirthDateVaccines": "Ajoutez la date de naissance pour voir les vaccins à faire"
+      "missingBirthDateVaccines": "Ajoutez la date de naissance pour voir les vaccins à faire",
+      "gestationalAge": "Âge gestationnel à la naissance (facultatif)",
+      "gestationalAgeUnit": "semaines",
+      "gestationalAgeHint": "Laissez vide si bébé est né à terme (37 semaines ou plus). Sert à l'âge corrigé dans les repères de sommeil.",
+      "gestationalAgeError": "Saisissez un nombre entre 22 et 44.",
+      "bornAtWeeks": "Né à {weeks} semaines · âge corrigé {age}"
     },
     "growth": {
       "indicators": {

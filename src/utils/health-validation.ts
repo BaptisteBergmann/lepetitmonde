@@ -31,6 +31,7 @@ export type HealthErrorKey =
   | 'missingSex'
   | 'invalidSex'
   | 'invalidSchedule'
+  | 'invalidGestationalAge'
 
 export class HealthValidationError extends Error {
   constructor(readonly key: HealthErrorKey) {
@@ -53,6 +54,9 @@ export const HEALTH_LIMITS = {
   doseMin: 1,
   doseMax: 10,
   birthDateMin: '2000-01-01',
+  // Mirrors baby_health_profiles_gestational_age_range.
+  gestationalAgeMin: 22,
+  gestationalAgeMax: 44,
 } as const
 
 export type HealthSex = Enums<'baby_sex'>
@@ -63,6 +67,7 @@ export type HealthProfileInput = {
   birthDate?: string | null
   sex?: HealthSex | null
   vaccineSchedule?: VaccineScheduleKey
+  gestationalAgeWeeks?: number | null
 }
 
 // Only the fields the caller supplied: a partial update (e.g. MCP set_health_profile with
@@ -71,6 +76,7 @@ export type ValidatedProfilePatch = {
   birth_date?: string | null
   sex?: HealthSex | null
   vaccine_schedule?: VaccineScheduleKey
+  gestational_age_weeks?: number | null
 }
 
 export type GrowthInput = {
@@ -164,6 +170,18 @@ export function validateProfileFields(
       throw new HealthValidationError('invalidSex')
     }
     patch.sex = input.sex
+  }
+
+  if (input.gestationalAgeWeeks !== undefined) {
+    const weeks = input.gestationalAgeWeeks
+    if (weeks === null) {
+      patch.gestational_age_weeks = null
+    } else {
+      if (!Number.isInteger(weeks) || weeks < HEALTH_LIMITS.gestationalAgeMin || weeks > HEALTH_LIMITS.gestationalAgeMax) {
+        throw new HealthValidationError('invalidGestationalAge')
+      }
+      patch.gestational_age_weeks = weeks
+    }
   }
 
   // Never null: the column is NOT NULL, so null or an unknown value is an error.

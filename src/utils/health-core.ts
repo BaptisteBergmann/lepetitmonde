@@ -35,6 +35,7 @@ import { computeVaccineStatus, type VaccineSchedule } from './vaccine-status'
 export type HealthProfile = {
   birth_date: string | null
   sex: Tables<'baby_health_profiles'>['sex']
+  gestational_age_weeks: number | null
   vaccine_schedule: VaccineScheduleKey
 }
 
@@ -108,7 +109,7 @@ async function loadProfile(supabase: SupabaseClient, babyId: string): Promise<He
   const contextLogger = logger.child({ function: loadProfile.name, babyId })
   const { data, error } = await supabase
     .from('baby_health_profiles')
-    .select('birth_date, sex, vaccine_schedule')
+    .select('birth_date, sex, vaccine_schedule, gestational_age_weeks')
     .eq('baby_id', babyId)
     .maybeSingle()
 
@@ -116,6 +117,7 @@ async function loadProfile(supabase: SupabaseClient, babyId: string): Promise<He
   return {
     birth_date: data?.birth_date ?? null,
     sex: data?.sex ?? null,
+    gestational_age_weeks: data?.gestational_age_weeks ?? null,
     vaccine_schedule: isVaccineScheduleKey(data?.vaccine_schedule) ? data.vaccine_schedule : DEFAULT_VACCINE_SCHEDULE,
   }
 }

@@ -14,7 +14,9 @@ import { useOnline } from '@/components/use_online'
 import { saveHealthProfile } from '@utils/actions/health'
 import type { HealthProfile } from '@utils/actions/health'
 import { getLocaleTag } from '@utils/formatting'
-import { formatAge, formatDay } from '@utils/health-format'
+import { babyAgeDays, isPreterm } from '@utils/baby-age'
+import { HEALTH_LIMITS } from '@utils/health-validation'
+import { formatAge, formatAgeDays, formatDay, type AgeTranslator } from '@utils/health-format'
 import { VACCINE_SCHEDULE_KEYS, type VaccineScheduleKey } from '@utils/vaccine-schedule'
 import type { Locale } from '@/i18n/config'
 
@@ -68,7 +70,11 @@ export function ProfileCard({
   }
 
   const tag = getLocaleTag(locale)
-  const age = formatAge(profile.birth_date!, today, (key, values) => t(`age.${key}`, values))
+  const ageT: AgeTranslator = (key, values) => t(`age.${key}`, values)
+  const age = formatAge(profile.birth_date!, today, ageT)
+  const correctedDays = isPreterm(profile.gestational_age_weeks)
+    ? babyAgeDays(profile.birth_date, profile.gestational_age_weeks, today)
+    : null
   return (
     <section
       aria-labelledby="health-profile-heading"
@@ -82,6 +88,11 @@ export function ProfileCard({
         <p className="text-sm text-muted-foreground">
           {t(`profile.${profile.sex}`)} · {t(`profile.schedules.${profile.vaccine_schedule}`)}
         </p>
+        {correctedDays !== null && profile.gestational_age_weeks !== null && (
+          <p className="text-sm text-muted-foreground">
+            {t('profile.bornAtWeeks', { weeks: profile.gestational_age_weeks, age: formatAgeDays(correctedDays, ageT) })}
+          </p>
+        )}
       </div>
       {canWrite && (
         <Button
@@ -143,6 +154,7 @@ function ProfileForm({
   const [birthDate, setBirthDate] = useState(profile.birth_date ?? '')
   const [sex, setSex] = useState<Sex | null>(profile.sex)
   const [schedule, setSchedule] = useState<VaccineScheduleKey>(profile.vaccine_schedule)
+  const [gestation, setGestation] = useState(profile.gestational_age_weeks?.toString() ?? '')
   const [saving, setSaving] = useState(false)
   const [touched, setTouched] = useState(false)
 
@@ -151,7 +163,11 @@ function ProfileForm({
   if (!birthDate) dateError = null
   else if (birthDate > today) dateError = t('errors.codes.future')
   else if (birthDate < '2000-01-01') dateError = t('errors.codes.invalidDate')
-  const valid = !dateError
+  // Optional: empty means born at term or unknown.
+  const gestationWeeks = gestation === '' ? null : Number(gestation)
+  const gestationError = gestationWeeks !== null
+    && (!Number.isInteger(gestationWeeks) || gestationWeeks < HEALTH_LIMITS.gestationalAgeMin || gestationWeeks > HEALTH_LIMITS.gestationalAgeMax)
+  const valid = !dateError && !gestationError
 
   async function save() {
     if (!valid || saving || !online) return
@@ -161,6 +177,7 @@ function ProfileForm({
         birthDate: birthDate || null,
         sex,
         vaccineSchedule: schedule,
+        gestationalAgeWeeks: gestationWeeks,
       })
       if (!result.ok) {
         toast.error(t(`errors.codes.${result.error}`))
@@ -197,6 +214,29 @@ function ProfileForm({
         />
         {touched && dateError && (
           <p id="health-birth-date-error" role="alert" className="text-sm text-destructive">{dateError}</p>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="health-gestational-age" className={labelClass}>{t('profile.gestationalAge')}</Label>
+        <div className="flex items-center gap-2">
+          <Input
+            id="health-gestational-age"
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            maxLength={2}
+            value={gestation}
+            onChange={(e) => { setGestation(e.target.value.replace(/\D/g, '')); setTouched(true) }}
+            aria-invalid={touched && gestationError ? true : undefined}
+            aria-describedby={touched && gestationError ? 'health-gestational-age-error health-gestational-age-hint' : 'health-gestational-age-hint'}
+            className="h-12 w-24 text-center"
+          />
+          <span className="text-sm text-muted-foreground">{t('profile.gestationalAgeUnit')}</span>
+        </div>
+        <p id="health-gestational-age-hint" className="text-xs text-muted-foreground">{t('profile.gestationalAgeHint')}</p>
+        {touched && gestationError && (
+          <p id="health-gestational-age-error" role="alert" className="text-sm text-destructive">{t('profile.gestationalAgeError')}</p>
         )}
       </div>
 
