@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Share2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useOnline } from '@/components/use_online'
-import ShareModal from '../../albums/_components/share_modal'
+import ShareModal from '@/components/share_modal'
 import { RecapPhotoPicker, type PickerPhoto } from './recap_photo_picker'
 
 // Admin-only controls, rendered only for a full recap. The share dialog is the album one

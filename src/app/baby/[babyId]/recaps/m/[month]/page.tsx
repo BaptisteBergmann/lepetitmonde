@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import { assertPageAccess } from '@/utils/actions/page_settings'
 import { getRecap } from '@/utils/actions/recaps'
-import { RecapPageView } from '../../_components/recap_view'
+import { RecapPageView } from '@/app/baby/[babyId]/recaps/_components/recap_view'
 
 export default async function MonthRecapPage({ params }: { params: Promise<{ babyId: string; month: string }> }) {
   const { babyId, month } = await params

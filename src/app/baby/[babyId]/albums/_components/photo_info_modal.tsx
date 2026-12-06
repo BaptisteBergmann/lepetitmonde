@@ -30,7 +30,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@components/ui/badge'
 import { Info, FileText, Film, Loader2, Trash2, Lock, Share2 } from 'lucide-react'
-import ShareModal from './share_modal'
+import ShareModal from '@/components/share_modal'
 
 type Circle = Tables<'circles'>
 
