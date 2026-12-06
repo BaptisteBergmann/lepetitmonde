@@ -137,6 +137,7 @@ export function createExportStream(params: {
       // Headers are already sent, so the status can't change: the download fails and the user retries.
       stats.failed = true
       log.error(error, 'Export generation failed')
+      finish()
       throw error
     } finally {
       if (signal.aborted) stats.aborted = true
