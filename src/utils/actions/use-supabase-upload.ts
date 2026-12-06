@@ -24,15 +24,16 @@ export async function uploadFile(
 
   const fallbackFilename = path.split('/').pop()
   try {
-    const { error, filename, thumbnailFilename, contentType } = await response.json()
+    const { error, filename, thumbnailFilename, contentType, takenAt } = await response.json()
     return {
       error: error ?? undefined,
       filename: filename ?? fallbackFilename,
       thumbnailFilename: thumbnailFilename as string | undefined,
       contentType: contentType as string | undefined,
+      takenAt: (takenAt ?? undefined) as string | undefined,
     }
   } catch {
-    return { error: formatStatusError(response.status), filename: fallbackFilename, thumbnailFilename: undefined, contentType: undefined }
+    return { error: formatStatusError(response.status), filename: fallbackFilename, thumbnailFilename: undefined, contentType: undefined, takenAt: undefined }
   }
 }
 
@@ -103,6 +104,7 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
   const [finalNames, setFinalNames] = useState<Record<string, string>>({})
   const [finalThumbnails, setFinalThumbnails] = useState<Record<string, string>>({})
   const [finalContentTypes, setFinalContentTypes] = useState<Record<string, string>>({})
+  const [finalTakenAt, setFinalTakenAt] = useState<Record<string, string>>({})
   // Non-null only while onUpload runs; `done` counts settled files (success or
   // failure), so modals can show "Uploading 2 of 5…".
   const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(null)
@@ -171,7 +173,7 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
 
     const responses = await Promise.all(
       filesToUpload.map(async (file) => {
-        const { error, filename, thumbnailFilename, contentType } = await uploadFile(
+        const { error, filename, thumbnailFilename, contentType, takenAt } = await uploadFile(
           bucketName,
           !!path ? `${path}/${file.name}` : file.name,
           file,
@@ -186,24 +188,25 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
             filename: undefined,
             thumbnailFilename: undefined,
             contentType: undefined,
+            takenAt: undefined,
           }))
           .finally(markSettled)
         if (error) {
-          return { name: file.name, message: error, filename: undefined, thumbnailFilename: undefined, contentType: undefined }
+          return { name: file.name, message: error, filename: undefined, thumbnailFilename: undefined, contentType: undefined, takenAt: undefined }
         } else {
-          return { name: file.name, message: undefined, filename, thumbnailFilename, contentType }
+          return { name: file.name, message: undefined, filename, thumbnailFilename, contentType, takenAt }
         }
       })
     )
 
     const responseErrors = responses.filter(
-      (x): x is { name: string; message: string; filename: undefined; thumbnailFilename: undefined; contentType: undefined } => x.message !== undefined
+      (x): x is { name: string; message: string; filename: undefined; thumbnailFilename: undefined; contentType: undefined; takenAt: undefined } => x.message !== undefined
     )
     // if there were errors previously, this function tried to upload the files again so we should clear/overwrite the existing errors.
     setErrors(responseErrors)
 
     const responseSuccesses = responses.filter(
-      (x): x is { name: string; message: undefined; filename: string; thumbnailFilename: string | undefined; contentType: string | undefined } => x.message === undefined
+      (x): x is { name: string; message: undefined; filename: string; thumbnailFilename: string | undefined; contentType: string | undefined; takenAt: string | undefined } => x.message === undefined
     )
     const newSuccesses = Array.from(
       new Set([...successes, ...responseSuccesses.map((x) => x.name)])
@@ -223,13 +226,18 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
     )
     setFinalContentTypes((prev) => ({ ...prev, ...newFinalContentTypes }))
 
+    const newFinalTakenAt = Object.fromEntries(
+      responseSuccesses.filter((x) => x.takenAt).map((x) => [x.name, x.takenAt as string])
+    )
+    setFinalTakenAt((prev) => ({ ...prev, ...newFinalTakenAt }))
+
     setUploadProgress(null)
     setLoading(false)
 
     // Returned directly (rather than relying on callers to read back `successes`/`finalNames`/
     // `finalThumbnails`/`finalContentTypes` state after awaiting) since state updates above
     // aren't visible in the caller's closure yet.
-    return { names: newFinalNames, thumbnails: newFinalThumbnails, contentTypes: newFinalContentTypes }
+    return { names: newFinalNames, thumbnails: newFinalThumbnails, contentTypes: newFinalContentTypes, takenAt: newFinalTakenAt }
   }, [files, path, bucketName, errors, successes])
 
   useEffect(() => {
@@ -264,6 +272,7 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
     finalNames,
     finalThumbnails,
     finalContentTypes,
+    finalTakenAt,
     isSuccess,
     loading,
     uploadProgress,

@@ -65,10 +65,11 @@ export default function CreateAlbumModal({
         const needsUpload = upload.files.some((f) => !upload.successes.includes(f.name))
         const newlyUploaded = needsUpload
           ? await upload.onUpload()
-          : { names: {}, thumbnails: {}, contentTypes: {} }
+          : { names: {}, thumbnails: {}, contentTypes: {}, takenAt: {} }
         const finalNames = { ...upload.finalNames, ...newlyUploaded.names }
         const finalThumbnails = { ...upload.finalThumbnails, ...newlyUploaded.thumbnails }
         const finalContentTypes = { ...upload.finalContentTypes, ...newlyUploaded.contentTypes }
+        const finalTakenAt = { ...upload.finalTakenAt, ...newlyUploaded.takenAt }
         const successNames = new Set([...upload.successes, ...Object.keys(newlyUploaded.names)])
         const successFiles = upload.files.filter((f) => successNames.has(f.name) && !attachedNames.has(f.name))
         failedCount = upload.files.filter((f) => !successNames.has(f.name)).length
@@ -80,6 +81,7 @@ export default function CreateAlbumModal({
           filename: finalNames[f.name] ?? f.name,
           mimeType: finalContentTypes[f.name] ?? (f.type || 'application/octet-stream'),
           thumbnailFilename: finalThumbnails[f.name],
+          takenAt: finalTakenAt[f.name],
         }))
 
         if (uploadedFiles.length > 0) {

@@ -13,6 +13,7 @@ import {
   MAX_IMAGE_UPLOAD_BYTES,
   SHARP_INPUT_OPTIONS,
   acquireStripSlot,
+  readImageTakenAt,
   stripImageMetadata,
 } from '@/utils/image-metadata'
 import { ALLOWED_IMAGE_CONTENT_TYPES, ALLOWED_VIDEO_CONTENT_TYPES } from '@utils/upload-content-types'
@@ -268,11 +269,15 @@ export async function POST(request: Request) {
   let uploadPath = path
   let uploadBody: ReadableStream<Uint8Array> | Buffer = limitedBody
   let uploadContentType = contentType
+  // Capture date from EXIF, read before the metadata is stripped below.
+  let takenAt: string | null = null
 
   if (isHeic) {
     try {
       const { result, durationMs } = await withTiming(async () => {
         const heicBuffer = Buffer.from(await new Response(limitedBody).arrayBuffer())
+        // libvips may not read every HEIC; the converted JPEG is tried too below.
+        takenAt = await readImageTakenAt(heicBuffer)
         return convertHeic({ buffer: heicBuffer, format: 'JPEG', quality: 0.92 })
       })
       contextLoggerWithPath.info({ durationMs }, 'HEIC converted to JPEG')
@@ -329,6 +334,7 @@ export async function POST(request: Request) {
     // also the magic-byte check for images) are rejected rather than stored
     // with their EXIF/GPS intact.
     try {
+      takenAt ??= await readImageTakenAt(uploadBody)
       const release = await acquireStripSlot()
       try {
         const stripped = await stripImageMetadata(uploadBody as Buffer)
@@ -397,5 +403,7 @@ export async function POST(request: Request) {
     filename: uploadPath.split('/').pop(),
     thumbnailFilename,
     contentType: uploadContentType,
+    // yyyy-MM-dd from EXIF, null for videos and photos without a usable date.
+    takenAt,
   })
 }

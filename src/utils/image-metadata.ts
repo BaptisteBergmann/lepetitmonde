@@ -18,6 +18,92 @@ export const SHARP_INPUT_OPTIONS = { limitInputPixels: 100_000_000 } as const
 
 export class UnsupportedImageError extends Error {}
 
+const TAG_DATETIME = 0x0132
+const TAG_EXIF_IFD = 0x8769
+const TAG_DATETIME_ORIGINAL = 0x9003
+const TAG_DATETIME_DIGITIZED = 0x9004
+const EARLIEST_TAKEN_YEAR = 1990
+
+// Calendar date (yyyy-MM-dd) from an EXIF "YYYY:MM:DD HH:MM:SS" string, or null
+// when it is malformed, before 1990 or in the future (cameras with an unset
+// clock write 0000:00:00 or 2000-01-01; a future date is never a real capture).
+function parseExifDate(raw: string, now: Date): string | null {
+  const match = /^(\d{4})[:-](\d{2})[:-](\d{2})[ T]/.exec(raw)
+  if (!match) return null
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])]
+  const date = new Date(Date.UTC(year, month - 1, day))
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null
+  if (year < EARLIEST_TAKEN_YEAR || date.getTime() > now.getTime() + 24 * 3600 * 1000) return null
+  return `${match[1]}-${match[2]}-${match[3]}`
+}
+
+// Walks the TIFF structure of a raw EXIF block (what sharp's metadata().exif
+// returns) for DateTimeOriginal. Hand-rolled, bounds-checked at every read,
+// because it parses untrusted bytes and we only need three ASCII tags. Camera
+// local wall-clock time, no zone: only the date is kept.
+export function readExifDate(exif: Buffer, now: Date = new Date()): string | null {
+  const start = exif.length > 6 && exif.toString('latin1', 0, 4) === 'Exif' ? 6 : 0
+  if (exif.length < start + 8) return null
+  const order = exif.toString('latin1', start, start + 2)
+  if (order !== 'II' && order !== 'MM') return null
+  const le = order === 'II'
+  const u16 = (o: number) => (o >= 0 && o + 2 <= exif.length ? (le ? exif.readUInt16LE(o) : exif.readUInt16BE(o)) : null)
+  const u32 = (o: number) => (o >= 0 && o + 4 <= exif.length ? (le ? exif.readUInt32LE(o) : exif.readUInt32BE(o)) : null)
+
+  // Value of an ASCII or LONG entry of the IFD at `ifdOffset` (relative to the
+  // TIFF header), or null.
+  const readEntry = (ifdOffset: number, tag: number): { type: number; count: number; valueOffset: number } | null => {
+    const base = start + ifdOffset
+    const entries = u16(base)
+    if (entries === null || entries > 512) return null
+    for (let i = 0; i < entries; i++) {
+      const entry = base + 2 + i * 12
+      if (u16(entry) !== tag) continue
+      const type = u16(entry + 2)
+      const count = u32(entry + 4)
+      if (type === null || count === null) return null
+      return { type, count, valueOffset: entry + 8 }
+    }
+    return null
+  }
+
+  const readAscii = (ifdOffset: number, tag: number): string | null => {
+    const entry = readEntry(ifdOffset, tag)
+    if (!entry || entry.type !== 2 || entry.count < 10 || entry.count > 64) return null
+    const at = entry.count <= 4 ? entry.valueOffset : (() => { const o = u32(entry.valueOffset); return o === null ? -1 : start + o })()
+    if (at < 0 || at + entry.count > exif.length) return null
+    return exif.toString('latin1', at, at + entry.count).replace(/\0+$/, '')
+  }
+
+  const ifd0 = u32(start + 4)
+  if (ifd0 === null) return null
+
+  const exifPointer = readEntry(ifd0, TAG_EXIF_IFD)
+  const exifIfd = exifPointer && exifPointer.type === 4 ? u32(exifPointer.valueOffset) : null
+
+  const candidates = [
+    exifIfd !== null ? readAscii(exifIfd, TAG_DATETIME_ORIGINAL) : null,
+    exifIfd !== null ? readAscii(exifIfd, TAG_DATETIME_DIGITIZED) : null,
+    readAscii(ifd0, TAG_DATETIME),
+  ]
+  for (const raw of candidates) {
+    const parsed = raw ? parseExifDate(raw, now) : null
+    if (parsed) return parsed
+  }
+  return null
+}
+
+// Capture date of an image, read BEFORE stripImageMetadata removes the EXIF
+// block. Best effort: any decode problem means "unknown", never an upload error.
+export async function readImageTakenAt(buffer: Buffer): Promise<string | null> {
+  try {
+    const { exif } = await sharp(buffer, SHARP_INPUT_OPTIONS).metadata()
+    return exif ? readExifDate(exif) : null
+  } catch {
+    return null
+  }
+}
+
 export async function stripImageMetadata(buffer: Buffer): Promise<{ buffer: Buffer; contentType: string }> {
   const meta = await sharp(buffer, SHARP_INPUT_OPTIONS).metadata()
 
