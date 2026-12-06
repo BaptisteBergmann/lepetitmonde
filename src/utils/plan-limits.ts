@@ -13,7 +13,7 @@
 import 'server-only'
 
 // Add a key here when a new feature gets a Free/Pro split.
-export type PlanFeature = 'on_this_day_full' | 'recap_full' | 'recap_yearly'
+export type PlanFeature = 'on_this_day_full' | 'recap_full' | 'recap_yearly' | 'sleep_prediction' | 'tracker_norms_history'
 
 // Takes a babyId, not an ownerId, because `babies.owner_id` doesn't exist yet:
 // when billing lands (saas-polish.md #6) the owner -> plan lookup happens in
