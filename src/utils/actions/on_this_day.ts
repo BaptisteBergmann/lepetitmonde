@@ -102,10 +102,11 @@ async function loadItems(babyId: string, viewer: FeedViewer, day: string, tz: st
   const contextLogger = logger.child({ function: loadItems.name, babyId, day })
   const supabase = await createClient()
 
-  const [oldestPost, profile, anecdotesAllowed] = await Promise.all([
+  const [oldestPost, profile, anecdotesAllowed, albumsAllowed] = await Promise.all([
     supabase.from('posts').select('taken_at').eq('baby_id', babyId).order('taken_at', { ascending: true }).limit(1).maybeSingle(),
     supabase.from('baby_health_profiles').select('birth_date').eq('baby_id', babyId).maybeSingle(),
     hasPageAccess(babyId, 'anecdotes'),
+    hasPageAccess(babyId, 'albums'),
   ])
   if (oldestPost.error) contextLogger.error(oldestPost.error, "Error fetching oldest post")
   if (profile.error) contextLogger.error(profile.error, "Error fetching birth date")
@@ -150,15 +151,17 @@ async function loadItems(babyId: string, viewer: FeedViewer, day: string, tz: st
       .is('expires_at', null)
       .or(windowsFilter('created_at', candidates, tz))
       .limit(ROW_LIMIT),
-    supabase
-      .from('album_photos')
-      .select('id, album_id, storage_path, thumbnail_path, mime_type, position, taken_at, created_at, albums (name, albums_circles (circle_id))')
-      .eq('baby_id', babyId)
-      .in('taken_at', dates)
-      .is('source_post_id', null)
-      .is('source_story_id', null)
-      .order('position', { ascending: true })
-      .limit(ROW_LIMIT),
+    albumsAllowed
+      ? supabase
+        .from('album_photos')
+        .select('id, album_id, storage_path, thumbnail_path, mime_type, position, taken_at, created_at, albums (name, albums_circles (circle_id))')
+        .eq('baby_id', babyId)
+        .in('taken_at', dates)
+        .is('source_post_id', null)
+        .is('source_story_id', null)
+        .order('position', { ascending: true })
+        .limit(ROW_LIMIT)
+      : Promise.resolve(null),
   ])
 
   const items: SortableItem[] = []
@@ -217,11 +220,11 @@ async function loadItems(babyId: string, viewer: FeedViewer, day: string, tz: st
     })
   }
 
-  if (albumPhotos.error) contextLogger.error(albumPhotos.error, "Error fetching album photos")
+  if (albumPhotos?.error) contextLogger.error(albumPhotos.error, "Error fetching album photos")
   // One item per album and day. Photos not in an album (unsorted) have no
   // circles, so only admins see them, same as the albums page.
   const albumGroups = new Map<string, SortableItem>()
-  for (const photo of albumPhotos.data ?? []) {
+  for (const photo of albumPhotos?.data ?? []) {
     if (!photo.taken_at) continue
     const ago = agoByDate.get(photo.taken_at)
     const album = Array.isArray(photo.albums) ? photo.albums[0] : photo.albums

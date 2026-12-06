@@ -17,7 +17,7 @@ Shows the posts, anecdotes, highlighted stories and album photos from the same d
 
 ## What is shown
 
-- Posts by `taken_at`, anecdotes by `happened_at` (only when the viewer can open the [[Anecdotes]] page), stories that were highlighted (`expires_at` is null), and photos uploaded straight to an [[Albums|album]] (one item per album and day) matched on `album_photos.taken_at`.
+- Posts by `taken_at`, anecdotes by `happened_at` (only when the viewer can open the [[Anecdotes]] page), stories that were highlighted (`expires_at` is null), and photos uploaded straight to an [[Albums|album]] (one item per album and day) matched on `album_photos.taken_at` (only when the viewer can open the [[Albums]] page).
 - Every item must pass the feed visibility rule (`isVisibleTo` in `feed-access.ts`): admins see everything, others need a shared circle. Media goes through the `/api/storage` proxy, which re-checks each object. Non-members and members without a circle get nothing.
 - Photos mirrored from posts or stories are skipped (the post's own date covers them).
 
