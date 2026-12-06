@@ -56,7 +56,7 @@ function entry(event: CareEvent) {
 // section is omitted); anything else is rethrown and reported as failed. A
 // database error inside the page check is rethrown too, so it is reported as
 // failed rather than silently omitted.
-async function canUse(supabase: SupabaseClient, userId: string, babyId: string, page: PageId, adminOnly = false) {
+export async function canUse(supabase: SupabaseClient, userId: string, babyId: string, page: PageId, adminOnly = false) {
   try {
     const level = await assertPageAccessForUser(supabase, userId, babyId, page)
     return !adminOnly || level === 'admin'
