@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `c81232a` fix(inventory): show server invalid link errors inline and say http(s)://
 - `2d30ba5` fix(affiliate): make the partner links label a real label for the switch
 - `e1b8183` fix(affiliate): only let non-admins open /go links for items still on the buy list
 - `08daa7c` chore(db): regenerate database types after affiliate links migration
