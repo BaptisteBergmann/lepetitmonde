@@ -1362,7 +1362,9 @@
     "careInvalidAmount": "The amount must be between 1 and 1000 ml",
     "apiTokenLimitReached": "You have reached the limit of 10 tokens. Revoke one to create another.",
     "apiTokenNotFound": "Couldn't revoke the token.",
-    "oauthGrantNotFound": "Connection not found."
+    "oauthGrantNotFound": "Connection not found.",
+    "exportRateLimited": "An export was already requested. Try again later.",
+    "exportBusy": "Many exports are running. Try again in a few minutes."
   },
   "uploadApi": {
     "unauthenticated": "Not authenticated",
@@ -2184,5 +2186,20 @@
     "upgradeTitle": "Get the full recap",
     "upgradeBody": "Best photos, first times, growth and daily numbers, ready to keep and share.",
     "backToFeed": "Back to the feed"
+  },
+  "export": {
+    "readme": {
+      "title": "Le petit monde - data export",
+      "intro": "This archive is a copy of your data, generated on {date}.",
+      "scopeAccount": "Scope: your whole account and every baby you belong to.",
+      "scopeBaby": "Scope: one baby.",
+      "layout": "Contents:\n- account.json: your account details (account export only).\n- babies/[name]-[id]/baby.json: the baby, your role and, for admins, the member list (names only).\n- babies/[name]-[id]/data/[table].json: one file per kind of data (posts, comments, photos, ...).\n- babies/[name]-[id]/media/: your photos and videos. The path columns in the JSON files (storage_path, thumbnail_path, media_path, photo_path) give the location under media/.\n- bug-reports/: screenshots attached to your bug reports.\n- errors.json: only present when something could not be read.",
+      "rolesNote": "For babies where you are an admin, the archive holds everything you can see. For the others, it holds only your own contributions: your posts, stories, comments, reactions, events, entries and photos.",
+      "pagesNote": "Pages that are turned off, or closed to your role, are left out.",
+      "mediaNote": "Photos and videos are the original files as stored, not resized.",
+      "videosNote": "Videos are exactly as recorded, so they can still contain metadata from your phone such as the date or the location.",
+      "privacyNote": "Other people's email addresses, passwords, access tokens and push endpoints are never included.",
+      "errorsNote": "If some files could not be read, errors.json lists them. You can ask for a new export later."
+    }
   }
 }

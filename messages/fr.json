@@ -1362,7 +1362,9 @@
     "careInvalidAmount": "La quantité doit être comprise entre 1 et 1000 ml",
     "apiTokenLimitReached": "Vous avez atteint la limite de 10 jetons. Révoquez-en un pour en créer un autre.",
     "apiTokenNotFound": "Impossible de révoquer le jeton.",
-    "oauthGrantNotFound": "Connexion introuvable."
+    "oauthGrantNotFound": "Connexion introuvable.",
+    "exportRateLimited": "Un export a déjà été demandé. Réessayez plus tard.",
+    "exportBusy": "Beaucoup d'exports sont en cours. Réessayez dans quelques minutes."
   },
   "uploadApi": {
     "unauthenticated": "Non authentifié",
@@ -2184,5 +2186,20 @@
     "upgradeTitle": "Découvrez le récap complet",
     "upgradeBody": "Les plus belles photos, les premières fois, la croissance et le quotidien, à garder et à partager.",
     "backToFeed": "Retour au fil"
+  },
+  "export": {
+    "readme": {
+      "title": "Le petit monde - export de données",
+      "intro": "Cette archive est une copie de vos données, générée le {date}.",
+      "scopeAccount": "Périmètre : tout votre compte et chaque bébé dont vous faites partie.",
+      "scopeBaby": "Périmètre : un seul bébé.",
+      "layout": "Contenu :\n- account.json : les informations de votre compte (export du compte uniquement).\n- babies/[nom]-[id]/baby.json : le bébé, votre rôle et, pour les admins, la liste des membres (noms uniquement).\n- babies/[nom]-[id]/data/[table].json : un fichier par type de données (publications, commentaires, photos, ...).\n- babies/[nom]-[id]/media/ : vos photos et vidéos. Les colonnes de chemin des fichiers JSON (storage_path, thumbnail_path, media_path, photo_path) indiquent l'emplacement sous media/.\n- bug-reports/ : les captures d'écran jointes à vos signalements.\n- errors.json : présent seulement si quelque chose n'a pas pu être lu.",
+      "rolesNote": "Pour les bébés dont vous êtes admin, l'archive contient tout ce que vous voyez. Pour les autres, elle ne contient que vos propres contributions : vos publications, stories, commentaires, réactions, événements, saisies et photos.",
+      "pagesNote": "Les pages désactivées, ou fermées à votre rôle, sont exclues.",
+      "mediaNote": "Les photos et vidéos sont les fichiers d'origine tels que stockés, sans redimensionnement.",
+      "videosNote": "Les vidéos sont exactement telles qu'enregistrées : elles peuvent donc encore contenir des métadonnées de votre téléphone, comme la date ou le lieu.",
+      "privacyNote": "Les adresses e-mail des autres personnes, les mots de passe, les jetons d'accès et les points de terminaison push ne sont jamais inclus.",
+      "errorsNote": "Si certains fichiers n'ont pas pu être lus, errors.json les liste. Vous pouvez demander un nouvel export plus tard."
+    }
   }
 }
