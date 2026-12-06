@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `8422b79` fix(mcp): remove apostrophes that broke the tool descriptions
 - `25f7571` feat(mcp): expose and accept the item shop link
 - `d0eba00` feat(affiliate): add /go redirect, partner hrefs and disclosure
 - `884f8f9` feat(inventory): add an optional shop link to items
