@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `de365fa` feat(plans): add hasFeature plan gating stub, feature flags and UpgradeNote
 - `dd0596d` feat(db): add on this day indexes and album photo taken_at column
 - `47bcad4` docs(plans): add early conversion, On this day and recaps plans
 - `22886c5` docs(plans): update SaaS costs with checked Canada prices and backup tier
