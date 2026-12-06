@@ -9,6 +9,24 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      affiliate_click_daily: {
+        Row: {
+          clicks: number
+          day: string
+          partner: string
+        }
+        Insert: {
+          clicks?: number
+          day: string
+          partner: string
+        }
+        Update: {
+          clicks?: number
+          day?: string
+          partner?: string
+        }
+        Relationships: []
+      }
       album_photos: {
         Row: {
           album_id: string | null
@@ -397,16 +415,19 @@ export type Database = {
       }
       babies: {
         Row: {
+          affiliate_links_enabled: boolean
           baby_surname: string
           created_at: string
           id: string
         }
         Insert: {
+          affiliate_links_enabled?: boolean
           baby_surname: string
           created_at?: string
           id?: string
         }
         Update: {
+          affiliate_links_enabled?: boolean
           baby_surname?: string
           created_at?: string
           id?: string
@@ -1093,6 +1114,7 @@ export type Database = {
           size: string | null
           updated_at: string
           updated_by: string | null
+          url: string | null
         }
         Insert: {
           baby_id: string
@@ -1111,6 +1133,7 @@ export type Database = {
           size?: string | null
           updated_at?: string
           updated_by?: string | null
+          url?: string | null
         }
         Update: {
           baby_id?: string
@@ -1129,6 +1152,7 @@ export type Database = {
           size?: string | null
           updated_at?: string
           updated_by?: string | null
+          url?: string | null
         }
         Relationships: [
           {
@@ -2279,6 +2303,7 @@ export type Database = {
           size: string | null
           updated_at: string
           updated_by: string | null
+          url: string | null
         }
         SetofOptions: {
           from: "*"
@@ -2286,6 +2311,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      increment_affiliate_click: {
+        Args: { p_partner: string }
+        Returns: undefined
       }
       circle_descendants_or_self: {
         Args: { target_circle_ids: string[] }
