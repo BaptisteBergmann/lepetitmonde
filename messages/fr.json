@@ -1836,6 +1836,42 @@
         "rangeTitle": "Rien de noté sur cette période",
         "rangeHint": "Essayez une période plus longue.",
         "rangeCta": "Voir {range}"
+      },
+      "norms": {
+        "title": "Repères habituels",
+        "introDay": "{date}, comparé aux fourchettes habituelles pour {age}.",
+        "introRange": "Moyenne des {days} derniers jours, comparée aux fourchettes habituelles pour {age}.",
+        "correctedAge": "Âge corrigé utilisé (naissance à {weeks} semaines).",
+        "metric": {
+          "feeds": "Repas par jour",
+          "wet": "Couches mouillées par jour",
+          "dirty": "Couches sales par jour",
+          "sleep": "Sommeil par jour"
+        },
+        "range": "habituel : {min}–{max} par jour",
+        "rangeHours": "habituel : {min}–{max} h par jour",
+        "result": {
+          "within": "Dans la fourchette habituelle",
+          "below": "En dessous de la fourchette habituelle",
+          "above": "Au-dessus de la fourchette habituelle",
+          "noReference": "Pas de fourchette habituelle à cet âge",
+          "notLogged": "Non saisi ce jour-là",
+          "notEnoughDays": "Pas assez de jours saisis"
+        },
+        "daysWithin": "{within} jours sur {total} dans la fourchette",
+        "freeDayOnly": "Hier, {date}",
+        "todayNote": "Aujourd'hui n'est pas terminé, il n'est donc pas comparé.",
+        "lockedRange": "Moyenne sur {days} jours",
+        "lockedRangeHint": "Comparez une semaine ou un mois entier.",
+        "noBirthDate": "Ajoutez la date de naissance pour comparer.",
+        "addBirthDate": "Ouvrir Santé",
+        "askAdmin": "Demandez à un administrateur de l'ajouter.",
+        "yesterdayIncomplete": "Hier n'a pas été saisi en entier, il n'y a donc rien à comparer.",
+        "allUnavailable": "Pas encore assez de jours saisis pour comparer.",
+        "unavailable": "Comparaison indisponible pour le moment.",
+        "incompleteDays": "{count, plural, one {# jour avec des saisies manquantes n’a pas été comparé.} other {# jours avec des saisies manquantes n’ont pas été comparés.}}",
+        "disclaimer": "Chaque bébé est différent. Si quelque chose vous inquiète, parlez-en à votre médecin ou sage-femme.",
+        "sources": "Sources"
       }
     },
     "diaper": {

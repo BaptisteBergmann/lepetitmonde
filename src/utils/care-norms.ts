@@ -243,7 +243,7 @@ function dayValue(stats: DayForNorms, metric: NormMetric): number | null {
   if (stats.partial) return null
   switch (metric) {
     case 'feeds': return stats.logged ? stats.feedCount : null
-    // Rounded to the minute so 11h59m30s doesn't read as below an 12 h range edge.
+    // Rounded to the minute so 11h59m30s doesn't read as below a 12 h range edge.
     case 'sleep': return stats.logged ? Math.round((stats.sleepMs / MS_PER_HOUR) * 60) / 60 : null
     case 'wet': return stats.diaperCount > 0 ? stats.wetCount : null
     case 'dirty': return stats.diaperCount > 0 ? stats.dirtyCount : null

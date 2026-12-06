@@ -1836,6 +1836,42 @@
         "rangeTitle": "Nothing logged in this period",
         "rangeHint": "Try a longer period.",
         "rangeCta": "Show {range}"
+      },
+      "norms": {
+        "title": "Typical ranges",
+        "introDay": "{date}, compared with usual ranges for age {age}.",
+        "introRange": "Average over the last {days} days, compared with usual ranges for age {age}.",
+        "correctedAge": "Using corrected age (born at {weeks} weeks).",
+        "metric": {
+          "feeds": "Feeds per day",
+          "wet": "Wet diapers per day",
+          "dirty": "Dirty diapers per day",
+          "sleep": "Sleep per day"
+        },
+        "range": "usual: {min}–{max} per day",
+        "rangeHours": "usual: {min}–{max} h per day",
+        "result": {
+          "within": "Within the usual range",
+          "below": "Below the usual range",
+          "above": "Above the usual range",
+          "noReference": "No usual range for this age",
+          "notLogged": "Not logged on this day",
+          "notEnoughDays": "Not enough logged days"
+        },
+        "daysWithin": "{within} of {total} days within the range",
+        "freeDayOnly": "Yesterday, {date}",
+        "todayNote": "Today is still in progress, so it is not compared.",
+        "lockedRange": "Average over {days} days",
+        "lockedRangeHint": "Compare a whole week or month.",
+        "noBirthDate": "Add a birth date to compare.",
+        "addBirthDate": "Open Health",
+        "askAdmin": "Ask a family admin to add it.",
+        "yesterdayIncomplete": "Yesterday wasn't fully logged, so there is nothing to compare.",
+        "allUnavailable": "Not enough logged days to compare yet.",
+        "unavailable": "Comparison unavailable right now.",
+        "incompleteDays": "{count, plural, one {# day with missing entries was not compared.} other {# days with missing entries were not compared.}}",
+        "disclaimer": "Every baby is different. If something worries you, talk to your doctor or midwife.",
+        "sources": "Sources"
       }
     },
     "diaper": {

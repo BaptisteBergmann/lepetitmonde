@@ -23,6 +23,7 @@ export default async function Loading() {
               <div key={i} className="h-28 rounded-2xl bg-muted" />
             ))}
           </div>
+          <div className="h-64 rounded-2xl bg-muted/70" />
           <div className="space-y-3">
             <div className="h-52 rounded-2xl bg-muted/70" />
             <div className="h-36 rounded-2xl bg-muted/70" />

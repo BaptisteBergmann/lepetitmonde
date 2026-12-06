@@ -110,3 +110,22 @@ export async function getTrackerForecastCore(
   contextLogger.debug({ nap: nap.status, napBasis: 'basis' in nap ? nap.basis : null, feed: feed.status, feedBasis: 'basis' in feed ? feed.basis : null }, 'Forecast computed')
   return { locked: false, now: now.toISOString(), nap, feed, canOpenHealth }
 }
+
+export type NormsContext = {
+  age: BabyAge
+  // Pro: the comparison covers the selected range. Free: yesterday only.
+  full: boolean
+  canOpenHealth: boolean
+}
+
+// Everything the "Typical ranges" section needs beyond the analytics rows. The plan check comes
+// after the tracker access check, and the range comparison is only computed when `full`.
+export async function getNormsContextCore(supabase: SupabaseClient, userId: string, babyId: string): Promise<NormsContext> {
+  await assertTrackerAccessForUser(supabase, userId, babyId)
+  const [age, full, canOpenHealth] = await Promise.all([
+    getBabyAgeForTrackerCore(supabase, userId, babyId),
+    hasFeature(babyId, 'tracker_norms_history'),
+    canOpenHealthForUser(supabase, userId, babyId),
+  ])
+  return { age, full, canOpenHealth }
+}
