@@ -110,3 +110,29 @@ export function pickFreeSubset<T extends { date: string }>(items: T[], limit: nu
   })
   return items.filter((_, index) => chosen.has(index))
 }
+
+export type OnThisDayMedia = { url: string; thumbnailUrl: string | null; mimeType: string }
+
+// `album` = photos uploaded straight to an album whose EXIF capture date
+// matched; one item per album and day rather than one per photo.
+export type OnThisDayItem = {
+  kind: 'post' | 'anecdote' | 'story' | 'album'
+  id: string
+  date: string
+  ago: Ago
+  text: string | null
+  media: OnThisDayMedia[]
+  href: string
+}
+
+export type OnThisDayResult = {
+  // The day being shown (today unless a Pro viewer browsed to another one).
+  day: string
+  today: string
+  isFull: boolean
+  items: OnThisDayItem[]
+  // Items the Free plan doesn't show.
+  hiddenCount: number
+}
+
+export const FREE_ITEM_LIMIT = 3

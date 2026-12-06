@@ -34,6 +34,12 @@ function canSee(viewer: FeedViewer, itemCircleIds: string[]) {
   return viewer.isAdmin || itemCircleIds.some((id) => viewer.circleIds.has(id))
 }
 
+// canSee for loaders outside this file (On this day), so the rule isn't copied
+// a fifth time.
+export function isVisibleTo(viewer: FeedViewer, itemCircleIds: string[]) {
+  return canSee(viewer, itemCircleIds)
+}
+
 export async function getFeedViewer(babyId: string): Promise<FeedViewer | null> {
   const { data: { user } } = await getAuthUser()
   if (!user) return null
