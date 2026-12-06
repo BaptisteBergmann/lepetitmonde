@@ -4,7 +4,7 @@ tags: [lepetitmonde/feature]
 
 # Affiliate links
 
-Up: [[Buy list]] · Also: [[Inventory]] · Route: `/go/[itemId]` · Code: `src/utils/affiliate.ts`, `affiliate-settings.ts`, `src/app/go/[itemId]/route.ts`, `inventory/_components/item_link.tsx`, `admin/_components/affiliate_settings.tsx` · Plan: `.claude/plans/affiliate-links.md`
+Up: [[Buy list]] · Also: [[Inventory]] · Route: `/go/[itemId]` · Code: `src/utils/affiliate.ts`, `affiliate-settings.ts`, `src/app/go/[itemId]/route.ts`, `src/components/item_link.tsx`, `affiliate_disclosure.tsx`, `admin/_components/affiliate_settings.tsx` · Plan: `.claude/plans/affiliate-links.md`
 
 Admins can attach a shop link to an inventory item. On the SaaS, when the link points to a partner retailer (Amazon.fr), the buy-list sends the click through `/go/[itemId]`, which adds our partner tag. No ads, no third-party scripts, no tracking cookie.
 
@@ -19,7 +19,7 @@ Admins can attach a shop link to an inventory item. On the SaaS, when the link p
 
 ## Access
 
-`/go` requires a session, loads the item with the service-role client by id, then requires membership of the item's baby and page access (`assertPageAccessForUser`) to `buy-list` or `inventory` (admins only by default). A missing item, no access, a disabled page and an invalid stored URL all return the same 404, so item ids can't be probed.
+`/go` requires a session, loads the item with the service-role client by id, then requires membership of the item's baby and page access (`assertPageAccessForUser`) to `buy-list` or `inventory` (admins only by default). A missing item, no access, a disabled page and an invalid stored URL all return the same 404, so item ids can't be probed. For non-admins on the buy-list path the item must also still be on the buy list (target set and above the owned count). The 404 comes from `notFound()` in a route handler, so the body is empty, not a rendered 404 page.
 
 ## Opt-out
 
