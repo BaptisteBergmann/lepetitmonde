@@ -144,13 +144,20 @@ Parents logging a 3am feed and hitting a 500 is a churn event.
 Superseded: product sequencing (Stripe, onboarding, social auth) now lives in
 `saas-polish.md` → Sequencing.
 
-### 10. Decide R2 migration timing
+### 10. R2 migration timing — decided 2026-12-06
 
-`saas-roadmap.md` says "replace Supabase Storage once costs warrant it" but
-Phase 1.2 lists R2 as the storage layer. Decide now:
+**Launch the SaaS on Cloudflare R2 (EU jurisdiction) from day one.** Supabase
+Storage is ~$0.0213/GB/mo plus $0.09/GB egress past 250 GB (shared org-wide,
+and our media proxy is uncached): roughly even with R2 up to ~100 paid users,
+then ~4× R2 at 1K paid ($287 vs $71/mo). Launching on R2 also avoids a live
+migration of every family's photos later.
 
-- **Option A:** Launch on R2 from day one (simpler, no migration later)
-- **Option B:** Launch on Supabase Storage, migrate to R2 when cost > $X/mo
+- [ ] Storage backend switch (env var): R2 for the SaaS, Supabase Storage stays
+      the default for self-hosted installs. Needs its own plan (upload route,
+      `/api/storage/[babyId]` proxy, thumbnails, copy helpers, bucket creation,
+      share links)
+- [ ] Storage usage tracked on upload/delete in the DB (works for both
+      backends), not computed from `storage.objects`
 
 ### 11. Defer demo/sandbox mode
 

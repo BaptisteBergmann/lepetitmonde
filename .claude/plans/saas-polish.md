@@ -18,7 +18,7 @@ Security and operations items are owned elsewhere and are only referenced here:
 | Backup & disaster recovery | `saas-pre-launch.md` #3 |
 | CSP nonce / moving CSP into `src/proxy.ts` | `saas-pre-launch.md` #6 |
 | Uptime monitoring & alerting | `saas-pre-launch.md` #7 |
-| Storage backend (Supabase Storage vs R2) | `saas-pre-launch.md` #10 |
+| Storage backend (R2 for SaaS, decided 2026-12-06) | `saas-pre-launch.md` #10 |
 | Pricing tiers & limits (source of truth) | `saas-pricing.md` |
 
 Items in this plan that depend on those are marked **Blocked by**.
@@ -87,13 +87,14 @@ New functions: `REVOKE EXECUTE ... FROM anon, public`. Regenerate
       `SELECT` own row for `authenticated`; writes only via service role from
       the webhook
 - [ ] `stripe_events` table (event ID PK) for webhook idempotency; service role only
-- [ ] Usage function `get_owner_storage_bytes(owner uuid)` — `SECURITY DEFINER`,
-      `SET search_path = ''`, `REVOKE ALL ... FROM PUBLIC, anon, authenticated`,
-      `GRANT EXECUTE` to `service_role` only (otherwise it is a usage oracle for
-      any baby: the baseline default privileges grant anon EXECUTE on new
-      functions). Sums object sizes across the owner's baby buckets. **Blocked by**
-      `saas-pre-launch.md` #10 (only works on Supabase Storage; on R2 usage
-      must be tracked on upload instead)
+- [ ] Storage usage tracked on upload/delete (SaaS is on R2, so
+      `storage.objects` can't be summed — `saas-pre-launch.md` #10): bytes per
+      baby recorded by the upload route, thumbnails and copy helpers, decremented
+      on delete. Usage function `get_owner_storage_bytes(owner uuid)` sums it —
+      `SECURITY DEFINER`, `SET search_path = ''`, `REVOKE ALL ... FROM PUBLIC,
+      anon, authenticated`, `GRANT EXECUTE` to `service_role` only (otherwise it
+      is a usage oracle for any baby: the baseline default privileges grant anon
+      EXECUTE on new functions)
 - [ ] `users.terms_accepted_at timestamptz`
 - [ ] `users.deletion_requested_at timestamptz` (soft-delete flag)
 - [ ] `users.last_export_at timestamptz` (export rate limit survives restarts;
@@ -365,11 +366,11 @@ Gated by billing (`notFound()` when off).
 
 ### 10. Privacy policy (`/privacy`)
 
-**Blocked by** `saas-pre-launch.md` #10 for the storage location/sub-processor list.
+Storage: Cloudflare R2, EU jurisdiction (`saas-pre-launch.md` #10).
 
 - [ ] Data collected, storage, access, retention, children's data, GDPR rights
-- [ ] Processing locations (OVH France compute; storage per #10 decision)
-- [ ] Sub-processors (Supabase, Cloudflare if R2, Stripe, Resend, PostHog if enabled)
+- [ ] Processing locations (OVH France compute; Cloudflare R2 EU for photos)
+- [ ] Sub-processors (Supabase, Cloudflare R2, Stripe, Resend, PostHog if enabled)
 - [ ] Contact for data requests
 - [ ] Human/legal review before publishing — Claude drafts only
 
