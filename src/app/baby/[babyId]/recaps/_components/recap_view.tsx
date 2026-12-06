@@ -112,8 +112,8 @@ export async function RecapPageView({ babyId, recap }: { babyId: string; recap: 
     const hours = Math.floor(tr.sleepMinutes / 60)
     const minutes = String(tr.sleepMinutes % 60).padStart(2, '0')
     trackerTiles.push({ id: 'feeds', kind: 'breastfeed', label: t('tracker.feeds'), value: number.format(tr.feeds) })
-    if (tr.bottleMl !== null) trackerTiles.push({ id: 'bottle', kind: 'bottle', label: t('tracker.bottleMl'), value: `${number.format(tr.bottleMl)} ml` })
-    trackerTiles.push({ id: 'sleep', kind: 'sleep', label: t('tracker.sleepPerDay'), value: `${hours} h ${minutes}` })
+    if (tr.bottleMl !== null) trackerTiles.push({ id: 'bottle', kind: 'bottle', label: t('tracker.bottleMl'), value: t('tracker.bottleValue', { value: number.format(tr.bottleMl) }) })
+    trackerTiles.push({ id: 'sleep', kind: 'sleep', label: t('tracker.sleepPerDay'), value: t('tracker.sleepValue', { hours, minutes }) })
     trackerTiles.push({ id: 'diapers', kind: 'diaper', label: t('tracker.diapers'), value: t('tracker.diapersValue', { wet: number.format(tr.wet), dirty: number.format(tr.dirty) }) })
   }
 
@@ -153,7 +153,7 @@ export async function RecapPageView({ babyId, recap }: { babyId: string; recap: 
             {content.cover && (
               <div className="aspect-[4/3] overflow-hidden rounded-3xl bg-muted">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={content.cover.url} alt={photoAlt(content.cover)} decoding="async" className="size-full object-cover" />
+                <img src={content.cover.thumbnailUrl ?? content.cover.url} alt={photoAlt(content.cover)} decoding="async" className="size-full object-cover" />
               </div>
             )}
             <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium">

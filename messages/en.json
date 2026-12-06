@@ -1269,8 +1269,8 @@
       "body": "The bug you reported has been fixed. Thanks for reporting it!"
     },
     "newRecap": {
-      "title": "{name} — {count, plural, one {# month} other {# months}}",
-      "yearTitle": "{name}'s year {year}",
+      "title": "Recap: {count, plural, one {# month} other {# months}}",
+      "yearTitle": "Recap {year}",
       "body": "The recap is ready."
     }
   },
@@ -2133,7 +2133,6 @@
       "tracker": "Day to day",
       "months": "Month by month"
     },
-    "firstAnecdote": "Anecdote",
     "growth": {
       "weight": "Weight",
       "length": "Length",
@@ -2147,7 +2146,9 @@
       "sleepPerDay": "Sleep per day",
       "diapers": "Diapers per day",
       "diapersValue": "{wet} wet · {dirty} dirty",
-      "basedOn": "Average over the {count} days with entries."
+      "basedOn": "Average over the {count} days with entries.",
+      "bottleValue": "{value} ml",
+      "sleepValue": "{hours} h {minutes}"
     },
     "editPhotos": "Edit photos",
     "editPhotosHint": "Choose up to {max} photos for this recap.",
@@ -2156,17 +2157,13 @@
     "savePhotos": "Save",
     "photosSaved": "Photos saved",
     "photosSaveError": "Couldn't save the photos.",
-    "cancel": "Cancel",
     "share": "Share",
-    "shareLabelDefault": "{name} — {count, plural, one {# month} other {# months}}",
-    "shareLabelYear": "{name}'s year {year}",
     "shareOnlyPhotos": "Only the photos are shared, not the text, growth or daily numbers.",
     "offline": "You're offline. Reconnect to make changes.",
     "loading": "Loading the recap",
     "includedInPro": "With the full recap",
     "upgradeTitle": "Get the full recap",
     "upgradeBody": "Best photos, first times, growth and daily numbers, ready to keep and share.",
-    "upgradeCta": "Learn more",
     "backToFeed": "Back to the feed"
   }
 }

@@ -22,7 +22,7 @@ export async function RecapCard({ babyId, card }: { babyId: string; card: RecapC
       >
         <div className="relative aspect-[4/3] bg-muted">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={card.cover.url} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+          <img src={card.cover.thumbnailUrl ?? card.cover.url} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent p-4 pt-12">
             <p className="font-display text-2xl font-semibold text-balance text-white">{title}</p>
           </div>

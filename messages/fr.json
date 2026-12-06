@@ -1269,8 +1269,8 @@
       "body": "Le bug que vous avez signalé a été corrigé. Merci pour votre signalement !"
     },
     "newRecap": {
-      "title": "{name} — {count} mois",
-      "yearTitle": "L'année de {name} {year}",
+      "title": "Récap : {count} mois",
+      "yearTitle": "Récap {year}",
       "body": "Le récap est prêt."
     }
   },
@@ -2133,7 +2133,6 @@
       "tracker": "Au quotidien",
       "months": "Mois par mois"
     },
-    "firstAnecdote": "Anecdote",
     "growth": {
       "weight": "Poids",
       "length": "Taille",
@@ -2147,7 +2146,9 @@
       "sleepPerDay": "Sommeil par jour",
       "diapers": "Couches par jour",
       "diapersValue": "{wet} pipi · {dirty} selles",
-      "basedOn": "Moyenne sur les {count} jours avec des saisies."
+      "basedOn": "Moyenne sur les {count} jours avec des saisies.",
+      "bottleValue": "{value} ml",
+      "sleepValue": "{hours} h {minutes}"
     },
     "editPhotos": "Modifier les photos",
     "editPhotosHint": "Choisissez jusqu'à {max} photos pour ce récap.",
@@ -2156,17 +2157,13 @@
     "savePhotos": "Enregistrer",
     "photosSaved": "Photos enregistrées",
     "photosSaveError": "Impossible d'enregistrer les photos.",
-    "cancel": "Annuler",
     "share": "Partager",
-    "shareLabelDefault": "{name} — {count} mois",
-    "shareLabelYear": "L'année de {name} {year}",
     "shareOnlyPhotos": "Seules les photos sont partagées, pas les textes, la croissance ni les chiffres du quotidien.",
     "offline": "Vous êtes hors ligne. Reconnectez-vous pour modifier.",
     "loading": "Chargement du récap",
     "includedInPro": "Dans le récap complet",
     "upgradeTitle": "Découvrez le récap complet",
     "upgradeBody": "Les plus belles photos, les premières fois, la croissance et le quotidien, à garder et à partager.",
-    "upgradeCta": "En savoir plus",
     "backToFeed": "Retour au fil"
   }
 }

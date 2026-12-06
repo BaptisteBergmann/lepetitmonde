@@ -23,7 +23,7 @@ export function RecapPhotoGrid({ photos, lightboxAlt }: { photos: GridPhoto[]; l
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={index === 0 ? photo.url ?? undefined : photo.thumbnailUrl ?? photo.url ?? undefined}
+                src={photo.thumbnailUrl ?? photo.url ?? undefined}
                 alt={photo.alt}
                 loading="lazy"
                 decoding="async"
