@@ -75,7 +75,7 @@ signup form.
 SaaS = responsible for baby photos. Non-negotiable.
 
 - [ ] Daily automated DB backups (Supabase Pro includes this — verify config)
-- [ ] R2 versioning or cross-region replication for photo storage — document
+- [ ] Object storage versioning or replication (staying in Canada) for photo storage — document
       retention and purge old versions on account deletion (GDPR)
 - [ ] Documented restore procedure (DB + storage)
 - [ ] Test the restore procedure once before launch
@@ -144,15 +144,18 @@ Parents logging a 3am feed and hitting a 500 is a churn event.
 Superseded: product sequencing (Stripe, onboarding, social auth) now lives in
 `saas-polish.md` → Sequencing.
 
-### 10. R2 migration timing — decided 2026-12-06
+### 10. Storage backend — decided 2026-12-06
 
-**Launch the SaaS on Cloudflare R2 (EU jurisdiction) from day one.** Supabase
-Storage is ~$0.0213/GB/mo plus $0.09/GB egress past 250 GB (shared org-wide,
-and our media proxy is uncached): roughly even with R2 up to ~100 paid users,
-then ~4× R2 at 1K paid ($287 vs $71/mo). Launching on R2 also avoids a live
-migration of every family's photos later.
+**Launch the SaaS on S3-compatible object storage from day one: OVH Object
+Storage in Beauharnois (Canada-first, see `saas-roadmap.md` → Data residency).**
+Supabase Storage is ~$0.0213/GB/mo plus $0.09/GB egress past 250 GB (shared
+org-wide, and our media proxy is uncached): roughly even up to ~100 paid users,
+then ~4–5× OVH/R2 at 1K paid ($287 vs ~$64–71/mo). Launching on object storage
+also avoids a live migration of every family's photos later. (R2 was picked
+first, then dropped the same day: no Canada jurisdiction.)
 
-- [ ] Storage backend switch (env var): R2 for the SaaS, Supabase Storage stays
+- [ ] Storage backend switch (env var): S3-compatible (OVH BHS on the SaaS; R2 or
+      OVH France for a future EU stack), Supabase Storage stays
       the default for self-hosted installs. Needs its own plan (upload route,
       `/api/storage/[babyId]` proxy, thumbnails, copy helpers, bucket creation,
       share links)

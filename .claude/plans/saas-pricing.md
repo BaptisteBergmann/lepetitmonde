@@ -113,8 +113,8 @@ R2 supports EU data residency via `--jurisdiction eu` (endpoint: `<accountId>.eu
 
 ## Decision
 
-**Cloudflare R2 with EU jurisdiction for photos.** Zero egress is worth the ~2× storage premium over OVH for a read-heavy photo app. Both are S3-compatible, so migrating to OVH later is straightforward if "100% French hosting" becomes a differentiator.
+**Canada first (2026-12-06): OVH Object Storage in Beauharnois (BHS) for photos, OVH VPS in BHS for compute, Supabase `ca-central-1`.** R2 has no Canada jurisdiction (EU, US, FedRAMP only; location hints are best effort), and OVH is cheaper overall at every scale in the table above. Infra tables keep R2 figures as a conservative upper bound. A future EU stack can use R2 EU or OVH France (both S3-compatible). See `saas-roadmap.md` → Data residency.
 
-**OVH VPS for compute** (French datacenter, GDPR angle, cheapest option).
+*Superseded:* R2 with EU jurisdiction + OVH France compute.
 
 **Avoid S3 and GCP** — egress tax is brutal for a photo app. At 1K paid users, S3 egress alone ($203/mo) exceeds R2's entire bill ($71/mo).

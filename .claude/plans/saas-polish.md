@@ -18,7 +18,7 @@ Security and operations items are owned elsewhere and are only referenced here:
 | Backup & disaster recovery | `saas-pre-launch.md` #3 |
 | CSP nonce / moving CSP into `src/proxy.ts` | `saas-pre-launch.md` #6 |
 | Uptime monitoring & alerting | `saas-pre-launch.md` #7 |
-| Storage backend (R2 for SaaS, decided 2026-12-06) | `saas-pre-launch.md` #10 |
+| Storage backend (OVH Object Storage BHS for SaaS, decided 2026-12-06) | `saas-pre-launch.md` #10 |
 | Pricing tiers & limits (source of truth) | `saas-pricing.md` |
 
 Items in this plan that depend on those are marked **Blocked by**.
@@ -87,7 +87,7 @@ New functions: `REVOKE EXECUTE ... FROM anon, public`. Regenerate
       `SELECT` own row for `authenticated`; writes only via service role from
       the webhook
 - [ ] `stripe_events` table (event ID PK) for webhook idempotency; service role only
-- [ ] Storage usage tracked on upload/delete (SaaS is on R2, so
+- [ ] Storage usage tracked on upload/delete (SaaS is on S3-compatible storage, so
       `storage.objects` can't be summed — `saas-pre-launch.md` #10): bytes per
       baby recorded by the upload route, thumbnails and copy helpers, decremented
       on delete. Usage function `get_owner_storage_bytes(owner uuid)` sums it —
@@ -366,13 +366,18 @@ Gated by billing (`notFound()` when off).
 
 ### 10. Privacy policy (`/privacy`)
 
-Storage: Cloudflare R2, EU jurisdiction (`saas-pre-launch.md` #10).
+All data hosted in Canada (`saas-roadmap.md` → Data residency).
 
 - [ ] Data collected, storage, access, retention, children's data, GDPR rights
-- [ ] Processing locations (OVH France compute; Cloudflare R2 EU for photos)
-- [ ] Sub-processors (Supabase, Cloudflare R2, Stripe, Resend, PostHog if enabled)
+- [ ] Processing locations: Canada (OVH Beauharnois compute + photos, Supabase
+      `ca-central-1`); EU users covered by the EU adequacy decision for Canada
+- [ ] Sub-processors (OVHcloud, Supabase, Cloudflare (CDN), Stripe, Resend,
+      PostHog if enabled), with where each one processes data
 - [ ] Contact for data requests
-- [ ] Human/legal review before publishing — Claude drafts only
+- [ ] Human/legal review before publishing — Claude drafts only. Ask
+      specifically: does French HDS apply to the health section (would force EEA
+      hosting for French families)? Québec Law 25 assessment for US
+      sub-processors
 
 ### 11. Terms of service (`/terms`)
 
@@ -422,7 +427,7 @@ Hard delete is a **manual admin task** at launch.
 - [ ] Documented admin procedure / script (service role): for babies the user
       owns where they are the sole admin, delete baby rows and the baby's
       bucket; for others, remove their `baby_access` and transfer ownership to
-      another admin; purge R2/object versions if versioning is on
+      another admin; purge object versions if versioning is on
       (`saas-pre-launch.md` #3); then `auth.admin.deleteUser`
 - [ ] Admin list of pending deletion requests (existing admin page)
 
