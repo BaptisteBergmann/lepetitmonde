@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `47bcad4` docs(plans): add early conversion, On this day and recaps plans
 - `22886c5` docs(plans): update SaaS costs with checked Canada prices and backup tier
 - `8bc887f` docs(plans): host the SaaS in Canada first
 - `91ca5c6` docs(plans): launch the SaaS on Cloudflare R2 from day one
