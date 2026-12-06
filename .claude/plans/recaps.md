@@ -1,6 +1,6 @@
 # Monthly and yearly recaps
 
-Status: planning (draft)
+Status: approved (2026-12-06), not started
 Approved by:
 
 ## Decisions (2026-12-06, approved by Baptiste)
