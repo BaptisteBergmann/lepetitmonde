@@ -18,6 +18,10 @@ SERVICE_ROLE_KEY = ""
 RESEND_API_KEY = ""
 EMAIL_FROM = "Your App <noreply@example.com>"
 
+# Partner links on the buy-list (SaaS only). Leave off when self-hosting.
+ENABLE_AFFILIATE_LINKS = "false"
+AFFILIATE_AMAZON_FR_TAG = ""
+
 # /api/vitals is public, so Web Vitals are off in production unless this is "true".
 WEB_VITALS_ENABLED = "false"
 
