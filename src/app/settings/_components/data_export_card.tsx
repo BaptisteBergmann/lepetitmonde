@@ -68,11 +68,25 @@ export default function DataExportCard({ babies }: { babies: ExportBaby[] }) {
     return () => clearTimeout(timer)
   }, [readyExpiry, scope])
 
-  // Focus follows the result: the download link when ready, the panel otherwise.
+  // Back to idle once the next request is allowed.
+  const limitedUntil = state.kind === 'rateLimited' ? state.nextAt : null
   useEffect(() => {
+    if (!limitedUntil) return
+    const key = scope
+    const delay = Math.min(new Date(limitedUntil).getTime() - Date.now(), 2_147_000_000)
+    const timer = setTimeout(() => setStates((prev) => ({ ...prev, [key]: { kind: 'idle' } })), Math.max(delay, 0))
+    return () => clearTimeout(timer)
+  }, [limitedUntil, scope])
+
+  // Focus follows a request's result only (not a radio change): the download link when
+  // ready, the panel otherwise.
+  const focusAfterRequest = useRef(false)
+  useEffect(() => {
+    if (!focusAfterRequest.current) return
+    focusAfterRequest.current = false
     if (state.kind === 'ready') downloadRef.current?.focus()
     else if (state.kind === 'rateLimited' || state.kind === 'error') panelRef.current?.focus()
-  }, [state.kind, scope])
+  }, [states, scope]) // eslint-disable-line react-hooks/exhaustive-deps -- reads `state`, derived from these two
 
   const baby = babies.find((b) => b.id === scope)
   const hintKey = scope === ACCOUNT ? 'scopeHintAccount' : baby?.isAdmin ? 'scopeHintAdmin' : 'scopeHintMember'
@@ -90,9 +104,11 @@ export default function DataExportCard({ babies }: { babies: ExportBaby[] }) {
     startTransition(async () => {
       try {
         const result = await requestExport(key === ACCOUNT ? {} : { babyId: key })
+        focusAfterRequest.current = true
         if (result.status === 'ready') setState(key, { kind: 'ready', url: result.url, expiresAt: result.expiresAt, started: false })
         else setState(key, { kind: 'rateLimited', nextAt: result.nextAt })
       } catch {
+        focusAfterRequest.current = true
         setState(key, { kind: 'error' })
       }
     })
