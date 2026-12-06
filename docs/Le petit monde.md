@@ -42,7 +42,7 @@ Each baby has a set of pages that an admin can turn on or off and restrict to ad
 - [[Calendar]]
 - [[Anecdotes]]
 - [[Albums]] and [[Share links]]
-- [[Inventory]] and [[Buy list]]
+- [[Inventory]] and [[Buy list]] (with optional [[Affiliate links]] on the SaaS)
 - [[To-do list]]
 - [[Baby tracker]] (sleep and feeds)
 - [[Diaper changes]] (pee and poop in the tracker)

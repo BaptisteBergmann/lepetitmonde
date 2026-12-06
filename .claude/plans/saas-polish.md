@@ -377,6 +377,10 @@ All data hosted in Canada (`saas-roadmap.md` → Data residency).
 - [ ] Sub-processors (OVHcloud, Supabase, Cloudflare (CDN), Stripe, Resend,
       PostHog if enabled), with where each one processes data
 - [ ] Contact for data requests
+- [ ] Affiliate links (`affiliate-links.md`): no tracking cookie or third-party
+      script is added; the retailer receives only the click itself (no referrer,
+      no family or user data); we keep anonymous per-day click counts per partner
+      with no user, family, item or IP
 - [ ] Human/legal review before publishing — Claude drafts only. Ask
       specifically: does French HDS apply to the health section (would force EEA
       hosting for French families)? Québec Law 25 assessment for US
@@ -388,6 +392,8 @@ All data hosted in Canada (`saas-roadmap.md` → Data residency).
       pricing changes
 - [ ] Minimum age 18+ for account holders
 - [ ] User-generated content policy (photos, posts)
+- [ ] Affiliate disclosure (`affiliate-links.md`): partner links earn Le petit
+      monde a commission at no extra cost to the family; admins can turn them off
 - [ ] Legal review before publishing
 
 ### 12. Cookie consent + analytics
