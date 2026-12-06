@@ -7,6 +7,7 @@ import { getOAuthGrants } from '@/utils/actions/oauth_grants'
 import AccountCard from './_components/account_card'
 import ApiTokensCard from './_components/api_tokens_card'
 import BabySettingsCard from './_components/baby_settings_card'
+import DataExportCard from './_components/data_export_card'
 import NotificationsCard from './_components/notifications_card'
 import ThemeCard from './_components/theme_card'
 import InstallCard from '@/components/install-card'
@@ -64,6 +65,16 @@ export default async function SettingsPage() {
             firstName={profile?.first_name ?? ''}
             lastName={profile?.last_name ?? ''}
           />
+
+          {user && (
+            <DataExportCard
+              babies={babies.map((baby) => ({
+                id: baby.id,
+                name: baby.baby_surname,
+                isAdmin: baby.baby_access[0]?.access_level === 'admin',
+              }))}
+            />
+          )}
 
           {babies.length > 0 && (
             <div className="space-y-3">

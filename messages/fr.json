@@ -1205,6 +1205,31 @@
       "connectionRevokeAction": "Déconnecter",
       "connectionRevoked": "Application déconnectée",
       "connectionRevokeError": "Impossible de déconnecter l'application. Vérifiez votre connexion et réessayez."
+    },
+    "export": {
+      "title": "Exporter mes données",
+      "description": "Téléchargez une copie de vos données : le contenu sous forme de fichiers, et vos photos et vidéos en qualité d'origine.",
+      "scopeLegend": "Que voulez-vous exporter ?",
+      "exportAccount": "Tout",
+      "exportAccountHint": "Votre compte et tous vos bébés",
+      "exportBaby": "{babyName}",
+      "exportBabyHint": "Uniquement ce bébé",
+      "scopeHintAccount": "Les informations de votre compte, puis pour chaque bébé : tout ce que vous voyez si vous en êtes admin, ou vos propres contributions si vous en êtes membre.",
+      "scopeHintAdmin": "Tout ce que vous voyez pour ce bébé.",
+      "scopeHintMember": "Vos propres publications, commentaires, photos et saisies pour ce bébé. Pas le reste du journal de la famille.",
+      "prepare": "Préparer mon export",
+      "preparing": "Préparation…",
+      "slow": "Cela prend plus de temps que d'habitude…",
+      "limitNote": "Nous vous enverrons un e-mail de confirmation, sans lien. Un export par choix et par jour.",
+      "offline": "Vous êtes hors ligne. Connectez-vous pour préparer votre export.",
+      "ready": "Votre export est prêt jusqu'à {time}",
+      "download": "Télécharger",
+      "downloadNote": "Un gros journal peut prendre plusieurs minutes. Gardez l'application ouverte, idéalement en Wi-Fi. Si le téléchargement échoue, réessayez dans quelques minutes. Le lien fonctionne 3 fois. Sur iPhone, choisissez « Enregistrer dans Fichiers ».",
+      "downloadStarted": "Téléchargement lancé. Votre navigateur affiche la progression. Cela peut prendre quelques minutes.",
+      "rateLimited": "Vous avez déjà demandé cet export. Vous pourrez en redemander un à {time}.",
+      "expired": "Ce lien a expiré.",
+      "busy": "Beaucoup d'exports sont en cours. Réessayez dans quelques minutes.",
+      "error": "Nous n'avons pas pu préparer votre export. Vérifiez votre connexion et réessayez."
     }
   },
   "installCard": {
@@ -2200,6 +2225,10 @@
       "videosNote": "Les vidéos sont exactement telles qu'enregistrées : elles peuvent donc encore contenir des métadonnées de votre téléphone, comme la date ou le lieu.",
       "privacyNote": "Les adresses e-mail des autres personnes, les mots de passe, les jetons d'accès et les points de terminaison push ne sont jamais inclus.",
       "errorsNote": "Si certains fichiers n'ont pas pu être lus, errors.json les liste. Vous pouvez demander un nouvel export plus tard."
+    },
+    "email": {
+      "subject": "Un export de vos données a été demandé",
+      "body": "Un export de vos données a été demandé depuis votre compte. Si c'est vous, il n'y a rien à faire. Sinon, changez votre mot de passe dès maintenant."
     }
   }
 }

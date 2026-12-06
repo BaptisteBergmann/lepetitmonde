@@ -73,6 +73,27 @@ export async function sendInviteEmail(to: string, babyName: string, inviteUrl: s
   }
 }
 
+// Tells the account holder that an export was requested. Deliberately carries no link: it
+// is a tripwire against a stolen session bulk-downloading the family's photos.
+export async function sendDataExportEmail(to: string) {
+  const contextLogger = logger.child({ function: sendDataExportEmail.name, recipientCount: 1 })
+  const t = await getTranslations('export.email')
+
+  const html = `<p>${escapeHtml(t('body'))}</p>`
+
+  const resend = new Resend(process.env.RESEND_API_KEY)
+  const { error } = await resend.emails.send({
+    from: process.env.EMAIL_FROM!,
+    to,
+    subject: t('subject'),
+    html,
+  })
+
+  if (error) {
+    contextLogger.error(error, "Data export email failed to send")
+  }
+}
+
 function escapeHtml(text: string) {
   return text
     .replaceAll('&', '&amp;')

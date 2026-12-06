@@ -1205,6 +1205,31 @@
       "connectionRevokeAction": "Disconnect",
       "connectionRevoked": "App disconnected",
       "connectionRevokeError": "Couldn't disconnect the app. Check your connection and try again."
+    },
+    "export": {
+      "title": "Export my data",
+      "description": "Download a copy of your data: the content as files, plus your photos and videos in their original quality.",
+      "scopeLegend": "What do you want to export?",
+      "exportAccount": "Everything",
+      "exportAccountHint": "Your account and all your babies",
+      "exportBaby": "{babyName}",
+      "exportBabyHint": "Only this baby",
+      "scopeHintAccount": "Your account details, then for each baby: everything you can see if you are an admin there, or your own contributions if you are a member.",
+      "scopeHintAdmin": "Everything you can see for this baby.",
+      "scopeHintMember": "Your own posts, comments, photos and logs for this baby. Not the rest of the family's journal.",
+      "prepare": "Prepare my export",
+      "preparing": "Preparing…",
+      "slow": "This is taking longer than usual…",
+      "limitNote": "We'll email you a confirmation, without a link. One export per choice per day.",
+      "offline": "You're offline. Connect to prepare your export.",
+      "ready": "Your export is ready until {time}",
+      "download": "Download",
+      "downloadNote": "Large journals can take several minutes. Keep the app open, ideally on Wi-Fi. If the download fails, try again in a few minutes. The link works 3 times. On iPhone, choose \"Save to Files\".",
+      "downloadStarted": "Download started. Your browser shows the progress. This can take a few minutes.",
+      "rateLimited": "You already requested this export. You can ask for a new one at {time}.",
+      "expired": "This link has expired.",
+      "busy": "Many exports are running. Try again in a few minutes.",
+      "error": "We couldn't prepare your export. Check your connection and try again."
     }
   },
   "installCard": {
@@ -2200,6 +2225,10 @@
       "videosNote": "Videos are exactly as recorded, so they can still contain metadata from your phone such as the date or the location.",
       "privacyNote": "Other people's email addresses, passwords, access tokens and push endpoints are never included.",
       "errorsNote": "If some files could not be read, errors.json lists them. You can ask for a new export later."
+    },
+    "email": {
+      "subject": "An export of your data was requested",
+      "body": "An export of your data was requested from your account. If this was you, there is nothing to do. If not, change your password now."
     }
   }
 }
