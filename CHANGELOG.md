@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `5f84d2e` docs(affiliate): note the empty-body 404 and buy-list rule for /go
 - `dec2e72` refactor(affiliate): move item link and disclosure to shared components
 - `c81232a` fix(inventory): show server invalid link errors inline and say http(s)://
 - `2d30ba5` fix(affiliate): make the partner links label a real label for the switch
