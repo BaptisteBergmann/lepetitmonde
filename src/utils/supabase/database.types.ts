@@ -500,6 +500,73 @@ export type Database = {
           },
         ]
       }
+      baby_recaps: {
+        Row: {
+          baby_id: string
+          created_at: string
+          created_by: string | null
+          full_access: boolean
+          id: string
+          kind: string
+          month_index: number | null
+          period_end: string
+          period_start: string
+          pinned_photo_ids: string[]
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          baby_id: string
+          created_at?: string
+          created_by?: string | null
+          full_access?: boolean
+          id?: string
+          kind: string
+          month_index?: number | null
+          period_end: string
+          period_start: string
+          pinned_photo_ids?: string[]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          baby_id?: string
+          created_at?: string
+          created_by?: string | null
+          full_access?: boolean
+          id?: string
+          kind?: string
+          month_index?: number | null
+          period_end?: string
+          period_start?: string
+          pinned_photo_ids?: string[]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "baby_recaps_baby_id_fkey"
+            columns: ["baby_id"]
+            isOneToOne: false
+            referencedRelation: "babies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "baby_recaps_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "baby_recaps_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bug_reports: {
         Row: {
           created_at: string
@@ -2275,6 +2342,7 @@ export type Database = {
         | "new_anecdote"
         | "new_comment_reaction"
         | "new_story_reaction"
+        | "new_recap"
       reflux_severity: "small" | "medium" | "large"
       role: "admin" | "viewer"
     }
@@ -2440,6 +2508,7 @@ export const Constants = {
         "new_anecdote",
         "new_comment_reaction",
         "new_story_reaction",
+        "new_recap",
       ],
       reflux_severity: ["small", "medium", "large"],
       role: ["admin", "viewer"],

@@ -282,7 +282,8 @@
     "new_story": "New stories",
     "new_anecdote": "New anecdotes",
     "new_comment_reaction": "Reactions on your comments",
-    "new_story_reaction": "Reactions on your stories"
+    "new_story_reaction": "Reactions on your stories",
+    "new_recap": "New recap"
   },
   "babyHub": {
     "eyebrow": "The journal of",
@@ -1266,6 +1267,11 @@
     "bugFixed": {
       "title": "Le petit monde",
       "body": "The bug you reported has been fixed. Thanks for reporting it!"
+    },
+    "newRecap": {
+      "title": "{name} — {count, plural, one {# month} other {# months}}",
+      "yearTitle": "{name}'s year {year}",
+      "body": "The recap is ready."
     }
   },
   "bugReport": {
