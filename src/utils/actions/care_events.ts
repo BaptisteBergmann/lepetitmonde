@@ -19,12 +19,13 @@ import {
   type CareEvent,
   type TrackerNow,
 } from '../care-core'
+import { getTrackerForecastCore, type TrackerForecast } from '../care-forecast-core'
 import { CareValidationError, type CareEventInput, type CareResult } from '../care-validation'
 
 // Thin session wrappers: the logic and the tracker access check live in
 // care-core.ts so the MCP endpoint applies the same rules. Types are
 // re-exported from there (type-only, allowed in a server action file).
-export type { CareAnalyticsRow, CareEvent, TrackerNow }
+export type { CareAnalyticsRow, CareEvent, TrackerNow, TrackerForecast }
 
 async function requireUserId() {
   const { data: { user } } = await getAuthUser()
@@ -63,6 +64,12 @@ export async function getTrackerFirstDay(babyId: string): Promise<string | null>
 export async function getTrackerNow(babyId: string): Promise<TrackerNow> {
   const userId = await requireUserId()
   return getTrackerNowCore(await createClient(), userId, babyId)
+}
+
+// Next nap / next feed estimate. Free plans get `{ locked: true }` and no times.
+export async function getTrackerForecast(babyId: string): Promise<TrackerForecast> {
+  const userId = await requireUserId()
+  return getTrackerForecastCore(await createClient(), userId, babyId, await getRequestTimeZone())
 }
 
 export async function startCareTimer(
