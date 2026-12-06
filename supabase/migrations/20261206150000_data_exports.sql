@@ -25,6 +25,17 @@ CREATE TABLE IF NOT EXISTS "public"."data_exports" (
 CREATE INDEX IF NOT EXISTS "data_exports_user_created_idx"
     ON "public"."data_exports" ("user_id", "created_at" DESC);
 
+-- Backstop for a double click: at most one export per user and scope per UTC day. The app
+-- enforces the rolling 24 h window; this can only ever reject a concurrent duplicate, never a
+-- legitimate request (a row from the previous day is still inside the window and answered
+-- as rate limited before any insert).
+CREATE UNIQUE INDEX IF NOT EXISTS "data_exports_user_scope_day_key"
+    ON "public"."data_exports" (
+        "user_id",
+        COALESCE("baby_id", '00000000-0000-0000-0000-000000000000'::uuid),
+        (("created_at" AT TIME ZONE 'UTC')::date)
+    );
+
 ALTER TABLE "public"."data_exports" ENABLE ROW LEVEL SECURITY;
 
 -- No policies on purpose. The baseline's default privileges hand `authenticated` ALL on new
