@@ -1,6 +1,6 @@
 # On this day / Ce jour-là
 
-Status: approved (2026-12-06), not started
+Status: built, pending migrations applied and manual check (album photo capture date included; no push notification, step 9 skipped)
 Approved by:
 
 ## Decisions (2026-12-06, approved by Baptiste)

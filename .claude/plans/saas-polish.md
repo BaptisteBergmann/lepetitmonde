@@ -263,6 +263,9 @@ on (#4), see account linking below.
 ### 6. Stripe billing
 
 Gated by `billing`. Tiers, prices and limits from `saas-pricing.md`. No trial.
+`src/utils/plan-limits.ts` already exists (stub `hasFeature(babyId, feature)`, created by
+`on-this-day.md`): add `checkLimit` next to it and replace the stub body with the
+`babies.owner_id` -> plan lookup and `getFeatures().billing`.
 New dependency: `stripe`.
 
 **Stripe:**

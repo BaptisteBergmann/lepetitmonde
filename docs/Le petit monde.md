@@ -36,6 +36,7 @@ This note is the entry point of the documentation. Every note links back here, s
 Each baby has a set of pages that an admin can turn on or off and restrict to admins (see [[Page settings]]).
 
 - [[Feed]] with [[Stories]], [[Polls]], comments and reactions
+- [[On this day]] (memories from past months and years)
 - [[Guessing game]] (Pronostics)
 - [[Calendar]]
 - [[Anecdotes]]

@@ -6,7 +6,7 @@ tags: [lepetitmonde/feature]
 
 Up: [[Le petit monde]] · Route: `/baby/[babyId]/feed` · Code: `feed/`, `actions/posts.ts`, `comments.ts`, `reactions.ts`, `views.ts`, `post_stats.ts`
 
-The main timeline ("Journal"). The [[Stories]] tray sits on top.
+The main timeline ("Journal"). The [[Stories]] tray sits on top, followed by the [[On this day]] card when there are memories to show.
 
 ## Posts
 
