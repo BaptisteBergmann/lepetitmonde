@@ -3,6 +3,7 @@ import { canViewStorageObject, getFeedViewer } from '@utils/feed-access'
 import { logger } from '@/utils/logger'
 import { withTiming } from '@/utils/timing'
 import { hasUnsafePathSegment } from '@/utils/storage-path'
+import { fetchStorageObject } from '@/utils/storage-read'
 
 export const dynamic = 'force-dynamic'
 
@@ -52,26 +53,18 @@ export async function GET(
     return Response.json({ error: 'Introuvable' }, { status: 404 })
   }
 
-  const upstreamPath = [babyId, ...path].map(encodeURIComponent).join('/')
   const range = request.headers.get('range')
   const ifNoneMatch = request.headers.get('if-none-match')
   const ifModifiedSince = request.headers.get('if-modified-since')
 
   // Time to first byte from Storage, not total transfer time (which depends
   // on the client's own bandwidth and is streamed after this point anyway).
-  const { result: upstreamResponse, durationMs } = await withTiming(() => fetch(
-    `${process.env.SUPABASE_URL}/storage/v1/object/${upstreamPath}`,
-    {
-      headers: {
-        apikey: process.env.SERVICE_ROLE_KEY!,
-        Authorization: `Bearer ${process.env.SERVICE_ROLE_KEY}`,
-        ...(range ? { Range: range } : {}),
-        // Forwarded only now that the visibility check has passed.
-        ...(ifNoneMatch ? { 'If-None-Match': ifNoneMatch } : {}),
-        ...(ifModifiedSince ? { 'If-Modified-Since': ifModifiedSince } : {}),
-      },
-    }
-  ))
+  const { result: upstreamResponse, durationMs } = await withTiming(() => fetchStorageObject(babyId, objectPath, {
+    ...(range ? { Range: range } : {}),
+    // Forwarded only now that the visibility check has passed.
+    ...(ifNoneMatch ? { 'If-None-Match': ifNoneMatch } : {}),
+    ...(ifModifiedSince ? { 'If-Modified-Since': ifModifiedSince } : {}),
+  }))
   contextLogger.info({ durationMs, status: upstreamResponse.status, ranged: !!range }, "Storage object fetched")
 
   if (upstreamResponse.status === 304) {
