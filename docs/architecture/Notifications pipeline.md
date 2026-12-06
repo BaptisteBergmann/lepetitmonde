@@ -29,6 +29,7 @@ flowchart TD
 - **Push**: `web-push` with VAPID keys (`webpush.ts`), one row per device in `push_subscriptions` keyed by endpoint. Expired endpoints are deleted.
 - **Never throws**: a failing notification is logged and swallowed so it can't break the action that triggered it.
 - **Recipients respect circles**: only users who can see the content are notified (members of the tagged circles and of the circles below them, see [[Circles]]); editing visibility notifies only the newly visible users.
+- **Recaps**: `new_recap` is sent by `ensureDueRecaps` (lazy, admin-triggered, see [[Recaps]]) to the members who can see at least one photo of the period. Title only ("Léa — 1 mois"), no photo in the payload.
 - Types are listed in the `notification_type` enum and `notification-types.ts` (see [[Data model]]).
 
 ## Email

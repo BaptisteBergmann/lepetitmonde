@@ -37,6 +37,7 @@ Each baby has a set of pages that an admin can turn on or off and restrict to ad
 
 - [[Feed]] with [[Stories]], [[Polls]], comments and reactions
 - [[On this day]] (memories from past months and years)
+- [[Recaps]] (monthly and yearly keepsake pages)
 - [[Guessing game]] (Pronostics)
 - [[Calendar]]
 - [[Anecdotes]]

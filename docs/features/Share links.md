@@ -14,4 +14,6 @@ Admins share one photo, a hand-picked selection (up to 100 photos) or a whole al
 - Each page open is logged (`album_share_accesses`: time, IP, browser), visible to admins per link, kept 90 days.
 - The public page and photo route run on the service role and scope every read by hand to that share's photos. No baby id, storage path or creator id reaches the visitor.
 
+[[Recaps]] reuse the photo-selection share: an admin shares the recap's photos, nothing else.
+
 Tables: `album_shares`, `album_share_photos`, `album_share_accesses` (RLS on, see [[Row Level Security]]). Security context: [[Security model]].

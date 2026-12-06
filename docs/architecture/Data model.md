@@ -74,6 +74,7 @@ erDiagram
 | `todo_lists`, `todo_items` | [[To-do list]]. `todo_items.list_id` is NOT NULL and, with `baby_id`, a composite FK to `todo_lists (id, baby_id)` (an item can't point at another baby's list); `done = (done_at IS NOT NULL)` is a CHECK. `todo_lists` has RLS (admin-only: `is_baby_admin(baby_id)` for select, insert, update, delete; column-level `UPDATE (name, position)`); `todo_items` is still waiting for the RLS rollout |
 | `care_events` | [[Baby tracker]] (one polymorphic table: sleep, breastfeed, bottle, pumping, diaper, reflux) |
 | `baby_health_profiles`, `growth_measurements`, `vaccinations` | [[Health]] |
+| `baby_recaps` | [[Recaps]]: one row per monthly or yearly recap (period, `full_access`, pinned photo ids) |
 
 ## Platform
 
@@ -98,7 +99,7 @@ erDiagram
 | `item_condition` | `new`, `secondhand` |
 | `baby_sex` | `female`, `male` |
 | `bug_report_status` | `new`, `reviewed`, `fixed` |
-| `notification_type` | `new_post`, `new_comment`, `new_pronostic`, `new_member`, `new_reaction`, `new_life_stage`, `circle_access_granted`, `new_story`, `new_anecdote`, `new_comment_reaction`, `new_story_reaction` |
+| `notification_type` | `new_post`, `new_comment`, `new_pronostic`, `new_member`, `new_reaction`, `new_life_stage`, `circle_access_granted`, `new_story`, `new_anecdote`, `new_comment_reaction`, `new_story_reaction`, `new_recap` |
 
 ## Database-side logic
 
