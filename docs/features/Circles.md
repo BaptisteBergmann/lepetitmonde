@@ -24,6 +24,8 @@ For a user `u`, the **effective circles** are their direct circles plus all ance
 3. Only what was ticked is stored. A picker that ticks "Family" stores the Family id, and the sub-circles are included implicitly, so moving a circle later updates the audience of existing content.
 4. Comments store a snapshot of the author's **direct** circles. A comment is visible when those circles plus their ancestors intersect the viewer's effective circles (or the viewer is admin or the author).
 
+A contributor ([[Contributor role]]) can only tag content with circles among their own effective circles, and with at least one, so they can always see what they posted.
+
 The same rule exists in SQL: `is_circle_visible` uses `circle_descendants_or_self` (a recursive CTE). See [[Row Level Security]].
 
 ## One circle per tree

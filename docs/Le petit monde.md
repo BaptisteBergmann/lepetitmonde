@@ -55,6 +55,7 @@ Each baby has a set of pages that an admin can turn on or off and restrict to ad
 - [[Pediatrician report]] (a PDF for the pediatrician visit, admins only)
 - [[Circles]] (nested sharing circles)
 - [[Admin console]] (circles, invitations, members, bug reports)
+- [[Contributor role]] (a member level that can post and log, without admin powers)
 - [[Onboarding]], [[Settings and profile]], [[Data export]], [[Bug reports]]
 
 ## Guides

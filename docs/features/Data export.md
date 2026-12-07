@@ -43,7 +43,7 @@ lepetitmonde-export-<date>/
 ### Who gets what, per baby
 
 - **Admins** get everything in the baby: all posts, stories, comments, reactions, albums (unsorted photos included), events, guesses, tracker, health, inventory, to-dos, recaps (with the pinned photos), plus the admin data: page settings, invitations (no invitee emails) and share links (no `token_hash`, and visit logs without IP or user agent). The member list has names, nickname, relation and role, never emails.
-- **Other members** get only their own contributions: rows they created or authored (posts and their photos, stories and highlights, comments, reactions, poll votes, anecdotes, albums they made with their photos, events, care events, health rows, inventory and to-do items, guesses), plus their circle memberships, own views, notifications and notification preferences.
+- **Other members** (viewers and contributors, see [[Contributor role]]) get only their own contributions: rows they created or authored (posts and their photos, stories and highlights, comments, reactions, poll votes, anecdotes, albums they made with their photos, events, care events, health rows, inventory and to-do items, guesses), plus their circle memberships, own views, notifications and notification preferences.
 - **Page access is not applied.** A member's own data stays theirs even if a page was later turned off or closed to their role; the authorship filter already keeps other people's content out. Admins get everything, so there is nothing to gate.
 - Authorship is the only filter for members. A comment on a post they can no longer see is still theirs.
 

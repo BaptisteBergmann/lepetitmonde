@@ -23,7 +23,7 @@ flowchart TD
 
 ## 1. Baby membership and role
 
-`baby_access` links a user to a baby with an `access_level` (`Enums<'role'>`: `admin` or `viewer`), plus per-baby profile fields such as the nickname and relation to the baby.
+`baby_access` links a user to a baby with an `access_level` (`Enums<'role'>`: `viewer`, `contributor` or `admin`, ranked in `src/utils/roles.ts`; see [[Contributor role]]), plus per-baby profile fields such as the nickname and relation to the baby.
 
 - `getUserAccess(babyId)` (`actions/users.ts`) returns the caller's own row, memoized per request.
 - `assertIsAdmin(supabase, babyId)` (`actions/access.ts`) throws unless the caller is an admin.

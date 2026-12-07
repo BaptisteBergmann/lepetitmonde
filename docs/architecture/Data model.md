@@ -89,7 +89,7 @@ erDiagram
 
 | Enum | Values |
 |---|---|
-| `role` | `admin`, `viewer` |
+| `role` | `viewer`, `contributor`, `admin` |
 | `event_kind` | `occasion`, `life_stage`, `medical` |
 | `milestone_type` | `first_steps`, `first_tooth`, `first_word`, `first_smile`, `first_laugh`, `birthday`, `other` |
 | `care_event_kind` | `sleep`, `breastfeed`, `bottle`, `pumping`, `diaper`, `reflux` |
