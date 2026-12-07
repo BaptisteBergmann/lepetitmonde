@@ -52,7 +52,8 @@ export function checkHoneypot(formData: FormData): boolean {
   return typeof honeypot === 'string' ? honeypot.length === 0 : honeypot === null
 }
 
-// Honeypot always; Turnstile only when TURNSTILE_SECRET_KEY is set. The token
+// Honeypot always; Turnstile only when both TURNSTILE_SITE_KEY and
+// TURNSTILE_SECRET_KEY are set. The token
 // and the secret are never logged.
 export async function verifyHumanCheck(
   formData: FormData,

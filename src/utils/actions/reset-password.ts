@@ -32,6 +32,7 @@ export async function requestPasswordReset(formData: FormData) {
   // Honeypot only (no Turnstile on this form). Same "link sent" answer as a
   // real request so a bot learns nothing.
   if (!checkHoneypot(formData)) {
+    contextLogger.warn('Honeypot filled')
     redirect(`/forgot-password?message=${encodeURIComponent(t('resetLinkSentMessage'))}`)
   }
 
