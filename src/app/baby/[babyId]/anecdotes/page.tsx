@@ -1,3 +1,4 @@
+import { isEditor } from "@/utils/roles";
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { Loader2, Clock } from "lucide-react";
@@ -28,6 +29,8 @@ export default async function AnecdotesPage({
     return null
   }
   const isAdmin = access.access_level === "admin"
+  const canPost = isEditor(access.access_level)
+  const isContributor = access.access_level === "contributor"
 
   return (
     <div className="overflow-hidden text-landing-foreground">
@@ -40,23 +43,26 @@ export default async function AnecdotesPage({
             </div>
           }
         >
-          <AnecdotesContent babyId={babyId} isAdmin={isAdmin} />
+          <AnecdotesContent babyId={babyId} isAdmin={isAdmin} canPost={canPost} isContributor={isContributor} />
         </Suspense>
       </div>
     </div>
   );
 }
 
-async function AnecdotesContent({ babyId, isAdmin }: { babyId: string; isAdmin: boolean }) {
+async function AnecdotesContent({ babyId, isAdmin, canPost, isContributor }: { babyId: string; isAdmin: boolean; canPost: boolean; isContributor: boolean }) {
   const contextLogger = logger.child({ function: AnecdotesContent.name, babyId })
   const { data: { user } } = await getAuthUser()
   if (!user) return null
 
+  // A contributor can only share with their own effective circles.
+  let postableCircleIds: string[] | null = null
   if (!isAdmin) {
     const circleIds = await getUserCircleIds(babyId, user.id)
     if (circleIds.length === 0) {
       return <PendingCircleAccessNotice />
     }
+    if (isContributor) postableCircleIds = circleIds
   }
 
   const [circles, anecdotes] = await Promise.all([
@@ -69,6 +75,9 @@ async function AnecdotesContent({ babyId, isAdmin }: { babyId: string; isAdmin: 
     <AnecdotesView
       babyId={babyId}
       isAdmin={isAdmin}
+      canPost={canPost}
+      postableCircleIds={postableCircleIds}
+      currentUserId={user.id}
       circles={circles}
       initialAnecdotes={anecdotes}
       pageSize={PAGE_SIZE}

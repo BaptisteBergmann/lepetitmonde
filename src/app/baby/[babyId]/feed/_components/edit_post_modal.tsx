@@ -23,11 +23,13 @@ export default function EditPostModal({
   post,
   circles,
   circleMemberCounts,
+  requireCircle = false,
   onClose,
 }: {
   babyId: string
   post: PostWithDetails
   circles: Circle[]
+  requireCircle?: boolean
   // People who see what is shared with each circle; shown in the audience picker.
   circleMemberCounts?: Record<string, number>
   onClose: () => void
@@ -137,7 +139,7 @@ export default function EditPostModal({
             placeholder={t('visibleByPlaceholder')}
           />
           <p className="text-xs text-muted-foreground">
-            {t('visibleByHint')}
+            {requireCircle ? t('visibleByHintContributor') : t('visibleByHint')}
           </p>
         </div>
 
@@ -219,7 +221,7 @@ export default function EditPostModal({
           {t('cancel')}
         </Button>
         <Button
-          disabled={!takenAt || !pollValid || isPending}
+          disabled={!takenAt || !pollValid || isPending || (requireCircle && circleIds.length === 0)}
           className="rounded-2xl cursor-pointer"
           onClick={handleConfirm}
         >

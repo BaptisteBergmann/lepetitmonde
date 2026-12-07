@@ -24,10 +24,13 @@ export default function CreatePostModal({
   babyId,
   circles,
   circleMemberCounts,
+  requireCircle = false,
   onClose,
 }: {
   babyId: string
   circles: Circle[]
+  // Contributors must pick at least one circle (the server enforces it too).
+  requireCircle?: boolean
   // People who see what is shared with each circle; shown in the audience picker.
   circleMemberCounts?: Record<string, number>
   onClose: () => void
@@ -258,7 +261,7 @@ export default function CreatePostModal({
             placeholder={t('visibleByPlaceholder')}
           />
           <p className="text-xs text-muted-foreground">
-            {t('visibleByHint')}
+            {requireCircle ? t('visibleByHintContributor') : t('visibleByHint')}
           </p>
         </div>
 
@@ -361,7 +364,7 @@ export default function CreatePostModal({
         {/* aria-disabled rather than disabled while pending: a natively disabled
             button drops focus to <body> mid-publish. handleConfirm returns early. */}
         <Button
-          disabled={!takenAt || hasFileErrors || !pollValid}
+          disabled={!takenAt || hasFileErrors || !pollValid || (requireCircle && circleIds.length === 0)}
           aria-disabled={isPending || undefined}
           className="rounded-2xl cursor-pointer aria-disabled:cursor-wait"
           onClick={handleConfirm}

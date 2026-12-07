@@ -38,6 +38,7 @@ export default function EditStoryModal({
   story,
   inHighlight,
   circles,
+  requireCircle = false,
   existingGroupLabels,
   onClose,
   onSaved,
@@ -48,6 +49,7 @@ export default function EditStoryModal({
   // deletes them, so their duration is locked to "never".
   inHighlight: boolean
   circles: Circle[]
+  requireCircle?: boolean
   existingGroupLabels: string[]
   onClose: () => void
   onSaved: () => void
@@ -179,7 +181,7 @@ export default function EditStoryModal({
             placeholder={t('visibleByPlaceholder')}
           />
           <p className="text-xs text-muted-foreground">
-            {t('visibleByHint')}
+            {requireCircle ? t('visibleByHintContributor') : t('visibleByHint')}
           </p>
         </div>
 
@@ -194,7 +196,7 @@ export default function EditStoryModal({
           {tShared('cancel')}
         </Button>
         <Button
-          disabled={isPending}
+          disabled={isPending || (requireCircle && circleIds.length === 0)}
           className="rounded-2xl cursor-pointer"
           onClick={handleConfirm}
         >

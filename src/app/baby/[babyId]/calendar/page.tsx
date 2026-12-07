@@ -1,9 +1,10 @@
 import { getUserAccess } from "@/utils/actions/users";
 import { assertPageAccess } from "@/utils/actions/page_settings";
-import { getCircles, getCircleMemberCounts } from "@/utils/actions/circles";
+import { getCircles, getCircleMemberCounts, getUserCircleIds } from "@/utils/actions/circles";
 import { getEvents, getEventActivityBeyond } from "@/utils/actions/events";
 import { getPostsForRange, getPostActivityBeyond } from "@/utils/actions/posts";
 import { getAuthUser } from "@/utils/supabase/auth";
+import { isEditor } from "@/utils/roles";
 import { logger } from "@/utils/logger";
 import CalendarView from "./calendar_view";
 import { startOfMonth, endOfMonth, startOfWeek, endOfWeek, formatISO, format, parse, isValid } from "date-fns";
@@ -27,6 +28,8 @@ export default async function CalendarPage({
     return null
   }
   const isAdmin = access.access_level === "admin"
+  const canPost = isEditor(access.access_level)
+  const isContributor = access.access_level === "contributor"
 
   const parsedMonth = monthParam ? parse(monthParam, "yyyy-MM", new Date()) : new Date()
   const month = isValid(parsedMonth) ? parsedMonth : new Date()
@@ -47,6 +50,9 @@ export default async function CalendarPage({
     getPostActivityBeyond(babyId, rangeFrom, rangeTo),
   ])
 
+  // A contributor may only share with their own effective circles.
+  const postableCircleIds = isContributor && user ? await getUserCircleIds(babyId, user.id) : null
+
   const hasEarlierActivity = eventActivity.hasBefore || postActivity.hasBefore
   const hasLaterActivity = eventActivity.hasAfter || postActivity.hasAfter
 
@@ -56,6 +62,8 @@ export default async function CalendarPage({
         <CalendarView
           babyId={babyId}
           isAdmin={isAdmin}
+          canPost={canPost}
+          postableCircleIds={postableCircleIds}
           currentUserId={user?.id ?? null}
           month={format(month, "yyyy-MM")}
           events={events}

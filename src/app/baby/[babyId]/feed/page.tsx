@@ -14,6 +14,7 @@ import FeedView from "./feed_view";
 import FeedSkeleton from "./_components/feed_skeleton";
 import { OnThisDaySection } from "./_components/on_this_day_section";
 import { RecapSection } from "./_components/recap_section";
+import { isEditor } from "@/utils/roles";
 import { triggerDueRecaps } from "@/utils/recaps-core";
 
 const PAGE_SIZE = 10;
@@ -39,6 +40,9 @@ export default async function FeedPage({
     return null
   }
   const isAdmin = access.access_level === "admin"
+  // Admin or contributor: sees the composers. Contributors only manage their own items.
+  const canPost = isEditor(access.access_level)
+  const isContributor = access.access_level === "contributor"
   // Recaps have no scheduler: the first admin visit after a month birthday creates them.
   // Fire-and-forget, only after the membership check (same idea as pruneExpiredStories).
   if (isAdmin) triggerDueRecaps(babyId)
@@ -51,23 +55,26 @@ export default async function FeedPage({
         <Suspense
           fallback={<FeedSkeleton label={tCommon('loading')} />}
         >
-          <FeedContent babyId={babyId} isAdmin={isAdmin} highlightPostId={postId} highlightStoryId={storyId} />
+          <FeedContent babyId={babyId} isAdmin={isAdmin} canPost={canPost} isContributor={isContributor} highlightPostId={postId} highlightStoryId={storyId} />
         </Suspense>
       </div>
     </div>
   );
 }
 
-async function FeedContent({ babyId, isAdmin, highlightPostId, highlightStoryId }: { babyId: string; isAdmin: boolean; highlightPostId?: string; highlightStoryId?: string }) {
+async function FeedContent({ babyId, isAdmin, canPost, isContributor, highlightPostId, highlightStoryId }: { babyId: string; isAdmin: boolean; canPost: boolean; isContributor: boolean; highlightPostId?: string; highlightStoryId?: string }) {
   const contextLogger = logger.child({ function: FeedContent.name, babyId })
   const { data: { user } } = await getAuthUser()
   if (!user) return null
 
+  // A contributor can only share with their own effective circles (see assertContributorCircles).
+  let postableCircleIds: string[] | null = null
   if (!isAdmin) {
     const circleIds = await getUserCircleIds(babyId, user.id)
     if (circleIds.length === 0) {
       return <PendingCircleAccessNotice />
     }
+    if (isContributor) postableCircleIds = circleIds
   }
 
   const { result: [circles, circleMemberCounts, posts, highlights, stories, targetPost], durationMs } = await withTiming(() => Promise.all([
@@ -93,6 +100,8 @@ async function FeedContent({ babyId, isAdmin, highlightPostId, highlightStoryId 
     <FeedView
       babyId={babyId}
       isAdmin={isAdmin}
+      canPost={canPost}
+      postableCircleIds={postableCircleIds}
       currentUserId={user.id}
       circles={circles}
       circleMemberCounts={circleMemberCounts}

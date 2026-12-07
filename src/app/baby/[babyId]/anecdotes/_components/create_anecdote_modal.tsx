@@ -21,10 +21,13 @@ type Circle = Tables<'circles'>
 export default function CreateAnecdoteModal({
   babyId,
   circles,
+  requireCircle = false,
   onClose,
 }: {
   babyId: string
   circles: Circle[]
+  // Contributors must pick at least one circle (the server enforces it too).
+  requireCircle?: boolean
   onClose: () => void
 }) {
   const router = useRouter()
@@ -130,7 +133,7 @@ export default function CreateAnecdoteModal({
             placeholder={t('visibleByPlaceholder')}
           />
           <p className="text-xs text-muted-foreground">
-            {t('visibleByHint')}
+            {requireCircle ? t('visibleByHintContributor') : t('visibleByHint')}
           </p>
         </div>
 
@@ -145,7 +148,7 @@ export default function CreateAnecdoteModal({
           {t('cancel')}
         </Button>
         <Button
-          disabled={!content.trim() || !happenedAt || hasFileErrors || isPending}
+          disabled={!content.trim() || !happenedAt || hasFileErrors || isPending || (requireCircle && circleIds.length === 0)}
           className="rounded-2xl cursor-pointer"
           onClick={handleConfirm}
         >

@@ -20,11 +20,14 @@ export default function EditAnecdoteModal({
   babyId,
   anecdote,
   circles,
+  requireCircle = false,
   onClose,
 }: {
   babyId: string
   anecdote: AnecdoteWithDetails
   circles: Circle[]
+  // Contributors must pick at least one circle (the server enforces it too).
+  requireCircle?: boolean
   onClose: () => void
 }) {
   const router = useRouter()
@@ -93,7 +96,7 @@ export default function EditAnecdoteModal({
             placeholder={t('visibleByPlaceholder')}
           />
           <p className="text-xs text-muted-foreground">
-            {t('visibleByHint')}
+            {requireCircle ? t('visibleByHintContributor') : t('visibleByHint')}
           </p>
         </div>
 
@@ -108,7 +111,7 @@ export default function EditAnecdoteModal({
           {t('cancel')}
         </Button>
         <Button
-          disabled={!content.trim() || !happenedAt || isPending}
+          disabled={!content.trim() || !happenedAt || isPending || (requireCircle && circleIds.length === 0)}
           className="rounded-2xl cursor-pointer"
           onClick={handleConfirm}
         >

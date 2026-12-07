@@ -20,11 +20,20 @@ export default function AnecdoteCard({
   anecdote,
   circles,
   isAdmin,
+  canPost = false,
+  currentUserId = null,
+  editableCircles,
+  requireCircle = false,
 }: {
   babyId: string
   anecdote: AnecdoteWithDetails
   circles: Circle[]
   isAdmin: boolean
+  // Admin or contributor. Contributors only edit and delete their own anecdotes.
+  canPost?: boolean
+  currentUserId?: string | null
+  editableCircles?: Circle[]
+  requireCircle?: boolean
 }) {
   const router = useRouter()
   const t = useTranslations('anecdotes')
@@ -49,6 +58,8 @@ export default function AnecdoteCard({
     }
   }
 
+  const canManage = isAdmin || (canPost && !!currentUserId && anecdote.created_by === currentUserId)
+
   const anecdoteCircles = anecdote.circleIds.map((id) => circles.find((c) => c.id === id))
 
   return (
@@ -68,7 +79,8 @@ export default function AnecdoteCard({
         <EditAnecdoteModal
           babyId={babyId}
           anecdote={anecdote}
-          circles={circles}
+          circles={editableCircles ?? circles}
+          requireCircle={requireCircle}
           onClose={() => setIsEditing(false)}
         />
       )}
@@ -93,7 +105,7 @@ export default function AnecdoteCard({
               </div>
             )}
           </div>
-          {isAdmin && (
+          {canManage && (
             <div className="flex items-center gap-1 shrink-0">
               <button
                 aria-label={tA11y('edit')}

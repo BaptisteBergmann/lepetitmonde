@@ -39,6 +39,9 @@ export default function PostCard({
   circles,
   circleMemberCounts,
   isAdmin,
+  canPost = false,
+  editableCircles,
+  requireCircle = false,
   currentUserId,
   highlighted = false,
 }: {
@@ -47,6 +50,11 @@ export default function PostCard({
   circles: Circle[]
   circleMemberCounts: Record<string, number>
   isAdmin: boolean
+  // Admin or contributor. Contributors only get the menu on their own posts.
+  canPost?: boolean
+  // Circles offered when editing (a contributor's own circles); defaults to all of them.
+  editableCircles?: Circle[]
+  requireCircle?: boolean
   currentUserId: string | null
   highlighted?: boolean
 }) {
@@ -85,6 +93,8 @@ export default function PostCard({
   const totalMedia = post.photos.length
   const visibleMedia = post.photos.slice(0, MAX_TILES)
   const hiddenCount = totalMedia - visibleMedia.length
+
+  const canManage = isAdmin || (canPost && !!currentUserId && post.created_by === currentUserId)
 
   const postCircles = post.circle_ids.map((id) => circles.find((c) => c.id === id))
 
@@ -195,7 +205,8 @@ export default function PostCard({
         <EditPostModal
           babyId={babyId}
           post={post}
-          circles={circles}
+          circles={editableCircles ?? circles}
+          requireCircle={requireCircle}
           circleMemberCounts={circleMemberCounts}
           onClose={() => setIsEditing(false)}
         />
@@ -234,7 +245,7 @@ export default function PostCard({
               </div>
             )}
           </div>
-          {isAdmin && (
+          {canManage && (
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={<Button variant="ghost" size="icon-sm" aria-label={tA11y('postActions')} />}
@@ -248,10 +259,12 @@ export default function PostCard({
                   <Share2 className="text-muted-foreground" />
                   {t('postCard.share')}
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setStatsOpen(true)} className="min-h-10 pointer-coarse:min-h-11 gap-3 px-3 cursor-pointer">
-                  <BarChart3 className="text-muted-foreground" />
-                  {t('postCard.stats')}
-                </DropdownMenuItem>
+                {isAdmin && (
+                  <DropdownMenuItem onClick={() => setStatsOpen(true)} className="min-h-10 pointer-coarse:min-h-11 gap-3 px-3 cursor-pointer">
+                    <BarChart3 className="text-muted-foreground" />
+                    {t('postCard.stats')}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onClick={() => setIsEditing(true)} className="min-h-10 pointer-coarse:min-h-11 gap-3 px-3 cursor-pointer">
                   <Pencil className="text-muted-foreground" />
                   {t('postCard.edit')}

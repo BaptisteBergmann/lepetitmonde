@@ -36,6 +36,10 @@ const viewerIconButton = "p-1.5 pointer-coarse:p-2 rounded-lg text-white/80 hove
 type StoryViewerProps = {
   babyId: string
   isAdmin: boolean
+  // Admin or contributor; contributors only edit and delete their own stories.
+  canPost?: boolean
+  currentUserId?: string | null
+  requireCircle?: boolean
   circles: Circle[]
   existingGroupLabels: string[]
   highlights: HighlightWithStories[]
@@ -131,6 +135,9 @@ export default function StoryViewer(props: StoryViewerProps) {
 function StoryViewerBody({
   babyId,
   isAdmin,
+  canPost = false,
+  currentUserId = null,
+  requireCircle = false,
   circles,
   existingGroupLabels,
   highlights,
@@ -230,6 +237,7 @@ function StoryViewerBody({
   // new story objects for the same story, which must not reset the viewer.
   const storyId = story?.id
   const storyCreatedBy = story?.created_by ?? null
+  const canManage = isAdmin || (canPost && !!currentUserId && storyCreatedBy === currentUserId)
   // Video stalled mid-play, per story like `media`.
   const [bufferingId, setBufferingId] = useState<string | null>(null)
   const buffering = bufferingId === storyId
@@ -528,7 +536,7 @@ function StoryViewerBody({
               <Sparkles className="h-4.5 w-4.5" />
             </button>
           )}
-          {isAdmin && !isHighlight && (
+          {canManage && !isHighlight && (
             <button
               type="button"
               aria-label={tA11y('edit')}
@@ -538,7 +546,7 @@ function StoryViewerBody({
               <Pencil className="h-4.5 w-4.5" />
             </button>
           )}
-          {isAdmin && !isHighlight && (
+          {canManage && !isHighlight && (
             <button
               type="button"
               aria-label={tA11y('delete')}
@@ -585,6 +593,7 @@ function StoryViewerBody({
           story={story}
           inHighlight={highlights.some((h) => h.stories.some((s) => s.id === story.id))}
           circles={circles}
+          requireCircle={requireCircle}
           existingGroupLabels={existingGroupLabels}
           onClose={() => setEditing(false)}
           // A saved edit can change the group label, which moves the story

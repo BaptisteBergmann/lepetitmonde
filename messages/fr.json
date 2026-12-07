@@ -368,7 +368,8 @@
       "uploadsFailedNotice": "{count, plural, one {# fichier n'a pas pu être envoyé} other {# fichiers n'ont pas pu être envoyés}}. La publication n'est pas encore partagée : personne n'est prévenu tant que tous les fichiers ne sont pas envoyés. Réessayez ci-dessous.",
       "uploadProgress": "Envoi {current} sur {total}…",
       "uploadingOne": "Envoi en cours…",
-      "pollQuestionLabel": "Question du sondage"
+      "pollQuestionLabel": "Question du sondage",
+      "visibleByHintContributor": "Seules les personnes des cercles que vous choisissez la verront."
     },
     "storyForm": {
       "title": "Nouvelle story",
@@ -388,7 +389,8 @@
       "visibleByHint": "Aucun cercle sélectionné = story masquée, visible uniquement par les administrateurs.",
       "uploadError": "Échec de l'envoi du fichier",
       "publishError": "Une erreur est survenue lors de la publication de la story.",
-      "editError": "Une erreur est survenue lors de la modification de la story."
+      "editError": "Une erreur est survenue lors de la modification de la story.",
+      "visibleByHintContributor": "Seules les personnes des cercles que vous choisissez la verront."
     },
     "storyTray": {
       "add": "Nouvelle story",
@@ -453,7 +455,8 @@
       "cancel": "Annuler",
       "saving": "Enregistrement...",
       "confirm": "Confirmer",
-      "saveError": "Une erreur est survenue lors de la sauvegarde."
+      "saveError": "Une erreur est survenue lors de la sauvegarde.",
+      "visibleByHintContributor": "Seules les personnes des cercles que vous choisissez la verront."
     }
   },
   "eventKinds": {
@@ -946,7 +949,8 @@
       "saving": "Enregistrement...",
       "save": "Enregistrer",
       "publishError": "Une erreur est survenue lors de la publication.",
-      "editError": "Une erreur est survenue lors de la modification."
+      "editError": "Une erreur est survenue lors de la modification.",
+      "visibleByHintContributor": "Seules les personnes des cercles que vous choisissez la verront."
     }
   },
   "albums": {

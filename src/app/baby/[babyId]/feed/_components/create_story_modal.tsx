@@ -28,12 +28,14 @@ type Circle = Tables<'circles'>
 export default function CreateStoryModal({
   babyId,
   circles,
+  requireCircle = false,
   existingGroupLabels,
   onClose,
   onCreated,
 }: {
   babyId: string
   circles: Circle[]
+  requireCircle?: boolean
   existingGroupLabels: string[]
   onClose: () => void
   onCreated: () => void
@@ -225,7 +227,7 @@ export default function CreateStoryModal({
             placeholder={t('visibleByPlaceholder')}
           />
           <p className="text-xs text-muted-foreground">
-            {t('visibleByHint')}
+            {requireCircle ? t('visibleByHintContributor') : t('visibleByHint')}
           </p>
         </div>
         </fieldset>
@@ -243,7 +245,7 @@ export default function CreateStoryModal({
           {tShared('cancel')}
         </Button>
         <Button
-          disabled={upload.files.length !== 1 || hasFileErrors}
+          disabled={upload.files.length !== 1 || hasFileErrors || (requireCircle && circleIds.length === 0)}
           aria-disabled={isPending || undefined}
           className="rounded-2xl cursor-pointer aria-disabled:cursor-wait"
           onClick={handleConfirm}

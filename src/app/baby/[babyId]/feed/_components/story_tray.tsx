@@ -78,6 +78,9 @@ function BubbleThumb({
 export default function StoryTray({
   babyId,
   isAdmin,
+  canPost = false,
+  currentUserId = null,
+  requireCircle = false,
   circles,
   initialHighlights,
   initialStories,
@@ -85,6 +88,10 @@ export default function StoryTray({
 }: {
   babyId: string
   isAdmin: boolean
+  // Admin or contributor: gets the "add a story" tile.
+  canPost?: boolean
+  currentUserId?: string | null
+  requireCircle?: boolean
   circles: Circle[]
   initialHighlights: HighlightWithStories[]
   initialStories: StoryGroup[]
@@ -161,7 +168,7 @@ export default function StoryTray({
   // group (e.g. "Beach day") doesn't fragment into two by a typo.
   const existingGroupLabels = groups.filter((g) => g.isLabeled).map((g) => g.title)
 
-  if (highlights.length === 0 && groups.length === 0 && !isAdmin) return null
+  if (highlights.length === 0 && groups.length === 0 && !canPost) return null
 
   return (
     <div className="space-y-3">
@@ -188,9 +195,9 @@ export default function StoryTray({
         </div>
       )}
 
-      {(groups.length > 0 || isAdmin) && (
+      {(groups.length > 0 || canPost) && (
         <div className="flex gap-3 overflow-x-auto pb-1 -mx-1 px-1">
-          {isAdmin && (
+          {canPost && (
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
@@ -243,6 +250,7 @@ export default function StoryTray({
         <CreateStoryModal
           babyId={babyId}
           circles={circles}
+          requireCircle={requireCircle}
           existingGroupLabels={existingGroupLabels}
           onClose={() => setCreateOpen(false)}
           onCreated={refresh}
@@ -253,6 +261,9 @@ export default function StoryTray({
         <StoryViewer
           babyId={babyId}
           isAdmin={isAdmin}
+          canPost={canPost}
+          currentUserId={currentUserId}
+          requireCircle={requireCircle}
           circles={circles}
           existingGroupLabels={existingGroupLabels}
           highlights={highlights}

@@ -19,6 +19,8 @@ type Circle = Tables<'circles'>
 export default function FeedView({
   babyId,
   isAdmin,
+  canPost,
+  postableCircleIds,
   currentUserId,
   circles,
   circleMemberCounts,
@@ -33,6 +35,10 @@ export default function FeedView({
 }: {
   babyId: string
   isAdmin: boolean
+  // Admin or contributor: sees the composers; contributors manage only their own items.
+  canPost: boolean
+  // Contributors may only share with these circles; null = no restriction (admins).
+  postableCircleIds: string[] | null
   currentUserId: string | null
   circles: Circle[]
   circleMemberCounts: Record<string, number>
@@ -53,6 +59,8 @@ export default function FeedView({
   const [createOpen, setCreateOpen] = useState(false)
   const [highlightedId, setHighlightedId] = useState(highlightPostId)
   const scrolledRef = useRef(false)
+  const composerCircles = postableCircleIds ? circles.filter((circle) => postableCircleIds.includes(circle.id)) : circles
+  const requireCircle = postableCircleIds !== null
 
   // Scroll to and briefly highlight the post a notification deep-linked to.
   // Guarded to run at most once, so a later `loadMore` re-render (which also
@@ -103,7 +111,10 @@ export default function FeedView({
       <StoryTray
         babyId={babyId}
         isAdmin={isAdmin}
-        circles={circles}
+        canPost={canPost}
+        currentUserId={currentUserId}
+        circles={composerCircles}
+        requireCircle={requireCircle}
         initialHighlights={initialHighlights}
         initialStories={initialStories}
         highlightStoryId={highlightStoryId}
@@ -111,7 +122,7 @@ export default function FeedView({
 
       {aboveFeed}
 
-      {isAdmin && (
+      {canPost && (
         <div className="flex justify-end">
           <Button className="gap-2 rounded-2xl cursor-pointer" onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" />
@@ -126,7 +137,7 @@ export default function FeedView({
             <BookOpen className="h-5 w-5" />
           </span>
           <h2 className="font-display text-lg font-semibold text-landing-foreground">{t('empty')}</h2>
-          {isAdmin ? (
+          {canPost ? (
             <Button className="mt-1 gap-2 rounded-2xl cursor-pointer" onClick={() => setCreateOpen(true)}>
               <Plus className="h-4 w-4" />
               {t('emptyAdminCta')}
@@ -146,6 +157,9 @@ export default function FeedView({
             circles={circles}
             circleMemberCounts={circleMemberCounts}
             isAdmin={isAdmin}
+            canPost={canPost}
+            editableCircles={composerCircles}
+            requireCircle={requireCircle}
             currentUserId={currentUserId}
             highlighted={post.id === highlightedId}
           />
@@ -177,7 +191,8 @@ export default function FeedView({
       {createOpen && (
         <CreatePostModal
           babyId={babyId}
-          circles={circles}
+          circles={composerCircles}
+          requireCircle={requireCircle}
           circleMemberCounts={circleMemberCounts}
           onClose={() => setCreateOpen(false)}
         />

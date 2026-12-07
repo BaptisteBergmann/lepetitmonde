@@ -33,6 +33,8 @@ type Circle = Tables<'circles'>
 export default function CalendarView({
   babyId,
   isAdmin,
+  canPost,
+  postableCircleIds,
   currentUserId,
   month: monthKey,
   events,
@@ -44,6 +46,10 @@ export default function CalendarView({
 }: {
   babyId: string
   isAdmin: boolean
+  // Admin or contributor. Contributors only edit and delete what they created.
+  canPost: boolean
+  // Contributors may only share with these circles; null = no restriction.
+  postableCircleIds: string[] | null
   currentUserId: string | null
   month: string
   events: Event[]
@@ -54,6 +60,8 @@ export default function CalendarView({
   hasLaterActivity: boolean
 }) {
   const router = useRouter()
+  const editorCircles = postableCircleIds ? circles.filter((circle) => postableCircleIds.includes(circle.id)) : circles
+  const requireCircle = postableCircleIds !== null
   const t = useTranslations('calendar')
   const dateFnsLocale = getDateFnsLocale(useLocale())
   const [isPending, startTransition] = useTransition()
@@ -147,7 +155,7 @@ export default function CalendarView({
         </div>
       </div>
 
-      {isAdmin && (
+      {canPost && (
         <div className="flex justify-end">
           <Button
             className="gap-2 rounded-2xl cursor-pointer"
@@ -243,6 +251,9 @@ export default function CalendarView({
           circles={circles}
           circleMemberCounts={circleMemberCounts}
           isAdmin={isAdmin}
+          canPost={canPost}
+          editorCircles={editorCircles}
+          requireCircle={requireCircle}
           currentUserId={currentUserId}
           onClose={() => setSelectedDate(null)}
           onCreate={() => setModalState({ date: selectedDate })}
@@ -255,7 +266,8 @@ export default function CalendarView({
           babyId={babyId}
           date={modalState.date}
           event={modalState.event}
-          circles={circles}
+          circles={editorCircles}
+          requireCircle={requireCircle}
           circleMemberCounts={circleMemberCounts}
           onClose={() => setModalState(null)}
         />

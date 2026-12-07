@@ -29,6 +29,7 @@ export default function CreateEventModal({
   event,
   circles,
   circleMemberCounts,
+  requireCircle = false,
   onClose,
 }: {
   babyId: string
@@ -37,6 +38,8 @@ export default function CreateEventModal({
   circles: Circle[]
   // People who see what is shared with each circle; shown in the audience picker.
   circleMemberCounts?: Record<string, number>
+  // Contributors must pick at least one circle (the server enforces it too).
+  requireCircle?: boolean
   onClose: () => void
 }) {
   const router = useRouter()
@@ -215,7 +218,7 @@ export default function CreateEventModal({
             placeholder={t('visibleByPlaceholder')}
           />
           <p className="text-xs text-muted-foreground">
-            {t('visibleByHint')}
+            {requireCircle ? t('visibleByHintContributor') : t('visibleByHint')}
           </p>
         </div>
 
@@ -230,7 +233,7 @@ export default function CreateEventModal({
           {t('cancel')}
         </Button>
         <Button
-          disabled={!title.trim() || !eventDate || (isLifeStage && !milestoneType) || isPending}
+          disabled={!title.trim() || !eventDate || (isLifeStage && !milestoneType) || isPending || (requireCircle && circleIds.length === 0)}
           className="rounded-2xl cursor-pointer"
           onClick={handleConfirm}
         >

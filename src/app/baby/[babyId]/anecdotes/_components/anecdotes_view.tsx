@@ -14,17 +14,26 @@ type Circle = Tables<'circles'>
 export default function AnecdotesView({
   babyId,
   isAdmin,
+  canPost,
+  postableCircleIds,
+  currentUserId,
   circles,
   initialAnecdotes,
   pageSize,
 }: {
   babyId: string
   isAdmin: boolean
+  canPost: boolean
+  // Contributors may only share with these circles; null = no restriction.
+  postableCircleIds: string[] | null
+  currentUserId: string | null
   circles: Circle[]
   initialAnecdotes: AnecdoteWithDetails[]
   pageSize: number
 }) {
   const t = useTranslations('anecdotes')
+  const editorCircles = postableCircleIds ? circles.filter((circle) => postableCircleIds.includes(circle.id)) : circles
+  const requireCircle = postableCircleIds !== null
   const [anecdotes, setAnecdotes] = useState<AnecdoteWithDetails[]>(initialAnecdotes)
   const [loadingMore, setLoadingMore] = useState(false)
   const [hasMore, setHasMore] = useState(initialAnecdotes.length === pageSize)
@@ -46,7 +55,7 @@ export default function AnecdotesView({
 
   return (
     <div className="relative space-y-4">
-      {isAdmin && (
+      {canPost && (
         <div className="flex justify-end">
           <Button className="gap-2 rounded-2xl cursor-pointer" onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" />
@@ -69,6 +78,10 @@ export default function AnecdotesView({
             anecdote={anecdote}
             circles={circles}
             isAdmin={isAdmin}
+            canPost={canPost}
+            currentUserId={currentUserId}
+            editableCircles={editorCircles}
+            requireCircle={requireCircle}
           />
         ))}
       </div>
@@ -90,7 +103,8 @@ export default function AnecdotesView({
       {createOpen && (
         <CreateAnecdoteModal
           babyId={babyId}
-          circles={circles}
+          circles={editorCircles}
+          requireCircle={requireCircle}
           onClose={() => setCreateOpen(false)}
         />
       )}

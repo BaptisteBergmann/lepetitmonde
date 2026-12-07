@@ -368,7 +368,8 @@
       "uploadsFailedNotice": "{count, plural, one {# file wasn't} other {# files weren't}} uploaded. The post isn't shared yet: nobody is notified until every file is uploaded. Retry below.",
       "uploadProgress": "Uploading {current} of {total}…",
       "uploadingOne": "Uploading…",
-      "pollQuestionLabel": "Poll question"
+      "pollQuestionLabel": "Poll question",
+      "visibleByHintContributor": "Only people in the circles you pick will see it."
     },
     "storyForm": {
       "title": "New story",
@@ -388,7 +389,8 @@
       "visibleByHint": "No circle selected = hidden story, visible to admins only.",
       "uploadError": "File upload failed",
       "publishError": "Something went wrong while publishing the story.",
-      "editError": "Something went wrong while saving the changes."
+      "editError": "Something went wrong while saving the changes.",
+      "visibleByHintContributor": "Only people in the circles you pick will see it."
     },
     "storyTray": {
       "add": "New story",
@@ -453,7 +455,8 @@
       "cancel": "Cancel",
       "saving": "Saving...",
       "confirm": "Confirm",
-      "saveError": "Something went wrong while saving."
+      "saveError": "Something went wrong while saving.",
+      "visibleByHintContributor": "Only people in the circles you pick will see it."
     }
   },
   "eventKinds": {
@@ -946,7 +949,8 @@
       "saving": "Saving...",
       "save": "Save",
       "publishError": "Something went wrong while publishing.",
-      "editError": "Something went wrong while saving the changes."
+      "editError": "Something went wrong while saving the changes.",
+      "visibleByHintContributor": "Only people in the circles you pick will see it."
     }
   },
   "albums": {
