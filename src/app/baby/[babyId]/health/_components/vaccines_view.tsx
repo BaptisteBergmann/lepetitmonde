@@ -33,12 +33,18 @@ export function VaccinesView({
   today,
   vaccinations,
   canWrite,
+  isAdmin,
+  currentUserId,
 }: {
   babyId: string
   profile: HealthProfile
   today: string
   vaccinations: Vaccination[]
+  // May add entries (admin or contributor).
   canWrite: boolean
+  // Admins edit any row and the profile; contributors only the rows they created.
+  isAdmin: boolean
+  currentUserId: string | null
 }) {
   const t = useTranslations('health')
   const locale = useLocale() as Locale
@@ -135,7 +141,7 @@ export function VaccinesView({
         </div>
       </div>
     )
-    return canWrite ? (
+    return canWrite && (isAdmin || (!!currentUserId && shot.created_by === currentUserId)) ? (
       <button
         type="button"
         aria-disabled={!online || undefined}
@@ -181,7 +187,7 @@ export function VaccinesView({
       {!birthDate && (
         <div className="space-y-3 rounded-2xl border border-dashed border-landing-border bg-landing-surface p-4 text-center">
           <p className="font-semibold">{t('profile.missingBirthDateVaccines')}</p>
-          {canWrite ? (
+          {isAdmin ? (
             <Button type="button" variant="outline" size="lg" onClick={focusProfile} className="rounded-2xl">
               {t('profile.setBirthDate')}
             </Button>

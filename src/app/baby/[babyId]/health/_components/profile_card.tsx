@@ -90,6 +90,7 @@ export function ProfileCard({
         <p className="text-sm text-muted-foreground">
           {t(`profile.${profile.sex}`)} · {t(`profile.schedules.${profile.vaccine_schedule}`)}
         </p>
+        {!canWrite && <p className="text-xs text-muted-foreground">{t('profileAdminOnly')}</p>}
         {correctedDays !== null && profile.gestational_age_weeks !== null && (
           <p className="text-sm text-muted-foreground">
             {t('profile.bornAtWeeks', { weeks: profile.gestational_age_weeks, age: formatAgeDays(correctedDays, ageT) })}

@@ -1,3 +1,5 @@
+import { isEditor } from "@/utils/roles";
+import { getAuthUser } from "@/utils/supabase/auth";
 import { getTranslations } from "next-intl/server";
 import { assertPageAccess } from "@/utils/actions/page_settings";
 import { getHealthData } from "@/utils/actions/health";
@@ -26,9 +28,14 @@ export default async function HealthPage({
 
   const level = await assertPageAccess(babyId, "health");
   const data = await getHealthData(babyId);
-  const canWrite = level === "admin";
+  // Admin: profile (birth date, sex, schedule) and the report. Admin or contributor: entries,
+  // where a contributor changes only their own rows.
+  const isAdmin = level === "admin";
+  const canWriteEntries = isEditor(level);
+  const { data: { user } } = await getAuthUser();
+  const currentUserId = user?.id ?? null;
   // Admins only: the report compiles health and tracker data into a portable file.
-  const reportLocked = canWrite ? !(await hasFeature(babyId, "pediatrician_pdf")) : false;
+  const reportLocked = isAdmin ? !(await hasFeature(babyId, "pediatrician_pdf")) : false;
   const overdueCount = data.profile.birth_date
     ? computeVaccineStatus(data.profile.vaccine_schedule, data.profile.birth_date, data.today, data.vaccinations)
         .slots.filter((s) => s.status === "overdue").length
@@ -50,13 +57,13 @@ export default async function HealthPage({
         <OfflineNotice />
 
         <div className="space-y-6">
-          <ProfileCard babyId={babyId} profile={data.profile} today={data.today} canWrite={canWrite} />
-          {canWrite && <ReportDialog babyId={babyId} locked={reportLocked} />}
+          <ProfileCard babyId={babyId} profile={data.profile} today={data.today} canWrite={isAdmin} />
+          {isAdmin && <ReportDialog babyId={babyId} locked={reportLocked} />}
           <ViewSwitch babyId={babyId} active={view} overdueCount={overdueCount} />
           {view === "growth" ? (
-            <GrowthView babyId={babyId} profile={data.profile} today={data.today} measurements={data.measurements} canWrite={canWrite} />
+            <GrowthView babyId={babyId} profile={data.profile} today={data.today} measurements={data.measurements} canWrite={canWriteEntries} isAdmin={isAdmin} currentUserId={currentUserId} />
           ) : (
-            <VaccinesView babyId={babyId} profile={data.profile} today={data.today} vaccinations={data.vaccinations} canWrite={canWrite} />
+            <VaccinesView babyId={babyId} profile={data.profile} today={data.today} vaccinations={data.vaccinations} canWrite={canWriteEntries} isAdmin={isAdmin} currentUserId={currentUserId} />
           )}
         </div>
       </div>

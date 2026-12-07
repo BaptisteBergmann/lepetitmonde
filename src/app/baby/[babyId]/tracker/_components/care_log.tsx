@@ -15,12 +15,15 @@ export async function CareLog({
   day,
   tz,
   isToday,
+  ownOnlyUserId = null,
 }: {
   babyId: string
   events: CareEvent[]
   day: string
   tz: string
   isToday: boolean
+  // Set for contributors, who edit only the entries they logged.
+  ownOnlyUserId?: string | null
 }) {
   const t = await getTranslations('tracker')
   const tCommon = await getTranslations('common')
@@ -61,6 +64,7 @@ export async function CareLog({
             <CareLogRow
               babyId={babyId}
               event={event}
+              readOnly={!!ownOnlyUserId && event.created_by !== ownOnlyUserId}
               ariaLabel={t('log.editEntry', { summary: `${describeEvent(event, t)}, ${start}` })}
             >
               <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-full', CARE_TONE_CLASSES[config.tone])}>

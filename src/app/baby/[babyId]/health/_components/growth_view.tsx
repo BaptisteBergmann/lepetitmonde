@@ -23,12 +23,18 @@ export function GrowthView({
   today,
   measurements,
   canWrite,
+  isAdmin,
+  currentUserId,
 }: {
   babyId: string
   profile: HealthProfile
   today: string
   measurements: GrowthMeasurement[]
+  // May add entries (admin or contributor).
   canWrite: boolean
+  // Admins edit any row and the profile; contributors only the rows they created.
+  isAdmin: boolean
+  currentUserId: string | null
 }) {
   const t = useTranslations('health')
   const locale = useLocale() as Locale
@@ -93,7 +99,7 @@ export function GrowthView({
   ) : (
     <div className="space-y-3 rounded-2xl border border-dashed border-landing-border bg-landing-surface p-4 text-center">
       <p className="font-semibold">{t(birthDate ? 'profile.missingSex' : 'profile.missingBirthDate')}</p>
-      {canWrite ? (
+      {isAdmin ? (
         <Button type="button" variant="outline" size="lg" onClick={focusProfile} className="rounded-2xl">
           {t(birthDate ? 'profile.setSex' : 'profile.setBirthDate')}
         </Button>
@@ -133,7 +139,7 @@ export function GrowthView({
         <ul className="space-y-2">
           {measurements.map((m) => (
             <li key={m.id}>
-              {canWrite ? (
+              {canWrite && (isAdmin || (!!currentUserId && m.created_by === currentUserId)) ? (
                 <button
                   type="button"
                   aria-disabled={!online || undefined}

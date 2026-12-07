@@ -32,7 +32,7 @@ export default async function TrackerPage({
   const { day: dayParam } = await searchParams;
   const t = await getTranslations('tracker');
 
-  await assertPageAccess(babyId, 'tracker');
+  const level = await assertPageAccess(babyId, 'tracker');
 
   const tz = await getRequestTimeZone();
   const now = new Date();
@@ -67,6 +67,9 @@ export default async function TrackerPage({
     { id: 'reflux', label: t('summary.reflux'), value: String(refluxCount) },
   ];
 
+  // A contributor edits and deletes only their own entries (stopping a timer stays open to all).
+  const ownOnlyUserId = level === 'contributor' && user ? user.id : null;
+
   const forecastCard = <ForecastCard babyId={babyId} tz={tz} forecast={forecast} />;
 
   return (
@@ -97,10 +100,10 @@ export default async function TrackerPage({
           <div className="md:sticky md:top-24">
             {user ? (
               <OfflineRuntime userId={user.id} babyId={babyId} babyName={babyName} state={nowState}>
-                <NowPanel babyId={babyId} tz={tz} state={nowState} forecast={forecastCard} />
+                <NowPanel babyId={babyId} tz={tz} state={nowState} forecast={forecastCard} ownOnlyUserId={ownOnlyUserId} />
               </OfflineRuntime>
             ) : (
-              <NowPanel babyId={babyId} tz={tz} state={nowState} forecast={forecastCard} />
+              <NowPanel babyId={babyId} tz={tz} state={nowState} forecast={forecastCard} ownOnlyUserId={ownOnlyUserId} />
             )}
           </div>
 
@@ -123,7 +126,7 @@ export default async function TrackerPage({
                 </h2>
                 <AddEntryButton babyId={babyId} />
               </div>
-              <CareLog babyId={babyId} events={events} day={day} tz={tz} isToday={day === today} />
+              <CareLog babyId={babyId} events={events} day={day} tz={tz} isToday={day === today} ownOnlyUserId={ownOnlyUserId} />
             </section>
           </div>
         </div>

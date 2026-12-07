@@ -2266,7 +2266,8 @@
       "locked": {
         "body": "Inclus avec Pro. Voici ce que contient le PDF :"
       }
-    }
+    },
+    "profileAdminOnly": "Seuls les admins peuvent modifier le profil."
   },
   "circlePicker": {
     "includedVia": "via {name}",

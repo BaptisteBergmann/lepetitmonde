@@ -76,10 +76,13 @@ export function NowPanel({
   tz,
   state,
   forecast,
+  ownOnlyUserId = null,
 }: {
   babyId: string
   tz: string
   state: TrackerNow
+  // Set for contributors: they stop any running timer but edit only the ones they started.
+  ownOnlyUserId?: string | null
   // Rendered between the diaper and last-feed cards. A slot rather than an import: the card is
   // fed by the server page (composition rule).
   forecast?: ReactNode
@@ -239,6 +242,7 @@ export function NowPanel({
           now={state.now}
           tz={tz}
           disabled={busy}
+          canEdit={!ownOnlyUserId || event.created_by === ownOnlyUserId}
           pending={pendingKey === `stop-${event.id}`}
           onStop={(side) => {
             // Only sleep can be stopped offline (Phase 1). The tap time goes into the queued op only: online
@@ -616,6 +620,7 @@ function RunningCard({
   now,
   tz,
   disabled,
+  canEdit,
   pending,
   onStop,
 }: {
@@ -625,6 +630,7 @@ function RunningCard({
   now: string
   tz: string
   disabled: boolean
+  canEdit: boolean
   pending: boolean
   onStop: (side?: BreastSide) => void
 }) {
@@ -662,9 +668,11 @@ function RunningCard({
                 duration: () => <Elapsed since={event.started_at} now={now} format="elapsed" />,
               })}
             </p>
-            <Button type="button" variant="ghost" size="lg" className="-ml-3 mt-1" aria-disabled={disabled || undefined} onClick={() => { if (!disabled) setEditing(true) }}>
-              {t('running.editStart')}
-            </Button>
+            {canEdit && (
+              <Button type="button" variant="ghost" size="lg" className="-ml-3 mt-1" aria-disabled={disabled || undefined} onClick={() => { if (!disabled) setEditing(true) }}>
+                {t('running.editStart')}
+              </Button>
+            )}
           </div>
         </div>
 

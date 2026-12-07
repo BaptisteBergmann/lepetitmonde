@@ -12,15 +12,26 @@ export function CareLogRow({
   babyId,
   event,
   ariaLabel,
+  readOnly = false,
   children,
 }: {
   babyId: string
   event: CareEvent
   ariaLabel: string
+  // Someone else's entry, seen by a contributor: shown, not editable.
+  readOnly?: boolean
   children: React.ReactNode
 }) {
   const [open, setOpen] = useState(false)
   const online = useOnline()
+
+  if (readOnly) {
+    return (
+      <div className="flex min-h-16 w-full items-center gap-3 rounded-2xl border border-landing-border bg-landing-surface p-3 text-left">
+        {children}
+      </div>
+    )
+  }
 
   return (
     <>
