@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `3233561` feat(admin): role picker, invite role choice and role badges
 - `425775d` feat(ui): contributor controls on health and tracker, own entries only
 - `5a96dce` feat(ui): show composers to contributors and edit controls on their own items
 - `ed5ea82` fix(export): report the contributor role in the data export
