@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `b8a0c7d` feat(recaps): remove the day-to-day tracker section
 - `badb553` docs(plan): mark the contributor role implemented on dev, with deviations
 - `73b0544` fix(ui): review polish for the contributor role
 - `f5fcbcb` fix(access): require page access for contributor writes
