@@ -52,6 +52,7 @@ Each baby has a set of pages that an admin can turn on or off and restrict to ad
 - [[Tracker analytics]] (trends and history for the tracker)
 - [[Sleep window]] (next nap and feed estimate, typical ranges for the age)
 - [[Health]] (growth charts, vaccinations)
+- [[Pediatrician report]] (a PDF for the pediatrician visit, admins only)
 - [[Circles]] (nested sharing circles)
 - [[Admin console]] (circles, invitations, members, bug reports)
 - [[Onboarding]], [[Settings and profile]], [[Data export]], [[Bug reports]]
