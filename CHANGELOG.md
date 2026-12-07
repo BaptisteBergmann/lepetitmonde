@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `e879e5c` fix(tracker): judge each range metric on its own logged days and keep exact age to health members
 - `252ff03` docs(tracker): describe the sleep window, typical ranges and gestational age
 - `553cb85` feat(tracker): add typical ranges to the analytics page
 - `a6fc1b4` feat(tracker): compare logged days with the age ranges
