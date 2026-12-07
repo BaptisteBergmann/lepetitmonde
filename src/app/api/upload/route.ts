@@ -6,6 +6,7 @@ import { createClient } from '@utils/supabase/server'
 import { createAdminClient } from '@utils/supabase/admin'
 import { getAuthUser } from '@utils/supabase/auth'
 import { assertCanEditForUser } from '@utils/actions/access'
+import { assertPageAccessForUser } from '@utils/member-access'
 import { logger } from '@/utils/logger'
 import { withTiming } from '@/utils/timing'
 import { resolveLocale } from '@/i18n/config'
@@ -158,6 +159,8 @@ function isAllowedUploadPath(path: string, bucketName: string) {
 async function isContributorUploadAllowed(supabase: SupabaseClient, path: string, babyId: string, userId: string) {
   const [kind, ownerId] = path.split('/')
   if (kind !== 'posts' && kind !== 'stories' && kind !== 'anecdotes') return false
+  // The page the media belongs to must be open to them.
+  await assertPageAccessForUser(supabase, userId, babyId, kind === 'anecdotes' ? 'anecdotes' : 'feed')
 
   const { data, error } = await supabase
     .from(kind)

@@ -19,7 +19,7 @@ import { getCircleParents } from '@utils/circle-parents'
 import { sharesCircleThroughTree } from '@utils/circle-tree'
 import { actionError } from '@utils/actions/errors'
 import { logger } from '@utils/logger'
-import { assertCirclesInBabyWith } from '@utils/member-access'
+import { assertCirclesInBabyWith, assertPageAccessForUser } from '@utils/member-access'
 
 export type FeedViewer = {
   userId: string
@@ -72,6 +72,8 @@ export async function assertAdmin(babyId: string): Promise<FeedViewer> {
 export async function assertEditor(babyId: string): Promise<FeedViewer> {
   const viewer = await getFeedViewer(babyId)
   if (!viewer?.isEditor) throw await actionError('unauthorized')
+  // A contributor must not write on a page they can't open (admins keep their old behavior).
+  if (!viewer.isAdmin) await assertPageAccessForUser(await createClient(), viewer.userId, babyId, 'feed')
   return viewer
 }
 

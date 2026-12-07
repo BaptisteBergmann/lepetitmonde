@@ -132,7 +132,8 @@ export async function createAnecdoteCore(
 ): Promise<string> {
   await assertBabyId(babyId)
   const level = await assertCanEditForUser(supabase, userId, babyId)
-  if (enforcePage) await assertPageAccessForUser(supabase, userId, babyId, 'anecdotes')
+  // Contributors always need the page, even from the web actions that skip the check.
+  if (enforcePage || level !== 'admin') await assertPageAccessForUser(supabase, userId, babyId, 'anecdotes')
 
   const contextLogger = logger.child({ function: createAnecdoteCore.name, babyId })
 

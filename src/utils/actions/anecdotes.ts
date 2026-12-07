@@ -13,7 +13,7 @@ import { normalizeText } from '@utils/feed-validation'
 import { INPUT_LIMITS } from '@utils/input-limits'
 import { hasUnsafePathSegment } from '@utils/storage-path'
 import { assertCirclesInBaby } from '@utils/feed-access'
-import { assertContributorCirclesWith } from '@utils/member-access'
+import { assertContributorCirclesWith, assertPageAccessForUser } from '@utils/member-access'
 import { createAnecdoteCore, listAnecdotesCore } from '@utils/anecdotes-core'
 
 export type AnecdoteWithDetails = Tables<'anecdotes'> & {
@@ -75,6 +75,7 @@ export async function attachAnecdotePhoto(
   const contextLogger = logger.child({ function: attachAnecdotePhoto.name, anecdoteId, babyId })
 
   const { userId, level } = await assertCanEdit(supabase, babyId)
+  if (level !== 'admin') await assertPageAccessForUser(supabase, userId, babyId, 'anecdotes')
   await assertOwnAnecdoteForContributor(supabase, level, userId, anecdoteId, babyId)
 
   // Filenames come back from /api/upload as a single path segment; anything
@@ -111,6 +112,7 @@ export async function updateAnecdote(
   const contextLogger = logger.child({ function: updateAnecdote.name, anecdoteId, babyId })
 
   const { userId, level } = await assertCanEdit(supabase, babyId)
+  if (level !== 'admin') await assertPageAccessForUser(supabase, userId, babyId, 'anecdotes')
   await assertOwnAnecdoteForContributor(supabase, level, userId, anecdoteId, babyId)
 
   if (!Array.isArray(circleIds) || !circleIds.every((id) => typeof id === 'string')) {
@@ -205,6 +207,7 @@ export async function deleteAnecdote(anecdoteId: string, babyId: string) {
   const contextLogger = logger.child({ function: deleteAnecdote.name, anecdoteId, babyId })
 
   const { userId, level } = await assertCanEdit(supabase, babyId)
+  if (level !== 'admin') await assertPageAccessForUser(supabase, userId, babyId, 'anecdotes')
   await assertOwnAnecdoteForContributor(supabase, level, userId, anecdoteId, babyId)
 
   const { data: anecdote, error: fetchError } = await supabase

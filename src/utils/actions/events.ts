@@ -10,7 +10,7 @@ import { getUserAccess } from './users'
 import { logger } from '../logger'
 import { ActionError, actionError } from './errors'
 import { assertCirclesInBaby } from '@utils/feed-access'
-import { assertContributorCirclesWith } from '@utils/member-access'
+import { assertContributorCirclesWith, assertPageAccessForUser } from '@utils/member-access'
 import { normalizeText } from '@utils/feed-validation'
 import { INPUT_LIMITS } from '@utils/input-limits'
 import { assertOneOf } from '@utils/input-validation'
@@ -66,6 +66,7 @@ export async function updateEvent(eventId: string, babyId: string, patch: {
   const supabase = await createClient()
   const contextLogger = logger.child({ function: updateEvent.name, eventId, babyId })
   const { userId, level } = await assertCanEdit(supabase, babyId)
+  if (level !== 'admin') await assertPageAccessForUser(supabase, userId, babyId, 'calendar')
   await assertOwnEventForContributor(supabase, level, userId, eventId, babyId)
 
   if (patch.circleIds !== undefined) {
@@ -139,6 +140,7 @@ export async function deleteEvent(eventId: string, babyId: string) {
   const supabase = await createClient()
   const contextLogger = logger.child({ function: deleteEvent.name, eventId, babyId })
   const { userId, level } = await assertCanEdit(supabase, babyId)
+  if (level !== 'admin') await assertPageAccessForUser(supabase, userId, babyId, 'calendar')
   await assertOwnEventForContributor(supabase, level, userId, eventId, babyId)
 
   const { error } = await supabase

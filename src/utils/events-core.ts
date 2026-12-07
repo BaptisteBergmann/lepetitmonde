@@ -110,7 +110,8 @@ export async function createEventCore(
 ) {
   await assertBabyId(babyId)
   const level = await assertCanEditForUser(supabase, userId, babyId)
-  if (enforcePage) await assertPageAccessForUser(supabase, userId, babyId, 'calendar')
+  // Contributors always need the page, even from the web actions that skip the check.
+  if (enforcePage || level !== 'admin') await assertPageAccessForUser(supabase, userId, babyId, 'calendar')
 
   const contextLogger = logger.child({ function: createEventCore.name, babyId })
 
