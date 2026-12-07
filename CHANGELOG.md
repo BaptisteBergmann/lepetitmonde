@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `6d3a02f` feat(calendar,anecdotes): let contributors add items and edit their own
 - `08a7998` feat(invites): role on invitations, three-way role changes and seat checks
 - `c1313f1` feat(tracker,health): contributors log entries and change only their own
 - `b1ee226` feat(upload): allow contributors to upload their own post and story media
