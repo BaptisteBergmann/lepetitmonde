@@ -269,7 +269,8 @@
   },
   "roles": {
     "viewer": "Tout le monde",
-    "admin": "Administrateurs seulement"
+    "admin": "Administrateurs seulement",
+    "contributor": "Contributeurs et admins"
   },
   "notificationTypes": {
     "new_post": "Nouvelles publications",
@@ -784,7 +785,8 @@
       "sending": "Envoi...",
       "sendNotification": "Envoyer une notification",
       "memberFallback": "Membre ({id})",
-      "memberSince": "Membre depuis le {date}"
+      "memberSince": "Membre depuis le {date}",
+      "accessContributor": "Contributeur"
     },
     "invitations": {
       "empty": "Aucun lien d'invitation généré pour le moment.",

@@ -41,8 +41,9 @@ export default function RealtimeUsersList({
 }: RealtimeUsersListProps) {
   const t = useTranslations('admin.users');
   const ACCESS_LEVEL_LABELS: Record<Enums<'role'>, string> = {
-    admin: t('accessAdmin'),
     viewer: t('accessViewer'),
+    contributor: t('accessContributor'),
+    admin: t('accessAdmin'),
   };
   const dateFnsLocale = getDateFnsLocale(useLocale());
   const [users, setUsers] = useState<User[]>(initialUsers);

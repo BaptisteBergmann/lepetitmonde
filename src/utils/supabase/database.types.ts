@@ -1245,6 +1245,7 @@ export type Database = {
           expires_at: string
           id: string
           revoked_at: string | null
+          role: Database["public"]["Enums"]["role"]
           used_at: string | null
           used_by: string | null
         }
@@ -1254,6 +1255,7 @@ export type Database = {
           expires_at: string
           id?: string
           revoked_at?: string | null
+          role?: Database["public"]["Enums"]["role"]
           used_at?: string | null
           used_by?: string | null
         }
@@ -1263,6 +1265,7 @@ export type Database = {
           expires_at?: string
           id?: string
           revoked_at?: string | null
+          role?: Database["public"]["Enums"]["role"]
           used_at?: string | null
           used_by?: string | null
         }
@@ -2381,6 +2384,7 @@ export type Database = {
         Returns: undefined
       }
       is_baby_admin: { Args: { target_baby_id: string }; Returns: boolean }
+      is_baby_editor: { Args: { target_baby_id: string }; Returns: boolean }
       is_baby_member: { Args: { target_baby_id: string }; Returns: boolean }
       is_circle_visible: {
         Args: { target_baby_id: string; target_circle_ids: string[] }
@@ -2433,7 +2437,7 @@ export type Database = {
         | "new_story_reaction"
         | "new_recap"
       reflux_severity: "small" | "medium" | "large"
-      role: "admin" | "viewer"
+      role: "admin" | "viewer" | "contributor"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -2600,7 +2604,7 @@ export const Constants = {
         "new_recap",
       ],
       reflux_severity: ["small", "medium", "large"],
-      role: ["admin", "viewer"],
+      role: ["admin", "viewer", "contributor"],
     },
   },
 } as const

@@ -1,0 +1,11 @@
+-- Contributor role: a third member level between viewer and admin.
+-- See .claude/plans/contributor-role.md.
+--
+-- Own file on purpose: a new enum value cannot be used in the transaction that adds it
+-- ("unsafe use of new value"), and the migration runner wraps each file in one. The next
+-- migration (20261206170100_contributor_access.sql) is the first to use it.
+--
+-- Additive and irreversible: an enum value can't be dropped without recreating the type.
+-- Nothing uses the value until the app ships. Postgres enum order is not relied on anywhere:
+-- the app ranks roles in src/utils/roles.ts.
+ALTER TYPE "public"."role" ADD VALUE IF NOT EXISTS 'contributor';

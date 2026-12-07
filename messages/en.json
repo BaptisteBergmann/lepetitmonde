@@ -269,7 +269,8 @@
   },
   "roles": {
     "viewer": "Everyone",
-    "admin": "Admins only"
+    "admin": "Admins only",
+    "contributor": "Contributors and admins"
   },
   "notificationTypes": {
     "new_post": "New posts",
@@ -784,7 +785,8 @@
       "sending": "Sending...",
       "sendNotification": "Send a notification",
       "memberFallback": "Member ({id})",
-      "memberSince": "Member since {date}"
+      "memberSince": "Member since {date}",
+      "accessContributor": "Contributor"
     },
     "invitations": {
       "empty": "No invite link generated yet.",

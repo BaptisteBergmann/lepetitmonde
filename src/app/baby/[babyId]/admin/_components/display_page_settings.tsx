@@ -25,6 +25,7 @@ export default function DisplayPageSettings({ babyId, pages: initialPages }: { b
   const t = useTranslations();
   const ROLE_LABELS: Record<Enums<'role'>, string> = {
     viewer: t('roles.viewer'),
+    contributor: t('roles.contributor'),
     admin: t('roles.admin'),
   };
   const [pages, setPages] = useState(initialPages);
