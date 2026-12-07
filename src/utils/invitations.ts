@@ -14,18 +14,21 @@ import 'server-only'
 import { createAdminClient } from '@utils/supabase/admin'
 import { logger } from '@utils/logger'
 import { Tables } from '@utils/supabase/database.types'
+import { isEditorSeatAvailable } from '@utils/seats'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 declare const validInvitationBrand: unique symbol
 
-// Only findValidInvitation can produce this type, so grantViewerAccess can't
+// Only findValidInvitation can produce this type, so grantInvitationAccess can't
 // be called with a babyId that didn't come from a valid, unexpired, unused,
 // unrevoked token.
 export type ValidInvitation = {
   readonly invitationId: string
   readonly babyId: string
   readonly babySurname: string
+  // What the invitee is meant to get. Read from the row (service role), never from the client.
+  readonly role: 'viewer' | 'contributor'
   readonly [validInvitationBrand]: true
 }
 
@@ -37,7 +40,7 @@ export async function findValidInvitation(token: unknown): Promise<ValidInvitati
   const admin = createAdminClient()
   const { data, error } = await admin
     .from('invitations')
-    .select('id, baby_id, expires_at, used_at, revoked_at, babies(baby_surname)')
+    .select('id, baby_id, role, expires_at, used_at, revoked_at, babies(baby_surname)')
     .eq('id', token)
     .maybeSingle()
 
@@ -69,26 +72,32 @@ export async function findValidInvitation(token: unknown): Promise<ValidInvitati
     invitationId: data.id as string,
     babyId: data.baby_id as string,
     babySurname: baby?.baby_surname ?? '',
+    // The DB CHECK keeps admin out; anything unexpected is treated as the lowest level.
+    role: data.role === 'contributor' ? 'contributor' : 'viewer',
   } as ValidInvitation
 }
 
-export type GrantViewerAccessResult =
-  | { error: null }
+export type GrantInvitationAccessResult =
+  | { error: null; role: 'viewer' | 'contributor'; downgradedToViewer: boolean }
   | { error: 'invitationUnavailable' | 'consumeFailed' | 'addAccessError' }
 
-// Always the default `viewer` level: invitations carry no level, and an
-// explicit value here keeps a later column default change from silently
-// widening what an invite grants.
+// Grants the level stored on the invitation (viewer or contributor, never admin: admin is
+// granted by promotion only). The level is written explicitly so a later column default change
+// can't silently widen what an invite grants.
+//
+// A contributor invitation redeemed while the editor seats are full still lets the person in,
+// as a viewer: single-use links can be created in advance, so the seat is checked again here,
+// and a dead link is worse than a viewer who asks an admin to upgrade them.
 //
 // Single-use: the link is consumed first with one conditional UPDATE, so two
 // parallel redemptions can't both win. baby_access is only inserted after a
 // successful consume; if that insert fails the link is released again.
-export async function grantViewerAccess(
+export async function grantInvitationAccess(
   invitation: ValidInvitation,
   userId: string,
-): Promise<GrantViewerAccessResult> {
+): Promise<GrantInvitationAccessResult> {
   const contextLogger = logger.child({
-    function: grantViewerAccess.name,
+    function: grantInvitationAccess.name,
     babyId: invitation.babyId,
     userId,
   })
@@ -114,9 +123,15 @@ export async function grantViewerAccess(
     return { error: 'invitationUnavailable' }
   }
 
+  let role = invitation.role
+  if (role === 'contributor' && !(await isEditorSeatAvailable(admin, invitation.babyId, { from: null, to: 'contributor' }))) {
+    contextLogger.info('No editor seat left, joining as viewer')
+    role = 'viewer'
+  }
+
   const { error } = await admin
     .from('baby_access')
-    .insert({ user_id: userId, baby_id: invitation.babyId, access_level: 'viewer' })
+    .insert({ user_id: userId, baby_id: invitation.babyId, access_level: role })
 
   if (error) {
     contextLogger.error(error, 'Error granting baby access')
@@ -131,8 +146,8 @@ export async function grantViewerAccess(
     return { error: 'addAccessError' }
   }
 
-  contextLogger.info('Baby access granted')
-  return { error: null }
+  contextLogger.info({ role }, 'Baby access granted')
+  return { error: null, role, downgradedToViewer: role !== invitation.role }
 }
 
 export async function createUserProfile(userId: string, firstName: string, lastName: string | null) {

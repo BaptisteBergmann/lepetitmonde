@@ -2462,5 +2462,8 @@
       "disclaimer": "Document prepared from the parents' entries. It does not replace a medical record.",
       "page": "Page {page} / {total}"
     }
+  },
+  "join": {
+    "joinedAsViewer": "You joined as a viewer: the journal had no contributor seat left. Ask an admin if you need to post."
   }
 }

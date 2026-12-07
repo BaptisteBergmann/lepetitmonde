@@ -6,7 +6,18 @@ import { revalidatePath } from 'next/cache'
 import { assertIsAdmin } from './access'
 import { sendInviteEmail } from '@/utils/email'
 import { actionError } from './errors'
+import { assertEditorSeatAvailable } from '@/utils/seats'
 import { INVITE_DURATIONS_HOURS, isInviteDurationHours } from '@/utils/invite-limits'
+
+// Admin is never granted by invitation: promotion on the members list only.
+const INVITE_ROLES = ['viewer', 'contributor'] as const
+type InviteRole = (typeof INVITE_ROLES)[number]
+
+async function parseInviteRole(value: unknown): Promise<InviteRole> {
+  if (value === undefined || value === null || value === '') return 'viewer'
+  if (!(INVITE_ROLES as readonly unknown[]).includes(value)) throw await actionError('inviteError')
+  return value as InviteRole
+}
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -19,6 +30,8 @@ export async function sendInvite(formData: FormData) {
   await assertIsAdmin(supabase, babyId)
 
   if (!email) throw await actionError('emailRequired')
+  const role = await parseInviteRole(formData.get('role'))
+  if (role === 'contributor') await assertEditorSeatAvailable(supabase, babyId, { from: null, to: role })
 
   const expiresAt = new Date();
   expiresAt.setHours(expiresAt.getHours() + 24);
@@ -36,7 +49,7 @@ export async function sendInvite(formData: FormData) {
 
   const { data: invitation, error } = await supabase
     .from('invitations')
-    .insert([{ baby_id: babyId, expires_at: expiresAt.toISOString() }])
+    .insert([{ baby_id: babyId, expires_at: expiresAt.toISOString(), role }])
     .select('id')
     .single()
 
@@ -52,13 +65,15 @@ export async function sendInvite(formData: FormData) {
 }
 
 
-export async function generateShortLivedLink(babyId: string, hoursValid: number = INVITE_DURATIONS_HOURS[0]) {
+export async function generateShortLivedLink(babyId: string, hoursValid: number = INVITE_DURATIONS_HOURS[0], rawRole: string = 'viewer') {
   const contextLogger = logger.child({ function: generateShortLivedLink.name, babyId })
   const supabase = await createClient();
   await assertIsAdmin(supabase, babyId)
 
   // Client-supplied: only the fixed durations are allowed.
   if (!isInviteDurationHours(hoursValid)) throw await actionError('invalidInviteDuration')
+  const role = await parseInviteRole(rawRole)
+  if (role === 'contributor') await assertEditorSeatAvailable(supabase, babyId, { from: null, to: role })
 
   const expiresAt = new Date();
   expiresAt.setHours(expiresAt.getHours() + hoursValid);
@@ -68,6 +83,7 @@ export async function generateShortLivedLink(babyId: string, hoursValid: number 
     .insert({
       baby_id: babyId,
       expires_at: expiresAt.toISOString(),
+      role,
     })
     .select('id')
     .single();
@@ -88,7 +104,7 @@ export async function getInvitations(babyId: string) {
 
   const { data, error } = await supabase
     .from('invitations')
-    .select('id, created_at, expires_at, used_at, revoked_at, used_by, users:used_by(first_name, last_name)')
+    .select('id, created_at, role, expires_at, used_at, revoked_at, used_by, users:used_by(first_name, last_name)')
     .eq('baby_id', babyId)
     .order('created_at', { ascending: false })
 

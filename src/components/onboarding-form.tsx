@@ -1,7 +1,8 @@
 'use client'
 
 import { INPUT_LIMITS } from '@/utils/input-limits'
-import { useState, useTransition } from "react"
+import { useEffect, useRef, useState, useTransition } from "react"
+import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
 import { useTranslations } from "next-intl"
@@ -24,6 +25,7 @@ interface OnboardingFormProps {
   babySurname: string
   nickname: string
   relationToBaby: string
+  joinedAsViewer?: boolean
 }
 
 export function OnboardingForm({
@@ -31,14 +33,24 @@ export function OnboardingForm({
   babySurname,
   nickname,
   relationToBaby,
+  joinedAsViewer = false,
 }: OnboardingFormProps) {
   const router = useRouter()
   const t = useTranslations('onboarding')
   const tAuth = useTranslations('auth.login')
   const tNotif = useTranslations('notifications')
+  const tJoin = useTranslations('join')
   const [step, setStep] = useState<'profile' | 'notifications'>('profile')
   const [isSaving, startTransition] = useTransition()
   const { isSupported, subscription, isPending: isSubscribing, subscribe } = usePushSubscription()
+
+  // A contributor invitation redeemed with no free seat: tell them once why they can't post.
+  const toastShown = useRef(false)
+  useEffect(() => {
+    if (!joinedAsViewer || toastShown.current) return
+    toastShown.current = true
+    toast.info(tJoin('joinedAsViewer'), { duration: 12000 })
+  }, [joinedAsViewer, tJoin])
 
   function handleProfileSubmit(formData: FormData) {
     startTransition(async () => {

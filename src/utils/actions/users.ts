@@ -7,6 +7,8 @@ import { getAuthUser } from '@utils/supabase/auth'
 import { Enums } from '@utils/supabase/database.types'
 import { logger } from '../logger';
 import { assertIsAdmin } from './access'
+import { isRole } from '../roles'
+import { assertEditorSeatAvailable } from '../seats'
 import { createTtlCache } from '../cache/ttl-cache'
 import { actionError } from './errors'
 import { normalizeText } from '../feed-validation'
@@ -117,28 +119,32 @@ export async function updateUserAccessLevel(babyId: string, userId: string, acce
   const contextLogger = logger.child({ function: updateUserAccessLevel.name, babyId, userId })
   await assertIsAdmin(supabase, babyId)
 
-  if (accessLevel !== 'admin') {
-    const { data: target, error: targetError } = await supabase
+  // Comes from the client: only the known levels are accepted.
+  if (!isRole(accessLevel)) throw await actionError('unauthorized')
+
+  const { data: target, error: targetError } = await supabase
+    .from('baby_access')
+    .select('access_level')
+    .eq('baby_id', babyId)
+    .eq('user_id', userId)
+    .single()
+
+  if (targetError) { contextLogger.error(targetError, "Error fetching target access"); throw targetError }
+
+  // Only a promotion from viewer takes a seat; contributor <-> admin and demotions never check.
+  await assertEditorSeatAvailable(supabase, babyId, { from: target.access_level, to: accessLevel })
+
+  if (accessLevel !== 'admin' && target.access_level === 'admin') {
+    const { count, error: countError } = await supabase
       .from('baby_access')
-      .select('access_level')
+      .select('*', { count: 'exact', head: true })
       .eq('baby_id', babyId)
-      .eq('user_id', userId)
-      .single()
+      .eq('access_level', 'admin')
 
-    if (targetError) { contextLogger.error(targetError, "Error fetching target access"); throw targetError }
+    if (countError) { contextLogger.error(countError, "Error counting admins"); throw countError }
 
-    if (target.access_level === 'admin') {
-      const { count, error: countError } = await supabase
-        .from('baby_access')
-        .select('*', { count: 'exact', head: true })
-        .eq('baby_id', babyId)
-        .eq('access_level', 'admin')
-
-      if (countError) { contextLogger.error(countError, "Error counting admins"); throw countError }
-
-      if ((count ?? 0) <= 1) {
-        throw await actionError('cannotRemoveLastAdmin')
-      }
+    if ((count ?? 0) <= 1) {
+      throw await actionError('cannotRemoveLastAdmin')
     }
   }
 

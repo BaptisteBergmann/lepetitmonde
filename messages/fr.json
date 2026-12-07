@@ -2462,5 +2462,8 @@
       "disclaimer": "Document établi à partir des saisies des parents. Il ne remplace pas un dossier médical.",
       "page": "Page {page} / {total}"
     }
+  },
+  "join": {
+    "joinedAsViewer": "Vous avez rejoint en tant que lecteur : le journal n'avait plus de place de contributeur. Demandez à un admin si vous devez publier."
   }
 }

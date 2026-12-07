@@ -9,7 +9,7 @@ import { sendWelcomeEmail } from '@/utils/email'
 import { getBabyAdminIds } from './access'
 import { notifyUsers } from './notify'
 import { isValidPasswordLength, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@/utils/password-policy'
-import { createUserProfile, findValidInvitation, grantViewerAccess } from '@utils/invitations'
+import { createUserProfile, findValidInvitation, grantInvitationAccess } from '@utils/invitations'
 
 export async function signup(formData: FormData) {
   const supabase = await createClient()
@@ -65,7 +65,8 @@ export async function signup(formData: FormData) {
     return redirect(`/invite?token=${encodeURIComponent(token)}&message=${encodeURIComponent(tAuth('createAccountError'))}`)
   }
 
-  const { error: accessError } = await grantViewerAccess(invitation, user.user.id)
+  const access = await grantInvitationAccess(invitation, user.user.id)
+  const accessError = access.error
   if (accessError) {
     contextLogger.error({ babyId: invitation.babyId, reason: accessError }, 'Signup could not redeem invitation')
     if (accessError === 'invitationUnavailable') {
@@ -85,5 +86,7 @@ export async function signup(formData: FormData) {
   }, adminIds)
 
   revalidatePath('/', 'layout')
-  redirect(`/baby/${invitation.babyId}/onboarding`)
+  // Seats were full: the onboarding page tells the invitee once why they can't post.
+  const joinedAsViewer = access.error === null && access.downgradedToViewer
+  redirect(`/baby/${invitation.babyId}/onboarding${joinedAsViewer ? '?joinedAsViewer=1' : ''}`)
 }
