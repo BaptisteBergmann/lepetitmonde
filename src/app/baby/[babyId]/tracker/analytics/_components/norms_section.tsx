@@ -33,6 +33,7 @@ type Props = {
 export async function NormsSection({ babyId, full, today, days, summary, age, canOpenHealth, fmt }: Props) {
   const t = await getTranslations('tracker.analytics.norms')
   const tHealth = await getTranslations('health')
+  const tNorms = await getTranslations('tracker.norms')
   const tPlan = await getTranslations('plan.locked')
   const ageText = (ageDays: number) => formatAgeDays(ageDays, (key, values) => tHealth(`age.${key}`, values))
 
@@ -63,7 +64,7 @@ export async function NormsSection({ babyId, full, today, days, summary, age, ca
   let results: (MetricResult | RangeMetricResult)[] = []
   let emptyKey: 'yesterdayIncomplete' | null = null
   if (full) {
-    results = compareRange(days, summary, age.ageDaysOn)
+    results = compareRange(days, age.ageDaysOn)
   } else if (refAge === null) {
     // Yesterday is before the birth date: nothing to compare.
   } else if (!yesterdayStats || yesterdayStats.partial || !yesterdayStats.logged) {
@@ -76,15 +77,19 @@ export async function NormsSection({ babyId, full, today, days, summary, age, ca
   const hasJudged = shown.length > 0
   const anyOff = results.some((r) => r.status === 'below' || r.status === 'above')
   const band = bandForAge(refAge)
-  const sources = sourcesFor([band]).filter((source) => source.url !== null)
+  // Past the last band (3 years) there is nothing to compare with.
+  const noBand = refAge !== null && !band
+  const sources = sourcesFor(full ? days.map((d) => bandForAge(age.ageDaysOn(d.day))) : [band]).filter((source) => source.url !== null)
   const incompleteDays = full ? days.filter((d) => !d.partial && hasEntries(d) && !d.logged).length : 0
 
   const dayLabel = yesterday ? t('freeDayOnly', { date: `${fmt.weekday(yesterday)} ${fmt.shortDate(yesterday)}` }) : ''
+  // Exact (or corrected) age only for members with Health access; the others get the age band.
+  const ageLabel = refAge === null ? '' : canOpenHealth || !band ? ageText(refAge) : t(`band.${band.id}`)
   const intro = refAge === null
     ? null
     : full
-      ? t('introRange', { days: summary.totalDays, age: ageText(refAge) })
-      : t('introDay', { date: dayLabel, age: ageText(refAge) })
+      ? t('introRange', { days: summary.totalDays, age: ageLabel })
+      : t('introDay', { date: dayLabel, age: ageLabel })
 
   const rowLabel = (metric: NormMetric) => t(`metric.${metric}`)
   const formatValue = (metric: NormMetric, value: number) => (metric === 'sleep' ? fmt.duration(value * 3_600_000) : fmt.count(value))
@@ -100,11 +105,13 @@ export async function NormsSection({ babyId, full, today, days, summary, age, ca
         <p className="text-sm text-muted-foreground">{t('correctedAge', { weeks: age.gestationalAgeWeeks })}</p>
       )}
 
+      {noBand && <p className="text-sm text-muted-foreground">{t('result.noReference')}</p>}
+
       {emptyKey && <p className="text-sm text-muted-foreground">{t(emptyKey)}</p>}
 
-      {results.length > 0 && !hasJudged && <p className="text-sm text-muted-foreground">{t('allUnavailable')}</p>}
+      {!noBand && results.length > 0 && !hasJudged && <p className="text-sm text-muted-foreground">{t('allUnavailable')}</p>}
 
-      {hasJudged && (
+      {hasJudged && !noBand && (
         <Card className="border-landing-border bg-landing-surface py-0">
           <CardContent className="p-0 md:grid md:grid-cols-2">
             {results.map((result, index) => {
@@ -174,6 +181,7 @@ export async function NormsSection({ babyId, full, today, days, summary, age, ca
                 >
                   <span>
                     {source.publisher}{source.year ? `, ${source.year}` : ''}
+                    <span className="sr-only"> {tNorms('opensNewTab')}</span>
                   </span>
                   <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
                 </a>

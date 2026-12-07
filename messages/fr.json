@@ -1858,7 +1858,7 @@
           "notLogged": "Non saisi ce jour-là",
           "notEnoughDays": "Pas assez de jours saisis"
         },
-        "daysWithin": "{within} jours sur {total} dans la fourchette",
+        "daysWithin": "{within} sur {total, plural, one {# jour} other {# jours}} dans la fourchette",
         "freeDayOnly": "Hier, {date}",
         "todayNote": "Aujourd'hui n'est pas terminé, il n'est donc pas comparé.",
         "lockedRange": "Moyenne sur {days} jours",
@@ -1871,7 +1871,16 @@
         "unavailable": "Comparaison indisponible pour le moment.",
         "incompleteDays": "{count, plural, one {# jour avec des saisies manquantes n’a pas été comparé.} other {# jours avec des saisies manquantes n’ont pas été comparés.}}",
         "disclaimer": "Chaque bébé est différent. Si quelque chose vous inquiète, parlez-en à votre médecin ou sage-femme.",
-        "sources": "Sources"
+        "sources": "Sources",
+        "band": {
+          "week1": "la première semaine",
+          "weeks2to5": "2 à 5 semaines",
+          "weeks6to12": "6 à 12 semaines",
+          "months3to5": "3 à 5 mois",
+          "months6to11": "6 à 11 mois",
+          "months12to23": "12 à 23 mois",
+          "years2to3": "2 à 3 ans"
+        }
       }
     },
     "diaper": {
@@ -1942,7 +1951,7 @@
         "age": "D'après son âge seulement (repère indicatif)"
       },
       "state": {
-        "sleeping": "Il ou elle dort",
+        "sleeping": "Sommeil en cours",
         "sleepingHint": "La prochaine estimation apparaît au réveil.",
         "feeding": "Repas en cours",
         "feedingHint": "La prochaine estimation apparaît après le repas.",
@@ -2066,9 +2075,9 @@
       "missingBirthDateVaccines": "Ajoutez la date de naissance pour voir les vaccins à faire",
       "gestationalAge": "Âge gestationnel à la naissance (facultatif)",
       "gestationalAgeUnit": "semaines",
-      "gestationalAgeHint": "Laissez vide si bébé est né à terme (37 semaines ou plus). Sert à l'âge corrigé dans les repères de sommeil.",
+      "gestationalAgeHint": "Laissez vide en cas de naissance à terme (37 semaines ou plus). Sert à l'âge corrigé dans les estimations et repères du suivi.",
       "gestationalAgeError": "Saisissez un nombre entre 22 et 44.",
-      "bornAtWeeks": "Né à {weeks} semaines · âge corrigé {age}"
+      "bornAtWeeks": "Naissance à {weeks} semaines · âge corrigé {age}"
     },
     "growth": {
       "indicators": {

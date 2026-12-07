@@ -1858,7 +1858,7 @@
           "notLogged": "Not logged on this day",
           "notEnoughDays": "Not enough logged days"
         },
-        "daysWithin": "{within} of {total} days within the range",
+        "daysWithin": "{within} of {total, plural, one {# day} other {# days}} within the range",
         "freeDayOnly": "Yesterday, {date}",
         "todayNote": "Today is still in progress, so it is not compared.",
         "lockedRange": "Average over {days} days",
@@ -1871,7 +1871,16 @@
         "unavailable": "Comparison unavailable right now.",
         "incompleteDays": "{count, plural, one {# day with missing entries was not compared.} other {# days with missing entries were not compared.}}",
         "disclaimer": "Every baby is different. If something worries you, talk to your doctor or midwife.",
-        "sources": "Sources"
+        "sources": "Sources",
+        "band": {
+          "week1": "the first week",
+          "weeks2to5": "2 to 5 weeks",
+          "weeks6to12": "6 to 12 weeks",
+          "months3to5": "3 to 5 months",
+          "months6to11": "6 to 11 months",
+          "months12to23": "12 to 23 months",
+          "years2to3": "2 to 3 years"
+        }
       }
     },
     "diaper": {
@@ -2066,7 +2075,7 @@
       "missingBirthDateVaccines": "Add the birth date to see which vaccines are due",
       "gestationalAge": "Gestational age at birth (optional)",
       "gestationalAgeUnit": "weeks",
-      "gestationalAgeHint": "Leave empty if born at term (37 weeks or more). Used for corrected age in sleep guides.",
+      "gestationalAgeHint": "Leave empty for a full-term birth (37 weeks or more). Used for corrected age in tracker estimates and typical ranges.",
       "gestationalAgeError": "Enter a number between 22 and 44.",
       "bornAtWeeks": "Born at {weeks} weeks · corrected age {age}"
     },

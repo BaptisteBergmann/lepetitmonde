@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { assertPageAccess } from "@/utils/actions/page_settings";
 import { getTrackerDay, getTrackerForecast, getTrackerNow } from "@/utils/actions/care_events";
+import { logger } from "@/utils/logger";
 import { getBaby } from "@/utils/actions/baby";
 import { getAuthUser } from "@/utils/supabase/auth";
 import { getRequestTimeZone } from "@/utils/care-timezone";
@@ -42,7 +43,10 @@ export default async function TrackerPage({
     getTrackerDay(babyId, day),
     getTrackerNow(babyId),
     // A failed estimate must not break logging: the card shows a quiet "unavailable" line instead.
-    getTrackerForecast(babyId).catch(() => null),
+    getTrackerForecast(babyId).catch((err) => {
+      logger.child({ function: 'TrackerPage', babyId }).warn({ err: err instanceof Error ? err.message : 'unknown' }, 'Forecast unavailable')
+      return null
+    }),
     getBaby(babyId),
     getAuthUser(),
   ]);

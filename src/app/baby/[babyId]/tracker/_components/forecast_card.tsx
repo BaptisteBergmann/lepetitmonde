@@ -42,9 +42,9 @@ function Chip({ kind }: { kind: CareKind }) {
   )
 }
 
-function Row({ kind, label, children }: { kind: CareKind; label: string; children: ReactNode }) {
+function Row({ kind, label, className, children }: { kind: CareKind; label: string; className?: string; children: ReactNode }) {
   return (
-    <div className="flex min-h-16 items-start gap-3 p-3 pr-12">
+    <div className={cn('flex min-h-16 items-start gap-3 p-3 pr-12', className)}>
       <Chip kind={kind} />
       <div className="min-w-0 flex-1 space-y-0.5">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</h3>
@@ -198,7 +198,8 @@ export function ForecastCard({
   const clock = new Intl.DateTimeFormat(getLocaleTag(locale), { hour: '2-digit', minute: '2-digit', timeZone: tz })
   const shared = { now, canOpenHealth: forecast.canOpenHealth, babyId, clock }
   return (
-    <Card className="relative border-landing-border bg-landing-surface py-0" aria-label={t('title')}>
+    <section aria-label={t('title')}>
+    <Card className="relative border-landing-border bg-landing-surface py-0">
       <div className="absolute top-0 right-0">
         <ForecastMethodDialog />
       </div>
@@ -207,11 +208,12 @@ export function ForecastCard({
           <SlotBody slot={forecast.nap} {...shared} />
         </Row>
         <Separator className="md:hidden" />
-        <Row kind="breastfeed" label={t('nextFeed')}>
+        <Row kind="breastfeed" label={t('nextFeed')} className="md:border-l md:border-landing-border">
           <SlotBody slot={forecast.feed} {...shared} />
         </Row>
       </CardContent>
     </Card>
+    </section>
   )
 }
 

@@ -14,6 +14,7 @@ import { useOnline } from '@/components/use_online'
 import { saveHealthProfile } from '@utils/actions/health'
 import type { HealthProfile } from '@utils/actions/health'
 import { getLocaleTag } from '@utils/formatting'
+import { ageInDays } from '@utils/growth-who'
 import { babyAgeDays, isPreterm } from '@utils/baby-age'
 import { HEALTH_LIMITS } from '@utils/health-validation'
 import { formatAge, formatAgeDays, formatDay, type AgeTranslator } from '@utils/health-format'
@@ -72,7 +73,8 @@ export function ProfileCard({
   const tag = getLocaleTag(locale)
   const ageT: AgeTranslator = (key, values) => t(`age.${key}`, values)
   const age = formatAge(profile.birth_date!, today, ageT)
-  const correctedDays = isPreterm(profile.gestational_age_weeks)
+  // Correction stops at 24 months (baby-age.ts), so the line would only repeat the age.
+  const correctedDays = isPreterm(profile.gestational_age_weeks) && (ageInDays(profile.birth_date!, today) < 730)
     ? babyAgeDays(profile.birth_date, profile.gestational_age_weeks, today)
     : null
   return (
