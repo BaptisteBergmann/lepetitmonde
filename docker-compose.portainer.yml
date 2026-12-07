@@ -20,6 +20,9 @@ services:
     environment:
       NODE_OPTIONS: --max-old-space-size=1536
       SITE_URL: ${SITE_URL}
+      # Human check on signup; both empty = honeypot only
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
       DEFAULT_LOCALE: ${DEFAULT_LOCALE}
       SUPABASE_URL: ${SUPABASE_URL}
       SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY}

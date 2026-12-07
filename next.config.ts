@@ -9,9 +9,14 @@ const isDev = process.env.NODE_ENV === "development";
 // emits inline bootstrap scripts and nonces would need proxy.ts support;
 // browsers ignore 'unsafe-inline' once a hash or nonce is present, so hashing
 // only the theme script would break hydration. Follow-up: nonce-based CSP.
+// Cloudflare Turnstile (human check on signup): applied globally because the
+// CSP is one static header; the script only loads where the widget renders.
+const turnstileHost = "https://challenges.cloudflare.com"
+
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} ${turnstileHost}`,
+  `frame-src ${turnstileHost}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "media-src 'self' blob:",

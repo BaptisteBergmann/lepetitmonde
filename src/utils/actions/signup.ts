@@ -9,6 +9,9 @@ import { sendWelcomeEmail } from '@/utils/email'
 import { getBabyAdminIds } from './access'
 import { notifyUsers } from './notify'
 import { isValidPasswordLength, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@/utils/password-policy'
+import { getClientIp } from '@/utils/client-ip'
+import { verifyHumanCheck } from '@/utils/human-check'
+import { headers } from 'next/headers'
 import { createUserProfile, findValidInvitation, grantInvitationAccess } from '@utils/invitations'
 
 export async function signup(formData: FormData) {
@@ -22,6 +25,17 @@ export async function signup(formData: FormData) {
 
   const contextLogger = logger.child({ function: signup.name })
   const tAuth = await getTranslations('auth')
+
+  // Before touching the invitation: cheap rejection of bots. Fail-open on a
+  // Cloudflare outage only, because the invite token already gates signup.
+  const humanCheck = await verifyHumanCheck(formData, getClientIp(await headers()), {
+    action: 'signup',
+    failOpen: true,
+  })
+  if (!humanCheck.ok) {
+    const tokenParam = typeof token === 'string' ? `token=${encodeURIComponent(token)}&` : ''
+    return redirect(`/invite?${tokenParam}message=${encodeURIComponent(tAuth('humanCheckFailed'))}`)
+  }
 
   // Re-checked here (not only on the invite page): the form posts the token
   // back, so it must be validated again before anything is created.

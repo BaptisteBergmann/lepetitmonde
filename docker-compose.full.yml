@@ -39,6 +39,9 @@ services:
       - "3000:3000"
     environment:
       SITE_URL: ${SITE_URL}
+      # Human check on signup; both empty = honeypot only
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
       DEFAULT_LOCALE: ${DEFAULT_LOCALE}
       # Internal Kong gateway address — resolvable by service name since `app`
       # joins the same Compose project/network as the included Supabase stack.

@@ -11,6 +11,9 @@ pnpm = "latest"
 
 [env]
 SITE_URL = "http://localhost:3000"
+# Cloudflare Turnstile (human check on signup); empty = honeypot only
+TURNSTILE_SITE_KEY = ""
+TURNSTILE_SECRET_KEY = ""
 DEFAULT_LOCALE = "fr"
 SUPABASE_URL = "http://localhost:8000"
 SUPABASE_PUBLISHABLE_KEY = ""

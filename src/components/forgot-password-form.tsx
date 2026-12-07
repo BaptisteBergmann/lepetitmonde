@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server"
+import { HumanCheck } from "@components/human-check"
 import { cn } from "@utils/utils"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -47,6 +48,8 @@ export async function ForgotPasswordForm({
                   required
                 />
               </Field>
+              {/* Honeypot only: no siteKey, so no Turnstile widget or script. */}
+              <HumanCheck action="forgot_password" locale="" />
               <Field>
                 <Button type="submit">{t("submit")}</Button>
               </Field>
