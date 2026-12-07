@@ -26,6 +26,30 @@ export async function assertIsAdminForUser(supabase: SupabaseClient, userId: str
   }
 }
 
+// Admin or contributor. Returns the level so callers can apply the contributor's own-only
+// rules (a contributor edits and deletes only the rows they created).
+export async function assertCanEditForUser(supabase: SupabaseClient, userId: string, babyId: string): Promise<'admin' | 'contributor'> {
+  const { data: access, error } = await supabase
+    .from('baby_access')
+    .select('access_level')
+    .eq('baby_id', babyId)
+    .eq('user_id', userId)
+    .single()
+
+  if (error || !access || (access.access_level !== 'admin' && access.access_level !== 'contributor')) {
+    throw await actionError('unauthorized')
+  }
+  return access.access_level
+}
+
+export async function assertCanEdit(supabase: SupabaseClient, babyId: string) {
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw await actionError('unauthorized')
+
+  const level = await assertCanEditForUser(supabase, user.id, babyId)
+  return { userId: user.id, level }
+}
+
 export async function assertIsAdmin(supabase: SupabaseClient, babyId: string) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) throw await actionError('unauthorized')
@@ -43,7 +67,7 @@ export async function getVisibleUserIds(babyId: string, circleIds: string[], exc
   return getVisibleUserIdsWith(await createClient(), babyId, circleIds, excludeUserId)
 }
 
-// Every member of a baby (viewer + admin), for content that isn't
+// Every member of a baby (viewer, contributor, admin), for content that isn't
 // circle-scoped at all — e.g. guess_questions, which any member can see
 // once approved.
 export async function getAllBabyMemberIds(babyId: string, excludeUserId?: string): Promise<string[]> {

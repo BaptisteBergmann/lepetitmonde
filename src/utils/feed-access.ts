@@ -24,6 +24,8 @@ import { assertCirclesInBabyWith } from '@utils/member-access'
 export type FeedViewer = {
   userId: string
   isAdmin: boolean
+  // Admin or contributor: may create content. Contributors only touch what they created.
+  isEditor: boolean
   circleIds: Set<string>
 }
 
@@ -48,9 +50,10 @@ export async function getFeedViewer(babyId: string): Promise<FeedViewer | null> 
   if (Array.isArray(access)) return null
 
   const isAdmin = access.access_level === 'admin'
+  const isEditor = access.access_level === 'admin' || access.access_level === 'contributor'
   const circleIds = new Set(await getUserCircleIds(babyId, user.id))
 
-  return { userId: user.id, isAdmin, circleIds }
+  return { userId: user.id, isAdmin, isEditor, circleIds }
 }
 
 export async function assertMember(babyId: string): Promise<FeedViewer> {
@@ -63,6 +66,31 @@ export async function assertAdmin(babyId: string): Promise<FeedViewer> {
   const viewer = await getFeedViewer(babyId)
   if (!viewer?.isAdmin) throw await actionError('unauthorized')
   return viewer
+}
+
+// Admin or contributor. Pair with assertCanModify for edits and deletes of existing items.
+export async function assertEditor(babyId: string): Promise<FeedViewer> {
+  const viewer = await getFeedViewer(babyId)
+  if (!viewer?.isEditor) throw await actionError('unauthorized')
+  return viewer
+}
+
+// Admins modify anything; a contributor only what they created. Fails like a hidden item
+// (`unauthorized`) so ids can't be probed.
+export function canModify(viewer: FeedViewer, createdBy: string | null | undefined) {
+  return viewer.isAdmin || (viewer.isEditor && !!createdBy && createdBy === viewer.userId)
+}
+
+export async function assertCanModify(viewer: FeedViewer, createdBy: string | null | undefined) {
+  if (!canModify(viewer, createdBy)) throw await actionError('unauthorized')
+}
+
+// Contributors must share with at least one of their own effective circles, so they can
+// always see what they posted and no visibility rule has to change. Admins are unrestricted.
+export async function assertContributorCircles(viewer: FeedViewer, circleIds: string[]) {
+  if (viewer.isAdmin) return
+  if (circleIds.length === 0) throw await actionError('contributorCircleRequired')
+  if (!circleIds.every((id) => viewer.circleIds.has(id))) throw await actionError('unauthorized')
 }
 
 export type VisiblePost = { id: string; created_by: string; circleIds: string[] }

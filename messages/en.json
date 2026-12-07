@@ -1389,7 +1389,9 @@
     "apiTokenLimitReached": "You have reached the limit of 10 tokens. Revoke one to create another.",
     "apiTokenNotFound": "Couldn't revoke the token.",
     "oauthGrantNotFound": "Connection not found.",
-    "exportBusy": "Many exports are running. Try again in a few minutes."
+    "exportBusy": "Many exports are running. Try again in a few minutes.",
+    "seatLimitReached": "This journal has no free contributor or admin seat left.",
+    "contributorCircleRequired": "Choose at least one of your circles."
   },
   "uploadApi": {
     "unauthenticated": "Not authenticated",

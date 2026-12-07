@@ -16,6 +16,7 @@ import { listEventsCore } from '@utils/events-core'
 import { listGrowthMeasurementsCore } from '@utils/health-core'
 import { getTrackerRangeCore } from '@utils/care-core'
 import { computeDayTotals, shiftDay, todayInZone, zonedDayBounds } from '@utils/care-time'
+import { isEditor } from '@utils/roles'
 import {
   bestPerMonth,
   chronological,
@@ -94,7 +95,7 @@ async function loadViewer(supabase: SupabaseClient, userId: string, babyId: stri
   const level = await getMemberAccess(supabase, userId, babyId)
   if (!level) return null
   const isAdmin = level === 'admin'
-  return { userId, isAdmin, circleIds: new Set(isAdmin ? [] : await getViewerCircleIds(supabase, userId, babyId)) }
+  return { userId, isAdmin, isEditor: isEditor(level), circleIds: new Set(isAdmin ? [] : await getViewerCircleIds(supabase, userId, babyId)) }
 }
 
 // One section failing must not take the page down: it is logged and left out.

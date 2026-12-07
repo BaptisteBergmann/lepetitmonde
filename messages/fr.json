@@ -1389,7 +1389,9 @@
     "apiTokenLimitReached": "Vous avez atteint la limite de 10 jetons. Révoquez-en un pour en créer un autre.",
     "apiTokenNotFound": "Impossible de révoquer le jeton.",
     "oauthGrantNotFound": "Connexion introuvable.",
-    "exportBusy": "Beaucoup d'exports sont en cours. Réessayez dans quelques minutes."
+    "exportBusy": "Beaucoup d'exports sont en cours. Réessayez dans quelques minutes.",
+    "seatLimitReached": "Ce journal n'a plus de place de contributeur ou d'admin disponible.",
+    "contributorCircleRequired": "Choisissez au moins un de vos cercles."
   },
   "uploadApi": {
     "unauthenticated": "Non authentifié",
