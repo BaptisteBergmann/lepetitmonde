@@ -78,7 +78,15 @@ export async function getTrackerDefaultTimeZoneCore(supabase: SupabaseClient, us
 // role (viewers too when the page role is viewer).
 export async function assertTrackerAccessForUser(supabase: SupabaseClient, userId: string, babyId: string) {
   if (typeof babyId !== 'string' || !ID_RE.test(babyId)) throw await actionError('unauthorized')
-  await assertPageAccessForUser(supabase, userId, babyId, 'tracker')
+  return assertPageAccessForUser(supabase, userId, babyId, 'tracker')
+}
+
+// A contributor edits or deletes only what they logged. Admins act on anything; viewers
+// (who only get here when an admin set the page to "Everyone") keep their old rights. Stopping
+// a running timer is deliberately not covered: timers are shared, and a nanny must be able to
+// stop the parent's.
+async function assertMayChangeEntry(level: string, userId: string, createdBy: string | null) {
+  if (level === 'contributor' && createdBy !== userId) throw await actionError('unauthorized')
 }
 
 function assertEventId(eventId: string) {
@@ -467,18 +475,19 @@ export async function createCareEventCore(supabase: SupabaseClient, userId: stri
 // no UPDATE grant, so sending it would fail the web edit.
 export async function updateCareEventCore(supabase: SupabaseClient, userId: string, babyId: string, eventId: string, input: CareEventInput): Promise<void> {
   const contextLogger = logger.child({ function: updateCareEventCore.name, babyId, eventId })
-  await assertTrackerAccessForUser(supabase, userId, babyId)
+  const level = await assertTrackerAccessForUser(supabase, userId, babyId)
   assertEventId(eventId)
 
   const { data: existing, error: fetchError } = await supabase
     .from('care_events')
-    .select('id, kind, ongoing')
+    .select('id, kind, ongoing, created_by')
     .eq('id', eventId)
     .eq('baby_id', babyId)
     .maybeSingle()
 
   if (fetchError) { contextLogger.error(fetchError, 'Error fetching care event'); throw fetchError }
   if (!existing) throw new CareValidationError('notFound')
+  await assertMayChangeEntry(level, userId, existing.created_by)
 
   // The kind can't change; it's taken from the stored row, not the payload.
   const fields = await validateCareFields(input, existing.kind, { ongoing: existing.ongoing, isUpdate: true })
@@ -521,8 +530,21 @@ export async function updateCareEventCore(supabase: SupabaseClient, userId: stri
 
 export async function deleteCareEventCore(supabase: SupabaseClient, userId: string, babyId: string, eventId: string): Promise<void> {
   const contextLogger = logger.child({ function: deleteCareEventCore.name, babyId, eventId })
-  await assertTrackerAccessForUser(supabase, userId, babyId)
+  const level = await assertTrackerAccessForUser(supabase, userId, babyId)
   assertEventId(eventId)
+
+  if (level === 'contributor') {
+    const { data: existing, error: fetchError } = await supabase
+      .from('care_events')
+      .select('created_by')
+      .eq('id', eventId)
+      .eq('baby_id', babyId)
+      .maybeSingle()
+
+    if (fetchError) { contextLogger.error(fetchError, 'Error fetching care event'); throw fetchError }
+    if (!existing) throw new CareValidationError('notFound')
+    await assertMayChangeEntry(level, userId, existing.created_by)
+  }
 
   const { data, error } = await supabase
     .from('care_events')

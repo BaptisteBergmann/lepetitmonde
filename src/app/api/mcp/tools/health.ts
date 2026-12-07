@@ -181,7 +181,7 @@ export function registerHealthTools(server: McpServer, ctx: ToolContext) {
       title: 'Add a growth measurement',
       description:
         'Logs a measurement session. Pass at least one of weightKg, lengthCm (lying length under 24 months, height after) and headCircumferenceCm. ' +
-        'measuredOn defaults to today in timeZone and cannot be in the future or before the birth date. Admins only.',
+        'measuredOn defaults to today in timeZone and cannot be in the future or before the birth date. Admins and contributors (contributors change only entries they added).',
       inputSchema: z.object({
         babyId,
         measuredOn: day.optional(),
@@ -207,7 +207,7 @@ export function registerHealthTools(server: McpServer, ctx: ToolContext) {
     'delete_growth_measurement',
     {
       title: 'Delete a growth measurement',
-      description: 'Permanently deletes a measurement (id from list_growth_measurements). This cannot be undone. Admins only.',
+      description: 'Permanently deletes a measurement (id from list_growth_measurements). This cannot be undone. Admins and contributors (contributors change only entries they added).',
       inputSchema: z.object({ babyId, measurementId: z.uuid().describe('Measurement id, from list_growth_measurements') }),
       annotations: { destructiveHint: true },
     },
@@ -238,7 +238,7 @@ export function registerHealthTools(server: McpServer, ctx: ToolContext) {
       description:
         'Records a vaccine shot already given. doseNumber is assigned automatically (next dose of that vaccine) when omitted. ' +
         'givenOn defaults to today in timeZone and cannot be in the future or before the birth date. vaccineLabel is required when vaccineCode is other. ' +
-        'Recording the same vaccine and dose twice is rejected. Admins only.',
+        'Recording the same vaccine and dose twice is rejected. Admins and contributors (contributors change only entries they added).',
       inputSchema: z.object({
         babyId,
         vaccineCode,
@@ -264,7 +264,7 @@ export function registerHealthTools(server: McpServer, ctx: ToolContext) {
     'delete_vaccination',
     {
       title: 'Delete a vaccination record',
-      description: 'Permanently deletes a vaccination record (id from list_vaccinations). This cannot be undone. Admins only.',
+      description: 'Permanently deletes a vaccination record (id from list_vaccinations). This cannot be undone. Admins and contributors (contributors change only entries they added).',
       inputSchema: z.object({ babyId, vaccinationId: z.uuid().describe('Vaccination id, from list_vaccinations') }),
       annotations: { destructiveHint: true },
     },

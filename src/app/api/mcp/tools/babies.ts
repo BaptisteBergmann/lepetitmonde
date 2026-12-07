@@ -17,7 +17,7 @@ export function registerBabyTools(server: McpServer, ctx: ToolContext) {
     'list_babies',
     {
       title: 'List babies',
-      description: 'Lists every baby you are a member of, with your accessLevel (admin or viewer) and the areas (todo, tracker, health, buy-list, calendar, inventory, anecdotes) you can use for it. Call this first to get a babyId.',
+      description: 'Lists every baby you are a member of, with your accessLevel (admin, contributor or viewer) and the areas (todo, tracker, health, buy-list, calendar, inventory, anecdotes) you can use for it. Call this first to get a babyId.',
       inputSchema: z.object({}),
       annotations: { readOnlyHint: true },
     },

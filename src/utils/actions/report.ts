@@ -17,7 +17,7 @@ export async function getReportDefaults(babyId: string): Promise<ReportDefaultsR
   const { data: { user } } = await getAuthUser()
   if (!user) throw await actionError('unauthenticated')
   const supabase = await createClient()
-  await assertHealthAccessForUser(supabase, user.id, babyId, { write: true })
+  await assertHealthAccessForUser(supabase, user.id, babyId, { write: 'profile' })
   if (!(await hasFeature(babyId, 'pediatrician_pdf'))) return { locked: true }
   return { locked: false, ...(await computeReportDefaults(supabase, user.id, babyId, await getRequestTimeZone())) }
 }

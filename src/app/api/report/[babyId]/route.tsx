@@ -55,7 +55,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ baby
   const supabase = await createClient()
   try {
     // Admin level: the report compiles health and tracker data into a portable file.
-    await assertHealthAccessForUser(supabase, user.id, babyId, { write: true })
+    await assertHealthAccessForUser(supabase, user.id, babyId, { write: 'profile' })
   } catch {
     log.warn('Rejected report: no admin access to the health page')
     return json({ error: 'forbidden' }, 403)

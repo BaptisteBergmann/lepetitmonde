@@ -60,17 +60,37 @@ const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const DEFAULT_LIST_LIMIT = 500
 
 // Health page enabled for this baby and the member's level allowed by its role. Writes
-// need the admin level on top, whatever the page role is (viewers can be given read access).
+// need more on top, whatever the page role is (viewers can be given read access):
+// 'profile' (birth date, sex, schedule, and the pediatrician report) needs admin, 'entry'
+// (measurements, vaccinations) needs admin or contributor.
 export async function assertHealthAccessForUser(
   supabase: SupabaseClient,
   userId: string,
   babyId: string,
-  opts: { write?: boolean } = {},
+  opts: { write?: 'profile' | 'entry' } = {},
 ) {
   if (typeof babyId !== 'string' || !ID_RE.test(babyId)) throw await actionError('unauthorized')
   const level = await assertPageAccessForUser(supabase, userId, babyId, 'health')
-  if (opts.write && level !== 'admin') throw await actionError('unauthorized')
+  if (opts.write === 'profile' && level !== 'admin') throw await actionError('unauthorized')
+  if (opts.write === 'entry' && level !== 'admin' && level !== 'contributor') throw await actionError('unauthorized')
   return level
+}
+
+// A contributor changes only the rows they created (RLS says the same for the cookie client;
+// the MCP endpoint uses the service role, so the app has to).
+async function assertMayChangeRow(
+  supabase: SupabaseClient,
+  table: 'growth_measurements' | 'vaccinations',
+  level: string,
+  userId: string,
+  babyId: string,
+  id: string,
+) {
+  if (level !== 'contributor') return
+  const { data, error } = await supabase.from(table).select('created_by').eq('id', id).eq('baby_id', babyId).maybeSingle()
+  if (error) throw error
+  if (!data) throw new HealthValidationError('notFound')
+  if (data.created_by !== userId) throw await actionError('unauthorized')
 }
 
 function assertRowId(id: string) {
@@ -229,7 +249,7 @@ export async function upsertHealthProfileCore(
   tz: string,
 ): Promise<void> {
   const contextLogger = logger.child({ function: upsertHealthProfileCore.name, babyId })
-  await assertHealthAccessForUser(supabase, userId, babyId, { write: true })
+  await assertHealthAccessForUser(supabase, userId, babyId, { write: 'profile' })
   const patch = validateProfileFields(input, todayInZone(tz))
 
   const { error: insertError } = await supabase
@@ -259,7 +279,7 @@ export async function createGrowthMeasurementCore(
   tz: string,
 ): Promise<void> {
   const contextLogger = logger.child({ function: createGrowthMeasurementCore.name, babyId })
-  await assertHealthAccessForUser(supabase, userId, babyId, { write: true })
+  await assertHealthAccessForUser(supabase, userId, babyId, { write: 'entry' })
   const profile = await loadProfile(supabase, babyId)
   const fields = validateGrowthFields(input, { today: todayInZone(tz), birthDate: profile.birth_date })
 
@@ -281,8 +301,9 @@ export async function updateGrowthMeasurementCore(
   tz: string,
 ): Promise<void> {
   const contextLogger = logger.child({ function: updateGrowthMeasurementCore.name, babyId, id })
-  await assertHealthAccessForUser(supabase, userId, babyId, { write: true })
+  const level = await assertHealthAccessForUser(supabase, userId, babyId, { write: 'entry' })
   assertRowId(id)
+  await assertMayChangeRow(supabase, 'growth_measurements', level, userId, babyId, id)
   const profile = await loadProfile(supabase, babyId)
   const fields = validateGrowthFields(input, { today: todayInZone(tz), birthDate: profile.birth_date })
 
@@ -304,8 +325,9 @@ export async function updateGrowthMeasurementCore(
 
 export async function deleteGrowthMeasurementCore(supabase: SupabaseClient, userId: string, babyId: string, id: string): Promise<void> {
   const contextLogger = logger.child({ function: deleteGrowthMeasurementCore.name, babyId, id })
-  await assertHealthAccessForUser(supabase, userId, babyId, { write: true })
+  const level = await assertHealthAccessForUser(supabase, userId, babyId, { write: 'entry' })
   assertRowId(id)
+  await assertMayChangeRow(supabase, 'growth_measurements', level, userId, babyId, id)
 
   const { data, error } = await supabase
     .from('growth_measurements')
@@ -333,7 +355,7 @@ export async function createVaccinationCore(
   tz: string,
 ): Promise<void> {
   const contextLogger = logger.child({ function: createVaccinationCore.name, babyId })
-  await assertHealthAccessForUser(supabase, userId, babyId, { write: true })
+  await assertHealthAccessForUser(supabase, userId, babyId, { write: 'entry' })
   const profile = await loadProfile(supabase, babyId)
   const fields = validateVaccinationFields(input, { today: todayInZone(tz), birthDate: profile.birth_date })
 
@@ -383,8 +405,9 @@ export async function updateVaccinationCore(
   tz: string,
 ): Promise<void> {
   const contextLogger = logger.child({ function: updateVaccinationCore.name, babyId, id })
-  await assertHealthAccessForUser(supabase, userId, babyId, { write: true })
+  const level = await assertHealthAccessForUser(supabase, userId, babyId, { write: 'entry' })
   assertRowId(id)
+  await assertMayChangeRow(supabase, 'vaccinations', level, userId, babyId, id)
   const profile = await loadProfile(supabase, babyId)
   const fields = validateVaccinationFields(input, { today: todayInZone(tz), birthDate: profile.birth_date })
 
@@ -408,8 +431,9 @@ export async function updateVaccinationCore(
 
 export async function deleteVaccinationCore(supabase: SupabaseClient, userId: string, babyId: string, id: string): Promise<void> {
   const contextLogger = logger.child({ function: deleteVaccinationCore.name, babyId, id })
-  await assertHealthAccessForUser(supabase, userId, babyId, { write: true })
+  const level = await assertHealthAccessForUser(supabase, userId, babyId, { write: 'entry' })
   assertRowId(id)
+  await assertMayChangeRow(supabase, 'vaccinations', level, userId, babyId, id)
 
   const { data, error } = await supabase
     .from('vaccinations')

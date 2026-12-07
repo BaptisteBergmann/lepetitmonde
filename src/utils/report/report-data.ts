@@ -292,7 +292,7 @@ export async function computeReportDefaults(
   babyId: string,
   tz: string,
 ): Promise<ReportDefaults> {
-  await assertHealthAccessForUser(supabase, userId, babyId, { write: true })
+  await assertHealthAccessForUser(supabase, userId, babyId, { write: 'profile' })
   const today = todayInZone(tz)
   const yesterday = shiftDay(today, -1)
   const oldest = shiftDay(today, -(REPORT_MAX_SPAN_DAYS - 1))
