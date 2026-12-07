@@ -4,25 +4,34 @@ Status: planning
 
 ## Pricing Tiers
 
-| | Free | Pro | Family |
-|---|---|---|---|
-| Price | $0 | **$5/mo** or **$49/yr** | **$8/mo** or **$79/yr** |
-| EUR pricing | — | **4.99€/mo** or **49€/yr** | **7.99€/mo** or **79€/yr** |
-| Babies | 1 | 3 | Unlimited |
-| Storage | 500 MB (~200 photos) | 10 GB | 50 GB |
-| Circle members | 3 | 10 | Unlimited |
-| AI features (MCP, digests)¹ | — | Yes | Yes |
-| Priority support | — | — | Yes |
-| Data export | JSON only | JSON + PDF | JSON + PDF + photobook |
+| | Free | Pro |
+|---|---|---|
+| Price (EUR) | 0 € | **4.99 €/mo** or **49 €/yr** |
+| Price (USD / CAD) | $0 | $4.99/mo or $49/yr · CA$6.99/mo or CA$69/yr (to confirm, `billing.md`) |
+| Founding offer | — | 39 € first year (annual), before birth + 14 days, also on gifts (`founding-offer.md`) |
+| Babies (owned) | 1 | Unlimited |
+| Admins per baby | 2 | Unlimited |
+| Contributors | — | Unlimited |
+| Viewers | Unlimited | Unlimited |
+| Circles per baby | 2 | Unlimited |
+| Storage (all the owner's babies) | 1 GB | 50 GB |
+| MCP / API access¹ | — | Yes |
+| Recaps, On this day, sleep window, pediatrician PDF | Free subset | Full |
+| Data export (JSON + media) | Yes | Yes |
 
-¹ SaaS only. Self-hosted installs (billing off) get MCP for free.
+¹ SaaS only. Self-hosted installs (billing off) get everything, including MCP, with no limits.
+
+Pro attaches to the baby's owner and covers all their babies; a circle member can gift it
+(`gift-pro.md`). No free trial. Currency: CAD in Canada (country detection), otherwise
+EUR for French, USD for English. Stripe Tax on. Decided 2026-12-07; implementation in
+`billing.md`.
 
 ### Rationale
 
 - **$5 not $7:** competitors (Huckleberry, Baby Tracker) charge $5-6/mo. $7 is upper end with no brand recognition.
 - **$49/yr (~$4.08/mo):** 2 months free nudges annual adoption; locks in retention through sleep-deprived months.
-- **$8 Family tier:** captures "both grandparents want full access" households; anchors $5 as the obvious deal.
-- **Free tier is marketing, not revenue:** 500 MB ≈ 2-3 months of photos, enough to hook but limited enough to convert.
+- **One paid tier (2026-12-07):** the Family tier was dropped; Pro is unlimited on babies, admins, contributors and circles, so a second tier had little left to sell.
+- **Free tier is marketing, not revenue:** 1 GB ≈ 3-5 months of photos, enough to hook but limited enough to convert; contributors and a second baby are the other triggers.
 - **Apple IAP tax:** net ~$4.25/mo on $5 tier through iOS (15% small business program). Push web signups.
 
 ---

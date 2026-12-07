@@ -43,6 +43,10 @@ every family's data via PostgREST. Open signup and social login
 
 ### 2. Rate limiting & abuse prevention
 
+**Superseded by `abuse-protection.md` (2026-12-07)**, which maps every item below
+to a step (table "Mapping of `saas-pre-launch.md` #2"). Kept here as the original
+checklist; tick items as that plan ships them.
+
 Free tier invites bot signups and storage abuse. Needed before any public-facing
 signup form.
 
@@ -72,20 +76,7 @@ signup form.
 
 ### 3. Backup & disaster recovery
 
-SaaS = responsible for baby photos. Non-negotiable.
-
-- [ ] Daily automated DB backups (Supabase Pro includes this — verify config)
-- [ ] Backup copy of every photo/video in OVH Object Storage **One Zone
-      Infrequent Access** (CA$0.00584/GiB/mo + CA$0.00584/GiB retrieval, 30-day
-      minimum billed; ≈ US$20/mo at 1K paid users), in a **different Canadian
-      datacenter** than the main BHS bucket (Toronto if OVH offers Object Storage
-      there; a same-zone backup doesn't survive a site loss). Not Active/Cold
-      Archive: multi-zone only, so they'd leave Canada
-- [ ] Copy on upload (or a nightly sync job); deletes propagate to the backup
-      bucket right away for GDPR erasure (the 30-day minimum is only billing)
-- [ ] Document retention and purge backup objects on account deletion
-- [ ] Documented restore procedure (DB + storage)
-- [ ] Test the restore procedure once before launch
+Superseded by `backups.md` (2026-12-07).
 
 ---
 
@@ -131,11 +122,7 @@ static/ISR output) and the CSP header moves from `next.config.ts` into
 
 ### 7. Uptime monitoring & alerting
 
-Parents logging a 3am feed and hitting a 500 is a churn event.
-
-- [ ] UptimeRobot (free tier) or equivalent for uptime checks
-- [ ] Alert channel (email or push) for downtime
-- [ ] Sentry alert rules for error spikes
+Superseded by `monitoring.md` (2026-12-07).
 
 ---
 
@@ -161,13 +148,7 @@ then ~4–5× OVH/R2 at 1K paid ($287 vs ~$64–71/mo). Launching on object stor
 also avoids a live migration of every family's photos later. (R2 was picked
 first, then dropped the same day: no Canada jurisdiction.)
 
-- [ ] Storage backend switch (env var): S3-compatible (OVH BHS on the SaaS; R2 or
-      OVH France for a future EU stack), Supabase Storage stays
-      the default for self-hosted installs. Needs its own plan (upload route,
-      `/api/storage/[babyId]` proxy, thumbnails, copy helpers, bucket creation,
-      share links)
-- [ ] Storage usage tracked on upload/delete in the DB (works for both
-      backends), not computed from `storage.objects`
+Superseded by `s3-storage.md` (2026-12-07). Usage metering stays in `saas-polish.md` → Data model.
 
 ### 11. Defer demo/sandbox mode
 

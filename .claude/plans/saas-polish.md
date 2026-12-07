@@ -14,12 +14,15 @@ Security and operations items are owned elsewhere and are only referenced here:
 | RLS stopgap (revoke anon grants) | `saas-pre-launch.md` #1 |
 | Full RLS rollout (12 batches) | `rls.md` (owned by someone else) |
 | Revoke anon EXECUTE on RLS helpers | `saas-pre-launch.md` #5 |
-| Rate limiting, abuse prevention, "verified email before writes" | `saas-pre-launch.md` #2 |
+| Rate limiting, abuse prevention, bans | `abuse-protection.md` (supersedes `saas-pre-launch.md` #2); "verified email before writes" is `open-signup.md` step 7 |
+| Account deletion | `account-deletion.md` (supersedes #13 below) |
 | Backup & disaster recovery | `saas-pre-launch.md` #3 |
 | CSP nonce / moving CSP into `src/proxy.ts` | `saas-pre-launch.md` #6 |
 | Uptime monitoring & alerting | `saas-pre-launch.md` #7 |
 | Storage backend (OVH Object Storage BHS for SaaS, decided 2026-12-06) | `saas-pre-launch.md` #10 |
 | Pricing tiers & limits (source of truth) | `saas-pricing.md` |
+| Open signup, email verification, social login (#4, #5, signup parts of #2) | `open-signup.md` |
+| Onboarding wizard, `createBaby`, empty states (#7, #17) | `onboarding.md` |
 
 Items in this plan that depend on those are marked **Blocked by**.
 
@@ -40,6 +43,7 @@ From planning conversation 2026-11-06:
 - **Landing page**: Freemium model — "Free to start" + separate /pricing page
 - **Billing**: Stripe integration for launch, **no free trial**
 - **Onboarding**: Guided wizard (create baby → photo → invite partner → choose plan)
+  — revised in `onboarding.md`: create baby → invite partner → choose plan (billing only), no photo step
 - **Legal**: Full package (privacy policy, ToS, cookie consent, account deletion, data export)
 - **UX gaps**: Comprehensive pass (error handling + auth flow + empty states)
 - **Timeline**: Ship when ready, no fixed date
@@ -65,8 +69,10 @@ From planning conversation 2026-11-06:
    portability applies to everyone, so default: JSON + photos for all tiers;
    PDF/photobook is a separate post-launch paid feature. Confirm and update
    `saas-pricing.md`.
-4. **Self-hosted baby creation**: may users of an invite-only (open signup off)
-   install create babies via `/onboarding`? Default: yes for any logged-in user.
+4. ~~**Self-hosted baby creation**~~ — decided 2026-12-07: with open signup off,
+   only instance admins (`INSTANCE_ADMIN_EMAILS`) create babies; invitees only
+   join. With open signup on, any verified user can create their first baby.
+   See `onboarding.md`.
 
 ---
 
@@ -79,9 +85,11 @@ New functions: `REVOKE EXECUTE ... FROM anon, public`. Regenerate
 
 - [ ] `babies.owner_id uuid references auth.users` — backfill from the oldest
       admin `baby_access` row per baby; `NOT NULL` after backfill; written only
-      by the service role (no client UPDATE path)
-- [ ] `invitations.role` (`admin | viewer`, default `viewer`) so the wizard can
-      invite a partner as admin
+      by the service role (no client UPDATE path) — **superseded by `onboarding.md`**
+- [ ] ~~`invitations.role` (`admin | viewer`, default `viewer`) so the wizard can
+      invite a partner as admin~~ — superseded: `invitations.role` shipped as
+      `viewer | contributor` (contributor role, admin only by promotion); see
+      `onboarding.md` open question 1
 - [ ] `subscriptions` table (`user_id` PK/FK — unique, `plan` enum, `stripe_customer_id`,
       `stripe_subscription_id`, `status`, `current_period_end`, timestamps).
       `SELECT` own row for `authenticated`; writes only via service role from
@@ -95,16 +103,17 @@ New functions: `REVOKE EXECUTE ... FROM anon, public`. Regenerate
       anon, authenticated`, `GRANT EXECUTE` to `service_role` only (otherwise it
       is a usage oracle for any baby: the baseline default privileges grant anon
       EXECUTE on new functions)
-- [ ] `users.terms_accepted_at timestamptz`
-- [ ] `users.deletion_requested_at timestamptz` (soft-delete flag)
+- [ ] `users.terms_accepted_at timestamptz` — **superseded by `open-signup.md`**
+- [ ] ~~`users.deletion_requested_at timestamptz`~~ replaced by the
+      `account_deletion_requests` table in `account-deletion.md`
 - [x] ~~`users.last_export_at`~~ replaced by the `data_exports` table
       (`data-export.md`, `20261206150000_data_exports.sql`)
 - [ ] Limit checks that count rows (`baby`, `member`) run as **check + insert
       in one locked SQL function** (service role only) so two concurrent
-      creates can't both pass
+      creates can't both pass (`baby`: `create_baby` in `onboarding.md`)
 - [ ] `users` profile row for every new user: DB trigger on `auth.users`
       insert (preferred over per-flow `createUserProfile`, which today only runs
-      in the invite flow — `src/utils/invitations.ts`)
+      in the invite flow — `src/utils/invitations.ts`) — **superseded by `open-signup.md`**
 
 ---
 
@@ -126,6 +135,7 @@ vars read at request time.
 | `POSTHOG_KEY`, `POSTHOG_HOST` | PostHog (public by nature; passed to the client at runtime as props) |
 | `ENABLE_LANDING=true` | Landing page for unauthenticated `/` |
 | `ENABLE_OPEN_SIGNUP=true` | Public `/signup`; off = invite-only (current behavior) |
+| `INSTANCE_ADMIN_EMAILS` | Who may create babies when open signup is off (`onboarding.md`) |
 
 - [ ] `src/utils/features.ts` — `import 'server-only'`; `getFeatures()` reads
       `process.env` at call time and calls `await connection()` (`next/server`)
@@ -159,11 +169,12 @@ Already done today: session refresh, logged-in users bounced from `/login` and
 - [ ] When `landing` is on, let **exact** `pathname === '/'` through for
       signed-out users (never add `'/'` to the `startsWith` list — it would
       make every route public)
-- [ ] When `openSignup` is on, `/signup` without `token` is public and
-      auth-only; `/signup?token=` must keep reaching `/invite`
-- [ ] Reuse `safeRedirectPath` / `toSiteUrl(next, SITE_URL)` in
-      `/auth/callback` and the new signup action — never the request origin or
-      `x-forwarded-host`
+- [ ] ~~When `openSignup` is on, `/signup` without `token` is public and
+      auth-only; `/signup?token=` must keep reaching `/invite`~~ —
+      **superseded by `open-signup.md`**
+- [ ] ~~Reuse `safeRedirectPath` / `toSiteUrl(next, SITE_URL)` in
+      `/auth/callback` and the new signup action~~ — **superseded by
+      `open-signup.md`**
 - [ ] Never put a protected page under `/auth*` (public by prefix in
       `ALWAYS_PUBLIC_PATHS`)
 
@@ -182,6 +193,9 @@ Today `resolveLocale()` (`src/i18n/config.ts`) reads only `DEFAULT_LOCALE`.
 ## Phase B — Core SaaS
 
 ### 4. Open signup + email verification
+
+**Superseded by `open-signup.md` (2026-12-07).** The items below are kept for
+history only; that plan is the source of truth.
 
 **Blocked by:** full RLS rollout (`rls.md` B1–B12, see Launch gate) and rate
 limiting (`saas-pre-launch.md` #2). Do not enable `ENABLE_OPEN_SIGNUP` on any
@@ -230,6 +244,9 @@ cannot scope it. Turning it on also changes the **invite** signup flow:
       error codes
 
 ### 5. Social login (Google + Apple)
+
+**Superseded by `open-signup.md` (2026-12-07).** The items below are kept for
+history only; that plan is the source of truth.
 
 Gated by `socialLogin`. **Blocked by** the same items as #4: Supabase creates a
 user on first Google/Apple sign-in regardless of `ENABLE_OPEN_SIGNUP`, so social
@@ -289,8 +306,9 @@ New dependency: `stripe`.
 
 **Enforcement (billing on only):**
 - [ ] `src/utils/plan-limits.ts`: `checkLimit(ownerId, kind)`; returns
-      unlimited when billing is off. Kinds and call sites:
-  - `baby` — in `createBaby` (#7)
+      unlimited when billing is off (except the open-signup default quota, see
+      `open-signup.md`). Kinds and call sites:
+  - `baby` — in `createBaby` (`onboarding.md`)
   - `storage` — in `src/app/api/upload/route.ts` **before** streaming, using
     `Content-Length` plus the existing per-request cap (videos stream up to
     500 MB); returns 402 + `limit_reached` JSON. Also count generated
@@ -301,7 +319,7 @@ New dependency: `stripe`.
     since single-use links can be minted in advance
   - `invite_email` — cap invite emails per user per day, verified users only
     (today any user can make the app email any address with a baby name they
-    choose — spam relay)
+    choose — spam relay). Base limiter now in `open-signup.md`
   - `api_token` — MCP / API access is Pro/Family only (decided 2026-12-06).
     Billing off (self-hosted) = no gate, current behavior. Billing on:
     `createApiToken` and the OAuth consent require the user to have access to
@@ -313,8 +331,14 @@ New dependency: `stripe`.
 - [ ] Downgrade: over-limit data stays readable; only new creates are blocked
 - [ ] Upgrade prompt UI on `limit_reached`
 - [ ] Settings: usage + subscription section
+- [ ] Onboarding plan step (`/onboarding/[babyId]/plan`, slot reserved in
+      `onboarding.md` step 7; content per `saas-early-conversion.md` lever 6)
 
 ### 7. Guided onboarding wizard
+
+**Superseded by `onboarding.md` (2026-12-07).** The items below are kept for
+history only; that plan is the source of truth (photo step dropped, partner
+invited as contributor, only instance admins create babies when open signup is off).
 
 The app has **no way to create a baby** today (`src/utils/actions/baby.ts`
 only reads). The existing `src/app/baby/[babyId]/onboarding` page is the
@@ -416,31 +440,10 @@ dependency: `posthog-js`.
 
 ### 13. Account deletion
 
-Hard delete is a **manual admin task** at launch.
-
-- [ ] "Delete my account" in settings, confirmation dialog listing
-      consequences. Re-auth: `reauthenticate()` nonce for password users;
-      sign-in within the last 5 minutes for social-only users
-- [ ] Request (soft delete) cuts **all** access immediately, not just the
-      session:
-  - revoke `api_tokens` and OAuth grants
-  - global sign-out / ban the user in GoTrue
-  - delete push subscriptions
-  - revoke `album_shares` for babies that will be deleted
-  - remove the user's `baby_access` rows (the existing trigger in
-    `20261027090000_create_api_tokens.sql` then revokes tokens)
-  - cancel the Stripe subscription (billing on)
-  - set `deletion_requested_at`, confirmation email via Resend
-- [ ] Token resolvers (`src/utils/api-token.ts`, OAuth) reject soft-deleted or
-      banned users
-- [ ] Cancellation within 30 days = admin restores on request (access was
-      revoked, so "log in to cancel" doesn't work)
-- [ ] Documented admin procedure / script (service role): for babies the user
-      owns where they are the sole admin, delete baby rows and the baby's
-      bucket; for others, remove their `baby_access` and transfer ownership to
-      another admin; purge object versions if versioning is on
-      (`saas-pre-launch.md` #3); then `auth.admin.deleteUser`
-- [ ] Admin list of pending deletion requests (existing admin page)
+Superseded by `account-deletion.md` (2026-12-07): 30-day grace period the user can
+cancel by logging in (instead of ban + admin restore), per-baby transfer or
+deletion, Stripe and gift handling, deletion register for backups, instance-admin
+purge page.
 
 ### 14. Data export
 
@@ -481,6 +484,8 @@ Baby pages and `(auth)/oauth/authorize` are covered.
 
 ### 17. Empty states
 
+**Superseded by `onboarding.md` (2026-12-07)**, steps 8–10.
+
 - [ ] Audit feed, albums, anecdotes, buy-list, calendar, health, inventory,
       todo, tracker, guess
 - [ ] Each: icon + text + primary CTA ("Add your first…")
@@ -503,9 +508,9 @@ Baby pages and `(auth)/oauth/authorize` are covered.
 ```
 Phase A — Plumbing:   Data migrations (owner_id, profile trigger)
                       1. Feature flags   2. Auth routing   3. Per-request locale
-Phase B — Core SaaS:  7. createBaby + onboarding (useful even self-hosted)
-                      4. Signup (blocked by RLS stopgap + rate limiting)
-                      5. Social login    6. Billing
+Phase B — Core SaaS:  7. createBaby + onboarding (useful even self-hosted) → onboarding.md
+                      4. Signup (blocked by RLS stopgap + rate limiting) → open-signup.md
+                      5. Social login → open-signup.md    6. Billing
 Phase C — Conversion/Legal: 8-9 landing + pricing   10-12 legal/consent   13-14 deletion/export
 Phase D — Polish:     15-19 (independent; can start any time)
 ```

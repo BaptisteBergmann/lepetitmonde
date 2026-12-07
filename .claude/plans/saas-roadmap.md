@@ -6,23 +6,26 @@ Open-source the self-hosted version (marketing engine + community) while running
 hosted SaaS for non-technical parents. Native iOS and Android apps built as separate
 codebases (SwiftUI / Jetpack Compose) sharing the same Supabase backend.
 
-Revenue model: freemium with three tiers:
+Revenue model: freemium with two tiers (decided 2026-12-07; source of truth is
+`saas-pricing.md`, implementation in `billing.md`):
 
-| | Free | Pro | Family |
-|---|---|---|---|
-| Price | $0 | $5/mo or $49/yr | $8/mo or $79/yr |
-| EUR | — | 4.99€/mo or 49€/yr | 7.99€/mo or 79€/yr |
-| Babies | 1 | 3 | Unlimited |
-| Storage | 500 MB (~200 photos) | 10 GB | 50 GB |
-| Circle members | 3 | 10 | Unlimited |
-| AI (MCP, digests) | — | Yes | Yes |
-| Priority support | — | — | Yes |
-| Data export | JSON only | JSON + PDF | JSON + PDF + photobook |
+| | Free | Pro |
+|---|---|---|
+| Price | 0 € / $0 | 4.99 €/mo or 49 €/yr (USD and CAD in `saas-pricing.md`) |
+| Babies (owned) | 1 | Unlimited |
+| Admins per baby | 2 | Unlimited |
+| Contributors | — | Unlimited |
+| Viewers | Unlimited | Unlimited |
+| Circles per baby | 2 | Unlimited |
+| Storage | 1 GB | 50 GB |
+| AI (MCP) | — | Yes (free on self-hosted) |
+| Data export (JSON + media) | Yes | Yes |
 
-**Why $5/mo:** competitors (Huckleberry, Baby Tracker) charge $5-6/mo. $49/yr (~$4.08/mo)
-gives 2 months free and locks in retention. $8 Family tier captures multi-generational
-households and anchors $5 as the obvious deal. Free tier (500 MB ≈ 2-3 months of photos)
-hooks users, limits drive conversion.
+**Why 4.99 €/mo:** competitors (Huckleberry, Baby Tracker) charge $5-6/mo. 49 €/yr gives
+2 months free and locks in retention. Pro covers all the owner's babies and can be gifted
+by the circle; a founding offer (39 € first year, before birth + 14 days) pulls the
+purchase into pregnancy. Free (1 GB, 2 admins, 2 circles) hooks users, limits drive
+conversion. No free trial.
 
 ---
 
@@ -42,13 +45,14 @@ hooks users, limits drive conversion.
 ### 0.2 Billing (Stripe)
 - [ ] Stripe integration: Checkout for signup, Customer Portal for self-service,
       webhooks for plan changes.
-- [ ] Tables: `subscriptions` (mirrors Stripe state), `stripe_events` (webhook
-      idempotency). Usage is computed (storage function / row counts), not stored —
-      see `saas-polish.md` #6.
+- [ ] Tables: `billing_customers`, `subscriptions` (mirrors Stripe state),
+      `stripe_events` (webhook idempotency), `storage_usage` (per-object byte ledger) —
+      see `billing.md`.
 - [ ] Server-side plan enforcement: middleware or helper that checks limits before
       mutations (photo upload, baby creation, circle invites).
-- [ ] Enforce tier limits per the pricing table in Strategy (Free: 1 baby / 500 MB /
-      3 circles / no AI; Pro: 3 babies / 10 GB / 10 circles / AI; Family: unlimited).
+- [ ] Enforce tier limits per the pricing table in Strategy (Free: 1 baby / 1 GB /
+      2 admins per baby / 2 circles / no contributors / no AI; Pro: unlimited, 50 GB) —
+      see `billing.md`.
 
 ### 0.3 Onboarding & empty states
 - [ ] Guided onboarding flow: add baby → upload first photo → invite partner →
@@ -70,12 +74,12 @@ hooks users, limits drive conversion.
 **Goal:** paying customers on the web app.
 
 ### 1.1 Landing page & marketing site
-- [ ] Marketing site (can be a separate Next.js app or pages in the same app under
-      `/` for logged-out users).
-- [ ] Hero: screenshot + "The baby journal your family will actually use."
-- [ ] Feature grid, pricing table, testimonials (recruit beta families).
+
+Landing at `/` for logged-out users and `/pricing`: see `public-pages.md`.
+
 - [ ] SEO pages: "best baby tracker app", "baby journal for parents", localized
-      for FR/EN.
+      for FR/EN (not covered by `public-pages.md`).
+- [ ] Testimonials: recruit beta families; added to the landing only once real.
 
 ### 1.2 Hosted infrastructure
 
@@ -115,11 +119,12 @@ question (see Data residency below) calls for it.
 - [ ] Install prompt / add-to-homescreen nudge after 3rd visit.
 
 ### 1.4 GDPR / Legal
-- [ ] Privacy policy (children's data — strict in EU, COPPA in US).
-- [ ] Terms of service.
-- [ ] Data export (full JSON + photos zip).
-- [ ] Account deletion (hard delete, not soft).
-- [ ] Cookie consent (if adding analytics).
+
+- [ ] Privacy policy and terms of service: see `public-pages.md` (children's and
+      health data, processors, affiliate disclosure, lawyer review).
+- [x] Data export (full JSON + photos zip): `data-export.md`.
+- [ ] Account deletion: `saas-polish.md` #13.
+- [ ] Cookie consent (if adding analytics): `saas-polish.md` #12.
 - [ ] DPA with Supabase if using their cloud.
 
 ### 1.5 Open-source release (post-launch)
@@ -294,9 +299,9 @@ Summary of the 2026-12-06 review (not legal advice — confirm in the legal revi
   happens and the name proves to be friction.
 - **Native vs. Capacitor**: native (SwiftUI + Kotlin) — AI can maintain the
   codebases, and the UX ceiling is higher.
-- **Pricing at $5/mo not $7:** baby tracker competitors charge $5-6/mo. $49/yr annual
-  plan (~$4.08/mo) locks in retention through sleep-deprived months. $8 Family tier
-  captures multi-generational households. Break-even at ~13 paid users.
+- **Pricing at 4.99 €/mo not 7:** baby tracker competitors charge $5-6/mo. 49 €/yr annual
+  plan locks in retention through sleep-deprived months. Single Pro tier, no Family
+  (2026-12-07, `saas-pricing.md`). Break-even at ~13 paid users.
 - **Apple IAP budget:** 15% cut (small business program) on est. 40% of paid users
   coming through iOS. Push web signups and annual plans to reduce the IAP drag. DMA
   web-checkout loophole is upside, not the baseline plan.
