@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `3cf97ae` feat(feed): let contributors post, run polls and stories, own items only
 - `fb42cf5` feat(roles): add editor guards, contributor circle rule and the seat check
 - `bc80875` fix(access): compare roles by rank instead of exact match
 - `7965197` feat(roles): add the contributor role (enum, is_baby_editor, health policies, invitation role)
