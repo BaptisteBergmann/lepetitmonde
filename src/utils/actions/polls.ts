@@ -8,7 +8,7 @@ import { getDisplayName } from '../users'
 import { logger } from '../logger'
 import { actionError } from './errors'
 import { FEED_LIMITS, normalizeText } from '@utils/feed-validation'
-import { assertAdmin, assertMember, assertOptionInPoll, assertPollVisible, assertPostVisible, findVisiblePost } from '@utils/feed-access'
+import { assertCanModifyPost, assertEditor, assertMember, assertOptionInPoll, assertPollVisible, findVisiblePost } from '@utils/feed-access'
 
 async function assertValidOptions(options: string[]) {
   if (!Array.isArray(options)) throw await actionError('pollOptionsCount')
@@ -24,7 +24,8 @@ export async function createPoll(postId: string, babyId: string, question: strin
   const supabase = await createClient()
   const contextLogger = logger.child({ function: createPoll.name, postId, babyId })
 
-  await assertPostVisible(postId, babyId, await assertAdmin(babyId))
+  // Ownership of a poll is the ownership of its post.
+  await assertCanModifyPost(postId, babyId)
 
   const trimmedQuestion = await normalizeText(question, FEED_LIMITS.pollQuestion, { requiredKey: 'pollQuestionRequired' })
   const trimmedOptions = await assertValidOptions(options)
@@ -39,7 +40,7 @@ export async function createPoll(postId: string, babyId: string, question: strin
     // polls has UNIQUE(post_id). If the first call landed but its response
     // was lost, the modal's retry hits that constraint: rewrite the existing
     // poll with what the user just submitted instead of failing for good.
-    // updatePoll repeats the admin and visibility checks and still refuses
+    // updatePoll repeats the editor, ownership and visibility checks and still refuses
     // a poll that already has votes.
     if (error.code === '23505') {
       const { data: existing, error: existingError } = await supabase
@@ -88,8 +89,9 @@ export async function updatePoll(pollId: string, postId: string, babyId: string,
 
   // Must run before the vote count and the options delete below, which are
   // scoped by pollId alone.
-  const { poll } = await assertPollVisible(pollId, babyId, await assertAdmin(babyId))
+  const { poll } = await assertPollVisible(pollId, babyId, await assertEditor(babyId))
   if (poll.post_id !== postId) throw await actionError('unauthorized')
+  await assertCanModifyPost(postId, babyId)
 
   const { count: voteCount, error: voteCountError } = await supabase
     .from('poll_votes')
@@ -128,8 +130,9 @@ export async function deletePoll(pollId: string, postId: string, babyId: string)
   const supabase = await createClient()
   const contextLogger = logger.child({ function: deletePoll.name, pollId, postId, babyId })
 
-  const { poll } = await assertPollVisible(pollId, babyId, await assertAdmin(babyId))
+  const { poll } = await assertPollVisible(pollId, babyId, await assertEditor(babyId))
   if (poll.post_id !== postId) throw await actionError('unauthorized')
+  await assertCanModifyPost(postId, babyId)
 
   const { error } = await supabase
     .from('polls')

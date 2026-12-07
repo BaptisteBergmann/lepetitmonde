@@ -127,6 +127,14 @@ export async function assertPostVisible(postId: string, babyId: string, viewer?:
   return found
 }
 
+// Edit/delete gate for a post: editor, post visible, and (for contributors) own post.
+export async function assertCanModifyPost(postId: string, babyId: string) {
+  const viewer = await assertEditor(babyId)
+  const found = await assertPostVisible(postId, babyId, viewer)
+  await assertCanModify(viewer, found.post.created_by)
+  return found
+}
+
 export type VisibleStory = { id: string; created_by: string | null; circleIds: string[] }
 
 // Expired-but-unpruned stories count as not visible (pruning is lazy, in getActiveStories).
@@ -161,6 +169,13 @@ export async function findVisibleStory(
 export async function assertStoryVisible(storyId: string, babyId: string, viewer?: FeedViewer | null) {
   const found = await findVisibleStory(storyId, babyId, viewer)
   if (!found) throw await actionError('unauthorized')
+  return found
+}
+
+export async function assertCanModifyStory(storyId: string, babyId: string) {
+  const viewer = await assertEditor(babyId)
+  const found = await assertStoryVisible(storyId, babyId, viewer)
+  await assertCanModify(viewer, found.story.created_by)
   return found
 }
 

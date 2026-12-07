@@ -5,7 +5,7 @@ import { getAuthUser } from '@utils/supabase/auth'
 import { Tables, TablesInsert } from '@utils/supabase/database.types'
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
-import { assertIsAdmin, getVisibleUserIds, getEmailsForUserIds } from './access'
+import { getVisibleUserIds, getEmailsForUserIds } from './access'
 import { getUserCircleIds } from './circles'
 import { getUserAccess } from './users'
 import { ensureBabyBucket, removeStorageObjects } from './storage'
@@ -22,7 +22,7 @@ import { logger } from '../logger'
 import { actionError } from './errors'
 import { ALLOWED_IMAGE_CONTENT_TYPES, ALLOWED_VIDEO_CONTENT_TYPES } from '@utils/upload-content-types'
 import { hasUnsafePathSegment } from '@utils/storage-path'
-import { assertAdmin, assertCirclesInBaby, assertPostVisible } from '@utils/feed-access'
+import { assertCanModifyPost, assertCirclesInBaby, assertContributorCircles, assertEditor } from '@utils/feed-access'
 import { FEED_LIMITS, normalizeText } from '@utils/feed-validation'
 
 type NewPost = TablesInsert<'posts'>
@@ -43,8 +43,11 @@ export async function createPost(post: NewPost, circleIds: string[]) {
   const supabase = await createClient()
   const contextLogger = logger.child({ function: createPost.name, babyId: post.baby_id })
 
-  await assertIsAdmin(supabase, post.baby_id)
+  // Admin or contributor. created_by is never taken from the client: the column default
+  // (auth.uid()) sets it. Contributors must target at least one of their own circles.
+  const viewer = await assertEditor(post.baby_id)
   await assertCirclesInBaby(circleIds, post.baby_id)
+  await assertContributorCircles(viewer, circleIds)
   const caption = await normalizeText(post.caption, FEED_LIMITS.postCaption)
   const { data: { user } } = await getAuthUser()
   if (!user) throw await actionError('unauthenticated')
@@ -155,12 +158,12 @@ async function syncRetriedPost(
 // Sends the new-post push (and optional email) once the post is complete.
 // Recipients come from the circles stored on the post, never from client
 // input. Not idempotent on the server: the modal's `published` state and
-// pending lock are what prevent a double send (admin-only action).
+// pending lock are what prevent a double send (editor action, own post for contributors).
 export async function publishPost(postId: string, babyId: string, sendEmail: boolean) {
   const supabase = await createClient()
   const contextLogger = logger.child({ function: publishPost.name, postId, babyId })
 
-  const { viewer, post } = await assertPostVisible(postId, babyId, await assertAdmin(babyId))
+  const { viewer, post } = await assertCanModifyPost(postId, babyId)
 
   const { data: postRow, error: postError } = await supabase
     .from('posts')
@@ -216,8 +219,9 @@ export async function updatePost(postId: string, babyId: string, update: PostUpd
 
   // The posts_circles delete/insert below is keyed by postId alone, so the
   // post must be proven to belong to this baby first.
-  await assertPostVisible(postId, babyId, await assertAdmin(babyId))
+  const { viewer } = await assertCanModifyPost(postId, babyId)
   await assertCirclesInBaby(circleIds, babyId)
+  await assertContributorCircles(viewer, circleIds)
   const caption = await normalizeText(update.caption, FEED_LIMITS.postCaption)
 
   // Snapshot who could see this post *before* the circle change, so that
@@ -285,7 +289,7 @@ export async function attachPostPhotos(
   const supabase = await createClient()
   const contextLogger = logger.child({ function: attachPostPhotos.name, postId, babyId })
 
-  await assertPostVisible(postId, babyId, await assertAdmin(babyId))
+  await assertCanModifyPost(postId, babyId)
 
   // Filenames come back from /api/upload as a single path segment; anything
   // else would let the row point outside this post's folder.
@@ -517,7 +521,7 @@ export async function deletePost(postId: string, babyId: string) {
   const contextLogger = logger.child({ function: deletePost.name, postId, babyId })
 
   // Before touching storage, not just before the baby-scoped row delete.
-  await assertPostVisible(postId, babyId, await assertAdmin(babyId))
+  await assertCanModifyPost(postId, babyId)
 
   const { data: photos, error: photosError } = await supabase
     .from('post_photos')

@@ -20,7 +20,7 @@ export async function addComment(postId: string, babyId: string, rawBody: string
   const supabase = await createClient()
   const contextLogger = logger.child({ function: addComment.name, postId, babyId })
 
-  const { viewer } = await assertPostVisible(postId, babyId, await assertMember(babyId))
+  const { viewer, post } = await assertPostVisible(postId, babyId, await assertMember(babyId))
   const user = { id: viewer.userId }
   const circleIds = await getDirectCircleIds(babyId, viewer.userId)
   const body = await normalizeText(rawBody, FEED_LIMITS.comment, { requiredKey: 'commentRequired' })
@@ -36,6 +36,17 @@ export async function addComment(postId: string, babyId: string, rawBody: string
   revalidatePath(`/baby/${babyId}/feed`)
 
   const recipients = await getBabyAdminIds(babyId, user.id)
+  // A contributor's post has no admin watching it by default: tell its author too, as long as
+  // they are still a member (created_by outlives membership).
+  if (post.created_by !== user.id && !recipients.includes(post.created_by)) {
+    const { data: authorAccess } = await supabase
+      .from('baby_access')
+      .select('user_id')
+      .eq('baby_id', babyId)
+      .eq('user_id', post.created_by)
+      .maybeSingle()
+    if (authorAccess) recipients.push(post.created_by)
+  }
   const { data: commenter } = await supabase
     .from('baby_access')
     .select('nickname, users (first_name, last_name)')

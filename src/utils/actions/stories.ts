@@ -6,7 +6,7 @@ import { getDisplayName } from '@utils/users'
 import { Tables } from '@utils/supabase/database.types'
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
-import { assertIsAdmin, getVisibleUserIds } from './access'
+import { getVisibleUserIds } from './access'
 import { getUserCircleIds } from './circles'
 import { getUserAccess, getNicknamesByBaby } from './users'
 import { ensureBabyBucket, removeStorageObjects } from './storage'
@@ -19,7 +19,7 @@ import { logger } from '../logger'
 import { actionError } from './errors'
 import { ALLOWED_IMAGE_CONTENT_TYPES, ALLOWED_VIDEO_CONTENT_TYPES } from '@utils/upload-content-types'
 import { hasUnsafePathSegment } from '@utils/storage-path'
-import { assertAdmin, assertCirclesInBaby, assertStoryVisible, findVisibleStory, getFeedViewer } from '@utils/feed-access'
+import { assertCanModify, assertCanModifyStory, assertCirclesInBaby, assertContributorCircles, assertEditor, assertStoryVisible, findVisibleStory, getFeedViewer } from '@utils/feed-access'
 import { FEED_LIMITS, normalizeText } from '@utils/feed-validation'
 
 export type StoryWithUrl = Tables<'stories'> & {
@@ -55,7 +55,10 @@ export async function createStory(story: NewStory, circleIds: string[]) {
   const supabase = await createClient()
   const contextLogger = logger.child({ function: createStory.name, babyId: story.baby_id })
 
-  await assertIsAdmin(supabase, story.baby_id)
+  // Admin or contributor (created_by is the column default, never client input). The media was
+  // uploaded before this call, so the upload route can only check the stories/ prefix for a
+  // contributor; ownership is enforced here and on the duplicate-id resume below.
+  const viewer = await assertEditor(story.baby_id)
   // Filenames come back from /api/upload as a single path segment; anything
   // else would let the row point outside this story's folder.
   if (hasUnsafePathSegment(story.thumbnailFilename === undefined ? [story.mediaFilename] : [story.mediaFilename, story.thumbnailFilename])) {
@@ -66,6 +69,7 @@ export async function createStory(story: NewStory, circleIds: string[]) {
     throw await actionError('invalidFileType')
   }
   await assertCirclesInBaby(circleIds, story.baby_id)
+  await assertContributorCircles(viewer, circleIds)
   const caption = await normalizeText(story.caption, FEED_LIMITS.storyCaption)
   const groupLabel = await normalizeText(story.groupLabel, FEED_LIMITS.groupLabel)
   await ensureBabyBucket(story.baby_id)
@@ -186,11 +190,11 @@ export async function createStory(story: NewStory, circleIds: string[]) {
 // Sends the new-story push once the story exists. Recipients come from the
 // circles stored on the story, never from client input. Not idempotent on the
 // server: the modal's pending lock prevents concurrent sends and the modal
-// closes as soon as this resolves (admin-only action), same as publishPost.
+// closes as soon as this resolves (editor action, own story for contributors), same as publishPost.
 export async function publishStory(storyId: string, babyId: string) {
   const contextLogger = logger.child({ function: publishStory.name, storyId, babyId })
 
-  const { viewer, story } = await assertStoryVisible(storyId, babyId, await assertAdmin(babyId))
+  const { viewer, story } = await assertCanModifyStory(storyId, babyId)
 
   const recipients = await getVisibleUserIds(babyId, story.circleIds, viewer.userId)
   const t = await getTranslations('pushNotifications')
@@ -222,8 +226,9 @@ export async function updateStory(storyId: string, babyId: string, update: Story
 
   // The stories_circles delete/insert below is keyed by storyId alone, so
   // the story must be proven to belong to this baby first.
-  await assertStoryVisible(storyId, babyId, await assertAdmin(babyId))
+  const { viewer } = await assertCanModifyStory(storyId, babyId)
   await assertCirclesInBaby(circleIds, babyId)
+  await assertContributorCircles(viewer, circleIds)
   const caption = await normalizeText(update.caption, FEED_LIMITS.storyCaption)
   const groupLabel = await normalizeText(update.groupLabel, FEED_LIMITS.groupLabel)
 
@@ -479,16 +484,17 @@ export async function deleteStory(storyId: string, babyId: string) {
   const supabase = await createClient()
   const contextLogger = logger.child({ function: deleteStory.name, storyId, babyId })
 
-  await assertIsAdmin(supabase, babyId)
+  const viewer = await assertEditor(babyId)
 
   const { data: story, error: fetchError } = await supabase
     .from('stories')
-    .select('media_path, thumbnail_path')
+    .select('media_path, thumbnail_path, created_by')
     .eq('id', storyId)
     .eq('baby_id', babyId)
     .single()
 
   if (fetchError) { contextLogger.error(fetchError, "Error fetching story before delete"); throw fetchError }
+  await assertCanModify(viewer, story.created_by)
 
   const paths = story.thumbnail_path ? [story.media_path, story.thumbnail_path] : [story.media_path]
   await removeStorageObjects(babyId, paths)
