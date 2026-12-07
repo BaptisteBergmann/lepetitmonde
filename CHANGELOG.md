@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `5a96dce` feat(ui): show composers to contributors and edit controls on their own items
 - `ed5ea82` fix(export): report the contributor role in the data export
 - `6d3a02f` feat(calendar,anecdotes): let contributors add items and edit their own
 - `08a7998` feat(invites): role on invitations, three-way role changes and seat checks
