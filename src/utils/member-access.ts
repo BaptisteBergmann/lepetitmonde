@@ -171,6 +171,22 @@ export async function getVisibleUserIdsWith(
   return Array.from(recipientIds)
 }
 
+// A contributor must share with at least one of their own effective circles (they can then
+// always see what they created, so no read path has to change). Admins are unrestricted.
+// `circleIds` was already shape- and baby-checked by the caller.
+export async function assertContributorCirclesWith(
+  supabase: SupabaseClient,
+  userId: string,
+  babyId: string,
+  level: AccessLevel,
+  circleIds: string[],
+) {
+  if (level !== 'contributor') return
+  if (circleIds.length === 0) throw await actionError('contributorCircleRequired')
+  const own = new Set(await getViewerCircleIds(supabase, userId, babyId))
+  if (!circleIds.every((id) => own.has(id))) throw await actionError('unauthorized')
+}
+
 export async function assertCirclesInBabyWith(supabase: SupabaseClient, circleIds: string[], babyId: string) {
   const unique = Array.from(new Set(circleIds))
   if (unique.length === 0) return

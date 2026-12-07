@@ -65,7 +65,7 @@ export function registerAnecdoteTools(server: McpServer, ctx: ToolContext) {
     {
       title: 'Add an anecdote',
       description:
-        'Adds an anecdote (a short family story) for a day. Admins only. date defaults to today in timeZone. ' +
+        'Adds an anecdote (a short family story) for a day. Admins and contributors (a contributor must share it with at least one of their circles). date defaults to today in timeZone. ' +
         'circleIds are the circles that can see it (ids from list_circles); sharing with a circle also shares with its sub-circles. The default [] means ONLY ADMINS see it, so pass circles to share it with the family. ' +
         'It NOTIFIES the family: everyone who can see it gets an inbox entry and a push, except you. No photo can be added over MCP. Not idempotent: calling twice creates two anecdotes.',
       inputSchema: z.object({

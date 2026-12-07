@@ -11,7 +11,7 @@ import { getTranslations } from 'next-intl/server'
 import { Constants, type Enums, type Tables } from '@utils/supabase/database.types'
 import type { Locale } from '@/i18n/config'
 import { logger } from './logger'
-import { assertIsAdminForUser } from './actions/access'
+import { assertCanEditForUser } from './actions/access'
 import { actionError } from './actions/errors'
 import { notifyUsers } from './actions/notify'
 import { isValidDay } from './care-time'
@@ -20,6 +20,7 @@ import { INPUT_LIMITS } from './input-limits'
 import { assertOneOf } from './input-validation'
 import {
   assertCirclesInBabyWith,
+  assertContributorCirclesWith,
   assertPageAccessForUser,
   getMemberAccess,
   getViewerCircleIds,
@@ -95,7 +96,7 @@ export async function listEventsCore(
   return visible
 }
 
-// Admin only. Sets created_by explicitly (no session on the MCP path, so the
+// Admin or contributor (a contributor needs one of their own circles). Sets created_by explicitly (no session on the MCP path, so the
 // auth.uid() column default can't be relied on). A life_stage event notifies
 // the people who can see it, never its creator. `locale` is for callers
 // without a request locale (Route Handlers).
@@ -108,7 +109,7 @@ export async function createEventCore(
   { enforcePage = true, locale }: AccessOptions & { locale?: Locale } = {},
 ) {
   await assertBabyId(babyId)
-  await assertIsAdminForUser(supabase, userId, babyId)
+  const level = await assertCanEditForUser(supabase, userId, babyId)
   if (enforcePage) await assertPageAccessForUser(supabase, userId, babyId, 'calendar')
 
   const contextLogger = logger.child({ function: createEventCore.name, babyId })
@@ -119,6 +120,7 @@ export async function createEventCore(
     throw await actionError('unauthorized')
   }
   await assertCirclesInBabyWith(supabase, circleIds, babyId)
+  await assertContributorCirclesWith(supabase, userId, babyId, level, circleIds)
 
   if (typeof event.eventDate !== 'string' || !isValidDay(event.eventDate)) throw await actionError('invalidInput')
   const kind = await assertOneOf(event.kind ?? 'occasion', Constants.public.Enums.event_kind)

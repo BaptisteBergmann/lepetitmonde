@@ -68,7 +68,7 @@ export function registerCalendarTools(server: McpServer, ctx: ToolContext) {
     {
       title: 'Add a calendar event',
       description:
-        'Adds an event to the calendar. Admins only. kind is occasion (default), life_stage (a milestone; milestoneType optional) or medical (the only kind that keeps the time). ' +
+        'Adds an event to the calendar. Admins and contributors (a contributor must share it with at least one of their circles). kind is occasion (default), life_stage (a milestone; milestoneType optional) or medical (the only kind that keeps the time). ' +
         'circleIds are the circles that can see it (ids from list_circles); sharing with a circle also shares with its sub-circles. The default [] means ONLY ADMINS see it, so pass circles to share it with the family. ' +
         'A life_stage event NOTIFIES the family: everyone who can see it gets an inbox entry and a push, except you. Not idempotent: calling twice creates two events.',
       inputSchema: z.object({

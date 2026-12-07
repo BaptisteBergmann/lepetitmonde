@@ -4,12 +4,13 @@ import { createClient } from '@utils/supabase/server'
 import { getAuthUser } from '@utils/supabase/auth'
 import { Constants, Enums, TablesInsert } from '@utils/supabase/database.types'
 import { revalidatePath } from 'next/cache'
-import { assertIsAdmin } from './access'
+import { assertCanEdit } from './access'
 import { getUserCircleIds } from './circles'
 import { getUserAccess } from './users'
 import { logger } from '../logger'
 import { ActionError, actionError } from './errors'
 import { assertCirclesInBaby } from '@utils/feed-access'
+import { assertContributorCirclesWith } from '@utils/member-access'
 import { normalizeText } from '@utils/feed-validation'
 import { INPUT_LIMITS } from '@utils/input-limits'
 import { assertOneOf } from '@utils/input-validation'
@@ -34,6 +35,25 @@ export async function createEvent(event: NewEvent, circleIds: string[]) {
   }, circleIds, { enforcePage: false })
 }
 
+// Contributors edit and delete only the events they created. A missing event, one in another
+// baby and someone else's all fail the same way.
+async function assertOwnEventForContributor(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  level: 'admin' | 'contributor',
+  userId: string,
+  eventId: string,
+  babyId: string,
+) {
+  if (level !== 'contributor') return
+  const { data, error } = await supabase
+    .from('events')
+    .select('created_by')
+    .eq('id', eventId)
+    .eq('baby_id', babyId)
+    .maybeSingle()
+  if (error || !data || data.created_by !== userId) throw await actionError('unauthorized')
+}
+
 export async function updateEvent(eventId: string, babyId: string, patch: {
   circleIds?: string[]
   eventDate?: string
@@ -45,7 +65,8 @@ export async function updateEvent(eventId: string, babyId: string, patch: {
 }) {
   const supabase = await createClient()
   const contextLogger = logger.child({ function: updateEvent.name, eventId, babyId })
-  await assertIsAdmin(supabase, babyId)
+  const { userId, level } = await assertCanEdit(supabase, babyId)
+  await assertOwnEventForContributor(supabase, level, userId, eventId, babyId)
 
   if (patch.circleIds !== undefined) {
     if (!Array.isArray(patch.circleIds) || !patch.circleIds.every((id) => typeof id === 'string')) {
@@ -53,6 +74,7 @@ export async function updateEvent(eventId: string, babyId: string, patch: {
       throw await actionError('unauthorized')
     }
     await assertCirclesInBaby(patch.circleIds, babyId)
+    await assertContributorCirclesWith(supabase, userId, babyId, level, patch.circleIds)
   }
 
   const kind = patch.kind === undefined ? undefined : await assertOneOf(patch.kind, Constants.public.Enums.event_kind)
@@ -116,7 +138,8 @@ export async function updateEvent(eventId: string, babyId: string, patch: {
 export async function deleteEvent(eventId: string, babyId: string) {
   const supabase = await createClient()
   const contextLogger = logger.child({ function: deleteEvent.name, eventId, babyId })
-  await assertIsAdmin(supabase, babyId)
+  const { userId, level } = await assertCanEdit(supabase, babyId)
+  await assertOwnEventForContributor(supabase, level, userId, eventId, babyId)
 
   const { error } = await supabase
     .from('events')

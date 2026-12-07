@@ -4,7 +4,7 @@ import { createClient } from '@utils/supabase/server'
 import { getAuthUser } from '@utils/supabase/auth'
 import { Tables } from '@utils/supabase/database.types'
 import { revalidatePath } from 'next/cache'
-import { assertIsAdmin } from './access'
+import { assertCanEdit } from './access'
 import { removeStorageObjects } from './storage'
 import { logger } from '../logger'
 import { ActionError, actionError } from './errors'
@@ -13,6 +13,7 @@ import { normalizeText } from '@utils/feed-validation'
 import { INPUT_LIMITS } from '@utils/input-limits'
 import { hasUnsafePathSegment } from '@utils/storage-path'
 import { assertCirclesInBaby } from '@utils/feed-access'
+import { assertContributorCirclesWith } from '@utils/member-access'
 import { createAnecdoteCore, listAnecdotesCore } from '@utils/anecdotes-core'
 
 export type AnecdoteWithDetails = Tables<'anecdotes'> & {
@@ -26,6 +27,25 @@ type NewAnecdote = {
   baby_id: string
   content: string
   happened_at: string
+}
+
+// Contributors edit, delete and attach photos only on anecdotes they created. Missing,
+// other-baby and someone else's all fail the same way.
+async function assertOwnAnecdoteForContributor(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  level: 'admin' | 'contributor',
+  userId: string,
+  anecdoteId: string,
+  babyId: string,
+) {
+  if (level !== 'contributor') return
+  const { data, error } = await supabase
+    .from('anecdotes')
+    .select('created_by')
+    .eq('id', anecdoteId)
+    .eq('baby_id', babyId)
+    .maybeSingle()
+  if (error || !data || data.created_by !== userId) throw await actionError('unauthorized')
 }
 
 function toAnecdoteUrl(babyId: string, path: string) {
@@ -54,7 +74,8 @@ export async function attachAnecdotePhoto(
   const supabase = await createClient()
   const contextLogger = logger.child({ function: attachAnecdotePhoto.name, anecdoteId, babyId })
 
-  await assertIsAdmin(supabase, babyId)
+  const { userId, level } = await assertCanEdit(supabase, babyId)
+  await assertOwnAnecdoteForContributor(supabase, level, userId, anecdoteId, babyId)
 
   // Filenames come back from /api/upload as a single path segment; anything
   // else would let the row point outside this anecdote's folder.
@@ -89,13 +110,15 @@ export async function updateAnecdote(
   const supabase = await createClient()
   const contextLogger = logger.child({ function: updateAnecdote.name, anecdoteId, babyId })
 
-  await assertIsAdmin(supabase, babyId)
+  const { userId, level } = await assertCanEdit(supabase, babyId)
+  await assertOwnAnecdoteForContributor(supabase, level, userId, anecdoteId, babyId)
 
   if (!Array.isArray(circleIds) || !circleIds.every((id) => typeof id === 'string')) {
     contextLogger.warn("Rejected malformed circleIds")
     throw await actionError('unauthorized')
   }
   await assertCirclesInBaby(circleIds, babyId)
+  await assertContributorCirclesWith(supabase, userId, babyId, level, circleIds)
 
   const content = await normalizeText(update?.content, INPUT_LIMITS.anecdoteContent, { requiredKey: 'textRequired' })
 
@@ -181,7 +204,8 @@ export async function deleteAnecdote(anecdoteId: string, babyId: string) {
   const supabase = await createClient()
   const contextLogger = logger.child({ function: deleteAnecdote.name, anecdoteId, babyId })
 
-  await assertIsAdmin(supabase, babyId)
+  const { userId, level } = await assertCanEdit(supabase, babyId)
+  await assertOwnAnecdoteForContributor(supabase, level, userId, anecdoteId, babyId)
 
   const { data: anecdote, error: fetchError } = await supabase
     .from('anecdotes')

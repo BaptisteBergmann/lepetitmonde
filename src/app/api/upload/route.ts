@@ -152,12 +152,12 @@ function isAllowedUploadPath(path: string, bucketName: string) {
 }
 
 // Contributors: `posts/<id>/...` needs the post to exist, in this baby, created by them (the
-// modal creates the post before uploading). `stories/<id>/...` is uploaded before the story row
-// exists, so only the prefix can be checked then; createStory enforces ownership and a story
-// that already exists must be theirs. Orphaned files stay bounded by the size caps.
+// modal creates the post before uploading). `stories/<id>/...` and `anecdotes/<id>/...` are uploaded before
+// the row exists, so only the prefix can be checked then; the create action enforces ownership
+// and a row that already exists must be theirs. Orphaned files stay bounded by the size caps.
 async function isContributorUploadAllowed(supabase: SupabaseClient, path: string, babyId: string, userId: string) {
   const [kind, ownerId] = path.split('/')
-  if (kind !== 'posts' && kind !== 'stories') return false
+  if (kind !== 'posts' && kind !== 'stories' && kind !== 'anecdotes') return false
 
   const { data, error } = await supabase
     .from(kind)
@@ -167,7 +167,7 @@ async function isContributorUploadAllowed(supabase: SupabaseClient, path: string
     .maybeSingle()
 
   if (error) throw error
-  if (!data) return kind === 'stories'
+  if (!data) return kind !== 'posts'
   return data.created_by === userId
 }
 
@@ -268,7 +268,7 @@ export async function POST(request: Request) {
   try {
     const supabase = await createClient()
     const level = await assertCanEditForUser(supabase, user.id, bucketName)
-    // A contributor only uploads the media of their own posts and stories. Albums, anecdotes
+    // A contributor only uploads the media of their own posts, stories and anecdotes. Albums
     // and the Photos library stay admin-only.
     if (level !== 'admin' && !(await isContributorUploadAllowed(supabase, path, bucketName, user.id))) {
       throw new Error('contributor upload not allowed')

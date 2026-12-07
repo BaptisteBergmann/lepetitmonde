@@ -12,7 +12,7 @@ import { getTranslations } from 'next-intl/server'
 import type { Tables } from '@utils/supabase/database.types'
 import type { Locale } from '@/i18n/config'
 import { logger } from './logger'
-import { assertIsAdminForUser } from './actions/access'
+import { assertCanEditForUser } from './actions/access'
 import { actionError } from './actions/errors'
 import { notifyUsers } from './actions/notify'
 import { ensureBabyBucket } from './actions/storage'
@@ -20,6 +20,7 @@ import { normalizeText } from './feed-validation'
 import { INPUT_LIMITS } from './input-limits'
 import {
   assertCirclesInBabyWith,
+  assertContributorCirclesWith,
   assertPageAccessForUser,
   getMemberAccess,
   getViewerCircleIds,
@@ -115,7 +116,7 @@ export async function listAnecdotesPageCore(
   return { items: visible, nextCursor }
 }
 
-// Admin only. Sets created_by explicitly (no session on the MCP path, and the
+// Admin or contributor (a contributor needs one of their own circles). Sets created_by explicitly (no session on the MCP path, and the
 // auth.uid() column default is nullable, so it would silently store null).
 // Every create notifies the people who can see it, never its creator. `id` is
 // client-supplied on the web (the photo path needs it before the insert) and
@@ -130,7 +131,7 @@ export async function createAnecdoteCore(
   { enforcePage = true, locale }: AccessOptions & { locale?: Locale } = {},
 ): Promise<string> {
   await assertBabyId(babyId)
-  await assertIsAdminForUser(supabase, userId, babyId)
+  const level = await assertCanEditForUser(supabase, userId, babyId)
   if (enforcePage) await assertPageAccessForUser(supabase, userId, babyId, 'anecdotes')
 
   const contextLogger = logger.child({ function: createAnecdoteCore.name, babyId })
@@ -141,6 +142,7 @@ export async function createAnecdoteCore(
     throw await actionError('unauthorized')
   }
   await assertCirclesInBabyWith(supabase, circleIds, babyId)
+  await assertContributorCirclesWith(supabase, userId, babyId, level, circleIds)
 
   if (anecdote.id !== undefined && (typeof anecdote.id !== 'string' || !ID_RE.test(anecdote.id))) throw await actionError('invalidInput')
   if (typeof anecdote.happenedAt !== 'string' || Number.isNaN(Date.parse(anecdote.happenedAt))) throw await actionError('invalidInput')
