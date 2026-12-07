@@ -2,6 +2,10 @@
 
 Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
+## 2026-12-07
+
+- `4cbe11b` docs(plan): add SaaS launch plans with Baptiste's decisions
+
 ## 2026-12-06
 
 - `b8a0c7d` feat(recaps): remove the day-to-day tracker section
