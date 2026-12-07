@@ -1,6 +1,15 @@
 # Pediatrician visit PDF
 
-Status: approved (2026-12-06), not started
+## Status: implemented
+
+Shipped 2026-12-06 and reviewed green. Kept in `plans/` (not `done/`) until the medical wording review of the disclaimers and vaccine status labels is done. Deviations:
+- Paper size is selectable in the dialog (A4 default, Letter) via a `paper` query parameter.
+- `getReportDefaults` also returns `hasBirthDate`, `hasSex`, `reason`, `reasonDate` and `minFrom` (birth date). No "little data" line.
+- Table headers do not repeat on page breaks: react-pdf's `fixed` repeats a node on every page, not only on continuation, and there is no per-table repeat; headers use `minPresenceAhead` so they are never alone at the bottom of a page.
+- One short disclaimer under each section plus the footer; the "no overdue vaccine" line is dropped.
+- The render is bounded to 30 s (503 on timeout, the slot stays held until it ends); the rate limit counts only valid requests that got a render slot.
+
+Status (original): approved (2026-12-06)
 Approved by:
 
 ## Decisions (2026-12-06, approved by Baptiste)
