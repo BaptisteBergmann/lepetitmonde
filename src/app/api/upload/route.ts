@@ -1,10 +1,11 @@
 import convertHeic from 'heic-convert'
 import sharp from 'sharp'
 import { createTranslator } from 'next-intl'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@utils/supabase/server'
 import { createAdminClient } from '@utils/supabase/admin'
 import { getAuthUser } from '@utils/supabase/auth'
-import { assertIsAdmin } from '@utils/actions/access'
+import { assertCanEditForUser } from '@utils/actions/access'
 import { logger } from '@/utils/logger'
 import { withTiming } from '@/utils/timing'
 import { resolveLocale } from '@/i18n/config'
@@ -150,6 +151,26 @@ function isAllowedUploadPath(path: string, bucketName: string) {
     && new RegExp(`^${FILE_SEGMENT}$`).test(segments[2])
 }
 
+// Contributors: `posts/<id>/...` needs the post to exist, in this baby, created by them (the
+// modal creates the post before uploading). `stories/<id>/...` is uploaded before the story row
+// exists, so only the prefix can be checked then; createStory enforces ownership and a story
+// that already exists must be theirs. Orphaned files stay bounded by the size caps.
+async function isContributorUploadAllowed(supabase: SupabaseClient, path: string, babyId: string, userId: string) {
+  const [kind, ownerId] = path.split('/')
+  if (kind !== 'posts' && kind !== 'stories') return false
+
+  const { data, error } = await supabase
+    .from(kind)
+    .select('created_by')
+    .eq('id', ownerId)
+    .eq('baby_id', babyId)
+    .maybeSingle()
+
+  if (error) throw error
+  if (!data) return kind === 'stories'
+  return data.created_by === userId
+}
+
 // Digits only, bounded to a year, so the client can't set a nonsense header on
 // stored objects.
 const MAX_CACHE_CONTROL_SECONDS = 31536000
@@ -246,9 +267,14 @@ export async function POST(request: Request) {
 
   try {
     const supabase = await createClient()
-    await assertIsAdmin(supabase, bucketName)
+    const level = await assertCanEditForUser(supabase, user.id, bucketName)
+    // A contributor only uploads the media of their own posts and stories. Albums, anecdotes
+    // and the Photos library stay admin-only.
+    if (level !== 'admin' && !(await isContributorUploadAllowed(supabase, path, bucketName, user.id))) {
+      throw new Error('contributor upload not allowed')
+    }
   } catch {
-    contextLoggerWithPath.warn('Rejected upload: not admin for baby')
+    contextLoggerWithPath.warn('Rejected upload: not allowed for this baby and path')
     return Response.json({ error: t('forbidden') }, { status: 403 })
   }
 
