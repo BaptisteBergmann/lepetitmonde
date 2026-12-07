@@ -16,7 +16,7 @@ Up: [[Le petit monde]] · See also [[Authentication]], [[Authorization]], [[Row 
 
 ## HTTP headers (`next.config.ts`)
 
-A baseline Content-Security-Policy (`default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`...), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, a strict `Referrer-Policy`, a restrictive `Permissions-Policy` and HSTS. `script-src` still allows `'unsafe-inline'` because of Next's inline bootstrap scripts; a nonce-based CSP is a follow-up.
+A baseline Content-Security-Policy (`default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`...), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, a strict `Referrer-Policy`, a restrictive `Permissions-Policy` and HSTS. `script-src` still allows `'unsafe-inline'` because of Next's inline bootstrap scripts; a nonce-based CSP is a follow-up. `script-src` and `frame-src` also allow `https://challenges.cloudflare.com` (Cloudflare Turnstile, see [[Human check]]); the header is global, the script only loads on forms with the widget.
 
 ## Rate limiting
 

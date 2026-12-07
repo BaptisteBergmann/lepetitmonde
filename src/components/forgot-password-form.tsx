@@ -49,7 +49,7 @@ export async function ForgotPasswordForm({
                 />
               </Field>
               {/* Honeypot only: no siteKey, so no Turnstile widget or script. */}
-              <HumanCheck action="forgot_password" locale="" />
+              <HumanCheck action="forgot_password" locale="" loadErrorText="" />
               <Field>
                 <Button type="submit">{t("submit")}</Button>
               </Field>

@@ -8,7 +8,7 @@ import { headers } from 'next/headers'
 import { createRateLimiter } from '@/utils/rate-limit'
 import { hitLoginLimiters, resetStrictLoginLimiter } from '@/utils/login-limiters'
 import { getClientIp } from '@/utils/client-ip'
-import { verifyHumanCheck } from '@/utils/human-check'
+import { checkHoneypot } from '@/utils/human-check'
 import { isValidPasswordLength, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@/utils/password-policy'
 
 const HOUR_MS = 60 * 60 * 1000
@@ -31,8 +31,7 @@ export async function requestPasswordReset(formData: FormData) {
 
   // Honeypot only (no Turnstile on this form). Same "link sent" answer as a
   // real request so a bot learns nothing.
-  const humanCheck = await verifyHumanCheck(formData, clientIp, { action: 'forgot_password' })
-  if (!humanCheck.ok) {
+  if (!checkHoneypot(formData)) {
     redirect(`/forgot-password?message=${encodeURIComponent(t('resetLinkSentMessage'))}`)
   }
 

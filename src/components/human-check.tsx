@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useRef } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import Script from "next/script"
 
 const SCRIPT_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
@@ -28,11 +28,14 @@ interface HumanCheckProps {
   locale: string
   /** Changes after a failed submit so the single-use token gets replaced. */
   resetKey?: string
+  /** Translated hint shown when the Cloudflare script fails to load. */
+  loadErrorText: string
 }
 
 // The honeypot is always rendered; the Turnstile script and widget only when a
 // site key is set. Hidden with CSS (not type=hidden) so naive bots still fill it.
-export function HumanCheck({ siteKey, action, locale, resetKey }: HumanCheckProps) {
+export function HumanCheck({ siteKey, action, locale, resetKey, loadErrorText }: HumanCheckProps) {
+  const [loadFailed, setLoadFailed] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const widgetIdRef = useRef<string | null>(null)
 
@@ -85,7 +88,15 @@ export function HumanCheck({ siteKey, action, locale, resetKey }: HumanCheckProp
       {siteKey && (
         <>
           <div ref={containerRef} className="flex min-h-[65px] justify-center" />
-          <Script src={SCRIPT_SRC} strategy="afterInteractive" onReady={renderWidget} />
+          <Script
+            src={SCRIPT_SRC}
+            strategy="afterInteractive"
+            onReady={renderWidget}
+            onError={() => setLoadFailed(true)}
+          />
+          {loadFailed && (
+            <p role="alert" className="text-center text-sm text-muted-foreground">{loadErrorText}</p>
+          )}
         </>
       )}
     </>

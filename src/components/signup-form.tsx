@@ -14,6 +14,7 @@ import { PasswordInput } from "@components/ui/password-input"
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@/utils/password-policy'
 import { signup } from "@utils/actions/signup"
 import { HumanCheck } from "@components/human-check"
+import { isTurnstileEnabled } from "@/utils/human-check"
 
 // On ajoute 'token' aux props attendues
 interface SignupFormProps extends React.ComponentProps<"div"> {
@@ -91,7 +92,8 @@ export async function SignupForm({
               </Field>
 
               <HumanCheck
-                siteKey={process.env.TURNSTILE_SITE_KEY}
+                siteKey={isTurnstileEnabled() ? process.env.TURNSTILE_SITE_KEY : null}
+                loadErrorText={t("humanCheckLoadError")}
                 action="signup"
                 locale={locale}
                 resetKey={message}

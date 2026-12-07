@@ -115,6 +115,7 @@
     "addAccessError": "Error adding access",
     "createAccountError": "Error creating the account",
     "humanCheckFailed": "Verification failed. Please reload the page and try again.",
+    "humanCheckLoadError": "The verification could not load. Disable your content blocker or reload the page, then try again.",
     "resetLinkSentMessage": "If an account exists with this email, a reset link has been sent.",
     "sessionExpiredMessage": "Session expired, please try again.",
     "updatePasswordError": "Error updating the password",

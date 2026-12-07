@@ -29,6 +29,29 @@ interface Options {
   failOpen?: boolean
 }
 
+let warnedPartialConfig = false
+
+// Turnstile is on only when BOTH keys are set: a lone site key would show a
+// widget nothing verifies, a lone secret would reject every form that has no
+// widget. Shared by the server components (to pass the site key) and the verifier.
+export function isTurnstileEnabled(): boolean {
+  const hasSite = !!process.env.TURNSTILE_SITE_KEY
+  const hasSecret = !!process.env.TURNSTILE_SECRET_KEY
+  if (hasSite !== hasSecret && !warnedPartialConfig) {
+    warnedPartialConfig = true
+    logger.child({ function: isTurnstileEnabled.name }).error(
+      'Only one of TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY is set: Turnstile is disabled (honeypot only)',
+    )
+  }
+  return hasSite && hasSecret
+}
+
+// For forms that render the honeypot but no widget (forgot password).
+export function checkHoneypot(formData: FormData): boolean {
+  const honeypot = formData.get(HONEYPOT_FIELD)
+  return typeof honeypot === 'string' ? honeypot.length === 0 : honeypot === null
+}
+
 // Honeypot always; Turnstile only when TURNSTILE_SECRET_KEY is set. The token
 // and the secret are never logged.
 export async function verifyHumanCheck(
@@ -38,14 +61,13 @@ export async function verifyHumanCheck(
 ): Promise<HumanCheckResult> {
   const contextLogger = logger.child({ function: verifyHumanCheck.name, action })
 
-  const honeypot = formData.get(HONEYPOT_FIELD)
-  if (typeof honeypot === 'string' ? honeypot.length > 0 : honeypot !== null) {
+  if (!checkHoneypot(formData)) {
     contextLogger.warn('Human check: honeypot filled')
     return { ok: false, reason: 'honeypot' }
   }
 
   const secret = process.env.TURNSTILE_SECRET_KEY
-  if (!secret) return { ok: true }
+  if (!isTurnstileEnabled() || !secret) return { ok: true }
 
   const token = formData.get(TURNSTILE_FIELD)
   if (typeof token !== 'string' || token.length === 0 || token.length > MAX_TOKEN_LENGTH) {
