@@ -1,6 +1,14 @@
 # Contributor role
 
-Status: approved (2026-12-06), not started
+Status: implemented on dev, manual role matrix pending (step 13). Migrations written, not applied.
+
+Deviations from this plan:
+- Migrations are `20261206170000_role_add_contributor.sql` and `20261206170100_contributor_access.sql` (not 12000x).
+- Doc is `docs/features/Contributor role.md` (not `Roles.md`). The RLS hand-off note lives there; the vault `Decisions.md` was not edited.
+- Server error keys are under `serverErrors`, and contributor hints on the real form namespaces. `feed.contributorNoCircle` and `admin.invitations.seatFullHint` were dropped (a member in no circle already gets the pending-access notice; the seat error shows its own message).
+- Anecdotes and calendar events are contributor-editable (own only), per the 2026-12-06 decisions.
+- Tracker own-only applies to contributors only; viewers' tracker rights are unchanged.
+- Contributor writes also require access to the page (feed, calendar, anecdotes), checked server-side.
 Approved by:
 
 ## Decisions (2026-12-06, approved by Baptiste)
@@ -295,18 +303,18 @@ contributor may act only on rows they created.
 ## Steps
 Each step should leave the app working and be committed on its own, followed by the CHANGELOG commit.
 
-- [ ] 1. **Enum migration**: `20261206120000_role_add_contributor.sql`. Apply (`mise exec -- supabase db push --debug`) and regenerate the types. Fix the typecheck fallout by adding `contributor` entries to every `Record<Enums<'role'>, string>` (labels in Step 9; use the English string temporarily, or do Step 9's keys in the same commit). Nobody has the role yet, so nothing changes. — files: migration, `database.types.ts`, `display_users.tsx`, `display_page_settings.tsx`, `messages/*.json`
-- [ ] 2. **Rank helper + page rule**: `src/utils/roles.ts`. `canAccessPage` uses `hasAtLeast`. Page settings accept `contributor`. Change the `tracker` and `health` `defaultRole` to `contributor`. Babies with no override row get admin + contributor access, and no contributors exist yet. Stored overrides are untouched. — files: `roles.ts`, `member-access.ts`, `page_registry.ts`, `page_settings.ts`
-- [ ] 3. **Access helpers + seats**: `assertCanEditForUser`/`assertCanEdit` in `access.ts`, `isEditor`/`assertEditor`/`assertCanModify` and the contributor circle rule in `feed-access.ts`, and `src/utils/seats.ts` with the always-allow `checkSeatLimit`. Add `seatLimitReached` to the error keys. — files: `access.ts`, `feed-access.ts`, `seats.ts`, `errors.ts` (if keys are listed there), messages
-- [ ] 4. **DB helper + health policies + invitation role**: migration `20261206120100_contributor_access.sql`. Apply and regenerate the types. — files: migration, `database.types.ts`
-- [ ] 5. **Server actions, feed**: switch the posts, polls and stories call sites as listed in the table. Comment notifications include the post author. — files: `posts.ts`, `polls.ts`, `stories.ts`, `comments.ts`
-- [ ] 6. **Upload route**: editor + contributor path/ownership rule. — files: `api/upload/route.ts`
-- [ ] 7. **Tracker + health cores**: own-only edit/delete for non-admins, editor writes for health entries, profile stays admin. Update the MCP tool descriptions. — files: `care-core.ts`, `health-core.ts`, `api/mcp/tools/{health,tracker,babies}.ts`
-- [ ] 8. **Roles, invites, seats**: `updateUserAccessLevel` accepts the three values (validate the input against the enum list; it comes from the client). Seat check on promotion. The last-admin guard is unchanged (contributor counts as non-admin). Rename `grantViewerAccess` → `grantInvitationAccess`, read `role` in `findValidInvitation`, add a seat check at redemption with the viewer fallback, and update the callers in `signup.ts` and `join-baby.ts`. `sendInvite`/`generateShortLivedLink` take `role`, check it, and run the seat check. `getInvitations` returns `role`. — files: `users.ts`, `invite.ts`, `invitations.ts`, `signup.ts`, `join-baby.ts`
-- [ ] 9. **UI** (after the design is done): composer and edit/delete visibility for contributors, a circle picker limited to the contributor's effective circles, tracker/health controls, the role `Select` with three options, the page-settings `Select` with three options, a role picker in the invite UI, and a role badge on invitations. — files: the UI list above
-- [ ] 10. **i18n**: all keys below, in `en.json` and `fr.json`. — files: `messages/*.json`
-- [ ] 11. **Docs**: new `docs/features/Roles.md` (role matrix = the Decisions table). Link it from the hub. Update `Admin console.md` (role picker, invite role) and `Circles.md` (the contributor circle rule). — files: `docs/`
-- [ ] 12. **Hand-off to the `rls.md` owner**: add a short note to `Projects/lepetitmonde/Decisions.md` in the vault (via the decision entry), and/or a line in `CHANGELOG.md`, listing the policy deltas from "Data and migrations". Do not edit `rls.md`.
+- [x] 1. **Enum migration**: `20261206120000_role_add_contributor.sql`. Apply (`mise exec -- supabase db push --debug`) and regenerate the types. Fix the typecheck fallout by adding `contributor` entries to every `Record<Enums<'role'>, string>` (labels in Step 9; use the English string temporarily, or do Step 9's keys in the same commit). Nobody has the role yet, so nothing changes. — files: migration, `database.types.ts`, `display_users.tsx`, `display_page_settings.tsx`, `messages/*.json`
+- [x] 2. **Rank helper + page rule**: `src/utils/roles.ts`. `canAccessPage` uses `hasAtLeast`. Page settings accept `contributor`. Change the `tracker` and `health` `defaultRole` to `contributor`. Babies with no override row get admin + contributor access, and no contributors exist yet. Stored overrides are untouched. — files: `roles.ts`, `member-access.ts`, `page_registry.ts`, `page_settings.ts`
+- [x] 3. **Access helpers + seats**: `assertCanEditForUser`/`assertCanEdit` in `access.ts`, `isEditor`/`assertEditor`/`assertCanModify` and the contributor circle rule in `feed-access.ts`, and `src/utils/seats.ts` with the always-allow `checkSeatLimit`. Add `seatLimitReached` to the error keys. — files: `access.ts`, `feed-access.ts`, `seats.ts`, `errors.ts` (if keys are listed there), messages
+- [x] 4. **DB helper + health policies + invitation role**: migration `20261206120100_contributor_access.sql`. Apply and regenerate the types. — files: migration, `database.types.ts`
+- [x] 5. **Server actions, feed**: switch the posts, polls and stories call sites as listed in the table. Comment notifications include the post author. — files: `posts.ts`, `polls.ts`, `stories.ts`, `comments.ts`
+- [x] 6. **Upload route**: editor + contributor path/ownership rule. — files: `api/upload/route.ts`
+- [x] 7. **Tracker + health cores**: own-only edit/delete for non-admins, editor writes for health entries, profile stays admin. Update the MCP tool descriptions. — files: `care-core.ts`, `health-core.ts`, `api/mcp/tools/{health,tracker,babies}.ts`
+- [x] 8. **Roles, invites, seats**: `updateUserAccessLevel` accepts the three values (validate the input against the enum list; it comes from the client). Seat check on promotion. The last-admin guard is unchanged (contributor counts as non-admin). Rename `grantViewerAccess` → `grantInvitationAccess`, read `role` in `findValidInvitation`, add a seat check at redemption with the viewer fallback, and update the callers in `signup.ts` and `join-baby.ts`. `sendInvite`/`generateShortLivedLink` take `role`, check it, and run the seat check. `getInvitations` returns `role`. — files: `users.ts`, `invite.ts`, `invitations.ts`, `signup.ts`, `join-baby.ts`
+- [x] 9. **UI** (after the design is done): composer and edit/delete visibility for contributors, a circle picker limited to the contributor's effective circles, tracker/health controls, the role `Select` with three options, the page-settings `Select` with three options, a role picker in the invite UI, and a role badge on invitations. — files: the UI list above
+- [x] 10. **i18n**: all keys below, in `en.json` and `fr.json`. — files: `messages/*.json`
+- [x] 11. **Docs**: new `docs/features/Roles.md` (role matrix = the Decisions table). Link it from the hub. Update `Admin console.md` (role picker, invite role) and `Circles.md` (the contributor circle rule). — files: `docs/`
+- [x] 12. **Hand-off to the `rls.md` owner**: add a short note to `Projects/lepetitmonde/Decisions.md` in the vault (via the decision entry), and/or a line in `CHANGELOG.md`, listing the policy deltas from "Data and migrations". Do not edit `rls.md`.
 - [ ] 13. Run the manual matrix below. Then add `## Status: implemented` and move this plan to `done/`.
 
 ## Translations
