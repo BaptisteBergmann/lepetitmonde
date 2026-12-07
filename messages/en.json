@@ -2214,6 +2214,49 @@
       "missed": "Window passed",
       "missedHint": "These doses can no longer be given at this age. You can still record one if it was given.",
       "edit": "Edit"
+    },
+    "report": {
+      "open": "Prepare the pediatrician visit",
+      "openHint": "A PDF with growth, vaccines and a tracker summary.",
+      "title": "Pediatrician visit summary",
+      "description": "A PDF to bring or show at the visit.",
+      "period": "Period",
+      "from": "From",
+      "to": "To",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "defaultSinceVisit": "Since the visit on {date}",
+      "defaultSinceMeasurement": "Since the last measurement on {date}",
+      "defaultLast30": "Last 30 days",
+      "presetVisit": "Since the last visit",
+      "presetMeasurement": "Since the last measurement",
+      "language": "Language of the PDF",
+      "paper": "Paper size",
+      "included": "Included",
+      "includes": {
+        "profile": "Profile and age",
+        "growth": "Growth, percentiles and charts",
+        "vaccines": "Vaccines given and upcoming",
+        "tracker": "Tracker summary for the period"
+      },
+      "trackerNotIncluded": "Tracker summary: not included (you don't have access)",
+      "privacy": "Measurement and vaccine notes are included. Tracker notes and member names are not.",
+      "noPercentilesWarning": "Percentiles need the birth date and sex. Without them the PDF shows values only.",
+      "offline": "You need to be online to prepare the PDF.",
+      "download": "Download the PDF",
+      "downloading": "Preparing the PDF…",
+      "slow": "This can take a few seconds.",
+      "success": "PDF ready",
+      "errors": {
+        "locked": "The PDF is included with Pro.",
+        "rateLimited": "Too many PDFs in a short time. Try again in a few minutes.",
+        "busy": "The server is busy. Try again in a few seconds.",
+        "invalidRange": "That period isn't valid. Choose up to one year, ending today or earlier.",
+        "forbidden": "You can't create this PDF.",
+        "failed": "The PDF could not be created. Check your connection and try again."
+      },
+      "locked": {
+        "body": "Included with Pro. Here is what the PDF contains:"
+      }
     }
   },
   "circlePicker": {
@@ -2327,6 +2370,92 @@
     "locked": {
       "badge": "Pro",
       "cta": "Included with Pro"
+    }
+  },
+  "report": {
+    "title": "Pediatric visit summary",
+    "period": "Period",
+    "generatedLabel": "Prepared",
+    "generatedAt": "{date} at {time}",
+    "profile": {
+      "birthDate": "Date of birth",
+      "age": "Age",
+      "correctedAge": "corrected age {age}",
+      "sex": "Sex",
+      "female": "Girl",
+      "male": "Boy",
+      "schedule": "Vaccine schedule"
+    },
+    "growth": {
+      "title": "Growth",
+      "date": "Date",
+      "age": "Age",
+      "weight": "Weight",
+      "length": "Length",
+      "head": "Head circumference",
+      "note": "Note",
+      "previous": "Previous",
+      "none": "No measurement recorded for this period.",
+      "noPercentiles": "Percentiles need the birth date and sex. Values only.",
+      "chartWeight": "Weight (kg)",
+      "chartLength": "Length (cm)",
+      "chartHead": "Head circumference (cm)",
+      "chartAge": "Age (months)",
+      "disclaimer": "Percentiles: WHO Child Growth Standards. They can differ from the curves in the health record."
+    },
+    "vaccines": {
+      "title": "Vaccines",
+      "given": "Given",
+      "upcoming": "Upcoming",
+      "vaccine": "Vaccine",
+      "date": "Date",
+      "dueFrom": "Due from",
+      "status": "Status",
+      "overdueSummary": "{count, plural, one {# vaccine overdue} other {# vaccines overdue}}",
+      "overdue": "Overdue",
+      "due": "Due now",
+      "soon": "Soon",
+      "missed": "Window passed",
+      "none": "No vaccine recorded.",
+      "dose": "Dose",
+      "later": "and {count} more later",
+      "disclaimer": "Statuses follow the {schedule} schedule set in the app. Check them against the official vaccination record."
+    },
+    "tracker": {
+      "title": "Tracker summary",
+      "loggedDays": "Averages over {logged} logged days out of {total}",
+      "sleep": "Sleep per day",
+      "daySleep": "day {value}",
+      "nightSleep": "night {value}",
+      "naps": "Naps per day",
+      "longestStretch": "Longest stretch",
+      "feeds": "Feeds per day",
+      "breastfeeds": "{value} breast",
+      "bottles": "{value} bottle",
+      "sides": "Sides used",
+      "sidesValue": "left {left} · right {right} · both {both}",
+      "avgBreastfeed": "Average breastfeed",
+      "mlPerDay": "Bottle per day",
+      "mlPerBottle": "Per bottle",
+      "medianInterval": "Median time between feeds",
+      "wet": "Wet diapers per day",
+      "dirty": "Dirty diapers per day",
+      "pumping": "Pumping per day",
+      "reflux": "Reflux per day",
+      "severity": "small {small} · medium {medium} · large {large}",
+      "weekly": "Week of",
+      "weekSleep": "Sleep/day",
+      "weekFeeds": "Feeds/day",
+      "weekMl": "Bottle ml/day",
+      "weekWet": "Wet",
+      "weekDirty": "Dirty",
+      "partialWeek": "* fewer than 7 days logged",
+      "noData": "No tracker entries for this period.",
+      "disclaimer": "Days with no entry are not counted as zero: they are left out of the averages."
+    },
+    "footer": {
+      "disclaimer": "Document prepared from the parents' entries. It does not replace a medical record.",
+      "page": "Page {page} / {total}"
     }
   }
 }

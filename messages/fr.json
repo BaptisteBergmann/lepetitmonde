@@ -2214,6 +2214,49 @@
       "missed": "Délai dépassé",
       "missedHint": "Ces doses ne peuvent plus être données à cet âge. Vous pouvez quand même en enregistrer une si elle a été faite.",
       "edit": "Modifier"
+    },
+    "report": {
+      "open": "Préparer la visite chez le pédiatre",
+      "openHint": "Un PDF avec la croissance, les vaccins et un résumé du suivi.",
+      "title": "Bilan pour la visite chez le pédiatre",
+      "description": "Un PDF à apporter ou à montrer lors de la visite.",
+      "period": "Période",
+      "from": "Du",
+      "to": "Au",
+      "days": "{count, plural, one {# jour} other {# jours}}",
+      "defaultSinceVisit": "Depuis la visite du {date}",
+      "defaultSinceMeasurement": "Depuis la dernière mesure du {date}",
+      "defaultLast30": "30 derniers jours",
+      "presetVisit": "Depuis la dernière visite",
+      "presetMeasurement": "Depuis la dernière mesure",
+      "language": "Langue du PDF",
+      "paper": "Format du papier",
+      "included": "Contenu",
+      "includes": {
+        "profile": "Profil et âge",
+        "growth": "Croissance, percentiles et courbes",
+        "vaccines": "Vaccins faits et à venir",
+        "tracker": "Résumé du suivi sur la période"
+      },
+      "trackerNotIncluded": "Résumé du suivi : non inclus (vous n'y avez pas accès)",
+      "privacy": "Les notes des mesures et des vaccins sont incluses. Les notes du suivi et les noms des membres ne le sont pas.",
+      "noPercentilesWarning": "Les percentiles demandent la date de naissance et le sexe. Sans eux, le PDF n'affiche que les valeurs.",
+      "offline": "Vous devez être en ligne pour préparer le PDF.",
+      "download": "Télécharger le PDF",
+      "downloading": "Préparation du PDF…",
+      "slow": "Cela peut prendre quelques secondes.",
+      "success": "PDF prêt",
+      "errors": {
+        "locked": "Le PDF est inclus avec Pro.",
+        "rateLimited": "Trop de PDF en peu de temps. Réessayez dans quelques minutes.",
+        "busy": "Le serveur est occupé. Réessayez dans quelques secondes.",
+        "invalidRange": "Cette période n'est pas valide. Choisissez au plus un an, se terminant aujourd'hui ou avant.",
+        "forbidden": "Vous ne pouvez pas créer ce PDF.",
+        "failed": "Le PDF n'a pas pu être créé. Vérifiez votre connexion et réessayez."
+      },
+      "locked": {
+        "body": "Inclus avec Pro. Voici ce que contient le PDF :"
+      }
     }
   },
   "circlePicker": {
@@ -2327,6 +2370,92 @@
     "locked": {
       "badge": "Pro",
       "cta": "Inclus avec Pro"
+    }
+  },
+  "report": {
+    "title": "Bilan pour la visite chez le pédiatre",
+    "period": "Période",
+    "generatedLabel": "Établi",
+    "generatedAt": "{date} à {time}",
+    "profile": {
+      "birthDate": "Date de naissance",
+      "age": "Âge",
+      "correctedAge": "âge corrigé {age}",
+      "sex": "Sexe",
+      "female": "Fille",
+      "male": "Garçon",
+      "schedule": "Calendrier vaccinal"
+    },
+    "growth": {
+      "title": "Croissance",
+      "date": "Date",
+      "age": "Âge",
+      "weight": "Poids",
+      "length": "Taille",
+      "head": "Périmètre crânien",
+      "note": "Note",
+      "previous": "Précédente",
+      "none": "Aucune mesure enregistrée sur cette période.",
+      "noPercentiles": "Les percentiles demandent la date de naissance et le sexe. Valeurs seules.",
+      "chartWeight": "Poids (kg)",
+      "chartLength": "Taille (cm)",
+      "chartHead": "Périmètre crânien (cm)",
+      "chartAge": "Âge (mois)",
+      "disclaimer": "Percentiles : normes de croissance de l'OMS. Ils peuvent différer des courbes du carnet de santé."
+    },
+    "vaccines": {
+      "title": "Vaccins",
+      "given": "Faits",
+      "upcoming": "À venir",
+      "vaccine": "Vaccin",
+      "date": "Date",
+      "dueFrom": "À partir du",
+      "status": "Statut",
+      "overdueSummary": "{count, plural, one {# vaccin en retard} other {# vaccins en retard}}",
+      "overdue": "En retard",
+      "due": "À faire maintenant",
+      "soon": "Bientôt",
+      "missed": "Délai dépassé",
+      "none": "Aucun vaccin enregistré.",
+      "dose": "Dose",
+      "later": "{count, plural, one {et # autre plus tard} other {et # autres plus tard}}",
+      "disclaimer": "Les statuts suivent le calendrier {schedule} réglé dans l'application. À vérifier avec le carnet de santé."
+    },
+    "tracker": {
+      "title": "Résumé du suivi",
+      "loggedDays": "Moyennes sur {logged} jours enregistrés sur {total}",
+      "sleep": "Sommeil par jour",
+      "daySleep": "jour {value}",
+      "nightSleep": "nuit {value}",
+      "naps": "Siestes par jour",
+      "longestStretch": "Plus longue période",
+      "feeds": "Repas par jour",
+      "breastfeeds": "{value} sein",
+      "bottles": "{value} biberon",
+      "sides": "Seins utilisés",
+      "sidesValue": "gauche {left} · droit {right} · les deux {both}",
+      "avgBreastfeed": "Tétée moyenne",
+      "mlPerDay": "Biberons par jour",
+      "mlPerBottle": "Par biberon",
+      "medianInterval": "Intervalle médian entre repas",
+      "wet": "Couches mouillées par jour",
+      "dirty": "Couches sales par jour",
+      "pumping": "Tire-lait par jour",
+      "reflux": "Reflux par jour",
+      "severity": "petit {small} · moyen {medium} · important {large}",
+      "weekly": "Semaine du",
+      "weekSleep": "Sommeil/j",
+      "weekFeeds": "Repas/j",
+      "weekMl": "Biberon ml/j",
+      "weekWet": "Mouillées",
+      "weekDirty": "Sales",
+      "partialWeek": "* moins de 7 jours saisis",
+      "noData": "Aucune saisie de suivi sur cette période.",
+      "disclaimer": "Les jours sans saisie ne comptent pas comme zéro : ils sont exclus des moyennes."
+    },
+    "footer": {
+      "disclaimer": "Document établi à partir des saisies des parents. Il ne remplace pas un dossier médical.",
+      "page": "Page {page} / {total}"
     }
   }
 }

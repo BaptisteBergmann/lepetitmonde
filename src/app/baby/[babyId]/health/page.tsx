@@ -9,6 +9,8 @@ import { ProfileCard } from "./_components/profile_card";
 import { VaccinesView } from "./_components/vaccines_view";
 import { ViewSwitch, type HealthView } from "./_components/view_switch";
 import { computeVaccineStatus } from "@/utils/vaccine-status";
+import { hasFeature } from "@/utils/plan-limits";
+import { ReportDialog } from "./_components/report_dialog";
 
 export default async function HealthPage({
   params,
@@ -25,6 +27,8 @@ export default async function HealthPage({
   const level = await assertPageAccess(babyId, "health");
   const data = await getHealthData(babyId);
   const canWrite = level === "admin";
+  // Admins only: the report compiles health and tracker data into a portable file.
+  const reportLocked = canWrite ? !(await hasFeature(babyId, "pediatrician_pdf")) : false;
   const overdueCount = data.profile.birth_date
     ? computeVaccineStatus(data.profile.vaccine_schedule, data.profile.birth_date, data.today, data.vaccinations)
         .slots.filter((s) => s.status === "overdue").length
@@ -47,6 +51,7 @@ export default async function HealthPage({
 
         <div className="space-y-6">
           <ProfileCard babyId={babyId} profile={data.profile} today={data.today} canWrite={canWrite} />
+          {canWrite && <ReportDialog babyId={babyId} locked={reportLocked} />}
           <ViewSwitch babyId={babyId} active={view} overdueCount={overdueCount} />
           {view === "growth" ? (
             <GrowthView babyId={babyId} profile={data.profile} today={data.today} measurements={data.measurements} canWrite={canWrite} />
