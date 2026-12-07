@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `0f5f1db` fix(report): count the rate limit after validation and bound the render time
 - `ad251ae` feat(report): stop the period start at the birth date
 - `cb84b93` fix(report): keep chart points within the report period
 - `9668221` fix(health): translate the Letter paper option
