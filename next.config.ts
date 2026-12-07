@@ -38,6 +38,14 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   output: "standalone",
   images: { unoptimized: true },
+  // Pure-JS PDF engine (fontkit, yoga): loaded by Node at runtime instead of being bundled,
+  // and copied into the standalone output by the file tracer.
+  serverExternalPackages: ["@react-pdf/renderer"],
+  // The PDF fonts are read from disk by path (src/utils/report/fonts.ts), which the tracer
+  // can't see, so list them for the standalone image.
+  outputFileTracingIncludes: {
+    "/api/report/[babyId]": ["./src/assets/fonts/**"],
+  },
   // Comma-separated hosts allowed to load the dev server (LAN / Tailscale IPs),
   // set in the developer's own mise.toml.
   allowedDevOrigins: (process.env.ALLOWED_DEV_ORIGINS ?? "localhost")
