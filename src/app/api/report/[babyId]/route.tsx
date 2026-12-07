@@ -15,6 +15,8 @@ import { ReportDocument } from '@utils/report/report_document'
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
+// A render that takes longer than this is answered with 503 (the slot stays taken until it ends).
+const RENDER_TIMEOUT_MS = 30_000
 const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 // The route handler is the only gate (/api is not covered by the middleware): session, admin
@@ -64,11 +66,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ baby
     return json({ error: 'pro_required' }, 402)
   }
 
-  if (!reportUserLimiter.hit(user.id)) {
-    log.warn('Rejected report: rate limited')
-    return json({ error: 'rate_limited' }, 429, { 'Retry-After': '300' })
-  }
-
   const tz = await getRequestTimeZone()
   const today = todayInZone(tz)
   const search = new URL(request.url).searchParams
@@ -89,12 +86,35 @@ export async function GET(request: Request, { params }: { params: Promise<{ baby
     log.warn('Rejected report: too many renders in progress')
     return json({ error: 'busy' }, 503, { 'Retry-After': '5' })
   }
+  // Counted only for a request that is valid and has a slot, so a rejected one doesn't use up the quota.
+  if (!reportUserLimiter.hit(user.id)) {
+    release()
+    log.warn('Rejected report: rate limited')
+    return json({ error: 'rate_limited' }, 429, { 'Retry-After': '300' })
+  }
 
-  try {
+  const work = (async () => {
     const data = await loadReportData(supabase, user.id, babyId, { from, to, tz })
     registerReportFonts()
     const ctx = await createReportContext(lang as ReportLang, paper as ReportPaper)
     const buffer = await renderToBuffer(<ReportDocument data={data} ctx={ctx} />)
+    return { data, buffer }
+  })()
+  // The slot is held until the render really settles, even when the request gave up on it:
+  // a runaway render keeps using memory and CPU.
+  work.then(release, release)
+
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    const result = await Promise.race([
+      work,
+      new Promise<'timeout'>((resolve) => { timer = setTimeout(() => resolve('timeout'), RENDER_TIMEOUT_MS) }),
+    ])
+    if (result === 'timeout') {
+      log.warn({ durationMs: Date.now() - startedAt }, 'Report render timed out')
+      return json({ error: 'busy' }, 503, { 'Retry-After': '30' })
+    }
+    const { data, buffer } = result
 
     const fileName = `${data.babyName || 'report'}-${from}_${to}.pdf`
     const asciiName = `${asciiSlug(data.babyName) || 'report'}-${from}_${to}.pdf`
@@ -119,6 +139,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ baby
     log.error({ err: error instanceof Error ? { name: error.name, message: error.message } : 'unknown', durationMs: Date.now() - startedAt }, 'Error generating report')
     return json({ error: 'failed' }, 500)
   } finally {
-    release()
+    clearTimeout(timer)
   }
 }
