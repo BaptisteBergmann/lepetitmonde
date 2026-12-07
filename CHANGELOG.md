@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `aa355b3` feat(report): add the pediatrician PDF route and defaults action
 - `765f846` feat(report): add the PDF document components
 - `47391d5` feat(report): assemble the pediatrician report data and default period
 - `fc14f5b` build(deps): add @react-pdf/renderer and DM Sans fonts for the pediatrician report
