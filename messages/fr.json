@@ -2231,6 +2231,7 @@
       "presetMeasurement": "Depuis la dernière mesure",
       "language": "Langue du PDF",
       "paper": "Format du papier",
+      "paperLetter": "Lettre US",
       "included": "Contenu",
       "includes": {
         "profile": "Profil et âge",

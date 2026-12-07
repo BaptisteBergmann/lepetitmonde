@@ -370,7 +370,7 @@ function ReportDialogBody({ babyId, locked, onClose }: { babyId: string; locked:
                   onValueChange={setPaper}
                   label={t('paper')}
                   disabled={downloading}
-                  options={[{ value: 'a4', label: 'A4' }, { value: 'letter', label: 'Letter' }]}
+                  options={[{ value: 'a4', label: 'A4' }, { value: 'letter', label: t('paperLetter') }]}
                 />
               </section>
 

@@ -2231,6 +2231,7 @@
       "presetMeasurement": "Since the last measurement",
       "language": "Language of the PDF",
       "paper": "Paper size",
+      "paperLetter": "Letter",
       "included": "Included",
       "includes": {
         "profile": "Profile and age",
