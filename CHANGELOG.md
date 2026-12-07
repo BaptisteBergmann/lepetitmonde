@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-07
 
+- `95c63ac` fix(auth): keep forgot password working with Turnstile on, require both keys
 - `9e3cae3` feat(auth): add honeypot and Turnstile human check on invite signup
 - `4cbe11b` docs(plan): add SaaS launch plans with Baptiste's decisions
 
