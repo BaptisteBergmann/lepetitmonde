@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `7965197` feat(roles): add the contributor role (enum, is_baby_editor, health policies, invitation role)
 - `6feccec` docs(plan): mark the pediatrician PDF plan implemented with its deviations
 - `0f5f1db` fix(report): count the rate limit after validation and bound the render time
 - `ad251ae` feat(report): stop the period start at the birth date
