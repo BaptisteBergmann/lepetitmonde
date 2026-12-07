@@ -54,6 +54,7 @@ export default function RealtimeUsersList({
   };
   const dateFnsLocale = getDateFnsLocale(useLocale());
   const [users, setUsers] = useState<User[]>(initialUsers);
+  const [announcement, setAnnouncement] = useState("");
   const [pendingUserId, setPendingUserId] = useState<string | null>(null);
   const [sendingUserId, setSendingUserId] = useState<string | null>(null);
   const router = useRouter();
@@ -96,6 +97,7 @@ export default function RealtimeUsersList({
     );
     try {
       await updateUserAccessLevel(babyId, userId, accessLevel);
+      setAnnouncement(t('roleChanged', { role: ACCESS_LEVEL_LABELS[accessLevel] }));
     } catch (err) {
       console.error(err);
       if (previousAccessLevel) {
@@ -142,6 +144,7 @@ export default function RealtimeUsersList({
 
   return (
     <div className="divide-y divide-landing-border">
+      <span role="status" aria-live="polite" className="sr-only">{announcement}</span>
       {users.map((user) => {
         const initials = getInitials(user.first_name, user.last_name);
         const fullName = [user.first_name, user.last_name].filter(Boolean).join(" ");

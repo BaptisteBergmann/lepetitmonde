@@ -152,8 +152,8 @@ export default function InvitationsList({ babyId, invitations: initialInvitation
                   >
                     {statusLabel[status]}
                   </Badge>
-                  {/* Revoked and expired links are already muted: the role only matters while it can be used. */}
-                  {(status === "active" || status === "used") && invitation.role !== "admin" && (
+                  {/* Only while the link can still be used: a used link's role may differ from what was granted (full seats). */}
+                  {status === "active" && invitation.role !== "admin" && (
                     <Badge variant="outline" className="shrink-0">
                       {t(invitation.role === "contributor" ? "roleContributor" : "roleViewer")}
                     </Badge>

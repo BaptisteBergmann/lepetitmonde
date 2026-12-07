@@ -456,7 +456,7 @@
       "saving": "Enregistrement...",
       "confirm": "Confirmer",
       "saveError": "Une erreur est survenue lors de la sauvegarde.",
-      "visibleByHintContributor": "Seules les personnes des cercles que vous choisissez la verront."
+      "visibleByHintContributor": "Seules les personnes des cercles que vous choisissez le verront."
     }
   },
   "eventKinds": {
@@ -795,7 +795,8 @@
         "contributor": "Peut aussi publier, ajouter des médias et saisir le suivi et la santé",
         "admin": "Contrôle total : membres, cercles, pages, partage"
       },
-      "roleOf": "Rôle de {name}"
+      "roleOf": "Rôle de {name}",
+      "roleChanged": "Rôle changé en {role}."
     },
     "invitations": {
       "empty": "Aucun lien d'invitation généré pour le moment.",

@@ -62,6 +62,8 @@ export default function CalendarView({
   const router = useRouter()
   const editorCircles = postableCircleIds ? circles.filter((circle) => postableCircleIds.includes(circle.id)) : circles
   const requireCircle = postableCircleIds !== null
+  // A contributor in no postable circle can't add anything (the server would refuse).
+  const canAdd = canPost && !(requireCircle && editorCircles.length === 0)
   const t = useTranslations('calendar')
   const dateFnsLocale = getDateFnsLocale(useLocale())
   const [isPending, startTransition] = useTransition()
@@ -155,7 +157,7 @@ export default function CalendarView({
         </div>
       </div>
 
-      {canPost && (
+      {canAdd && (
         <div className="flex justify-end">
           <Button
             className="gap-2 rounded-2xl cursor-pointer"
@@ -251,7 +253,7 @@ export default function CalendarView({
           circles={circles}
           circleMemberCounts={circleMemberCounts}
           isAdmin={isAdmin}
-          canPost={canPost}
+          canPost={canAdd}
           editorCircles={editorCircles}
           requireCircle={requireCircle}
           currentUserId={currentUserId}

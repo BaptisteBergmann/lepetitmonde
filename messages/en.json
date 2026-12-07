@@ -795,7 +795,8 @@
         "contributor": "Can also post, upload, and log tracker and health entries",
         "admin": "Full control: members, circles, pages, sharing"
       },
-      "roleOf": "Role of {name}"
+      "roleOf": "Role of {name}",
+      "roleChanged": "Role changed to {role}."
     },
     "invitations": {
       "empty": "No invite link generated yet.",

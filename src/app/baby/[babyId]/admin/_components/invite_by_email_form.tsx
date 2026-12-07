@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { logger } from "@/utils/logger";
 import { Loader2, Mail } from "lucide-react";
 import { sendInvite } from "@utils/actions/invite";
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,7 @@ export default function InviteByEmailForm({ babyId }: { babyId: string }) {
       const roleLabel = tRoles(role === "contributor" ? "roleContributor" : "roleViewer").toLowerCase();
       toast.success(tRoles("emailSentAs", { role: roleLabel }));
     } catch (err) {
-      console.error(err);
+      logger.child({ function: "InviteByEmailForm.handleSubmit", babyId }).error(err, "Error sending invitation");
       setError(err instanceof Error && err.message ? err.message : tRoles("sendError"));
     } finally {
       setIsPending(false);
