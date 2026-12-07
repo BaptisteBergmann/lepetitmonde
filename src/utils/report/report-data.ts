@@ -273,6 +273,8 @@ export type ReportDefaults = {
   from: string
   to: string
   maxSpanDays: number
+  // Birth date: nothing to report before it. Null when unknown.
+  minFrom: string | null
   hasTrackerAccess: boolean
   hasBirthDate: boolean
   hasSex: boolean
@@ -327,6 +329,7 @@ export async function computeReportDefaults(
     from,
     to: today,
     maxSpanDays: REPORT_MAX_SPAN_DAYS,
+    minFrom: birthDate,
     hasTrackerAccess: trackerAllowed,
     hasBirthDate: !!birthDate,
     hasSex: !!health.profile.sex,

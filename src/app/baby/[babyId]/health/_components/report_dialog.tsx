@@ -293,7 +293,7 @@ function ReportDialogBody({ babyId, locked, onClose }: { babyId: string; locked:
                           onSelect={pickFrom}
                           defaultMonth={fromDate}
                           locale={getDateFnsLocale(locale)}
-                          disabled={{ before: toDate(shiftDay(to, -(defaults.maxSpanDays - 1))), after: toDateValue }}
+                          disabled={{ before: toDate(defaults.minFrom && defaults.minFrom > shiftDay(to, -(defaults.maxSpanDays - 1)) ? defaults.minFrom : shiftDay(to, -(defaults.maxSpanDays - 1))), after: toDateValue }}
                         />
                       </PopoverContent>
                     </Popover>
