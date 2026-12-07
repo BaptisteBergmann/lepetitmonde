@@ -789,7 +789,13 @@
       "sendNotification": "Envoyer une notification",
       "memberFallback": "Membre ({id})",
       "memberSince": "Membre depuis le {date}",
-      "accessContributor": "Contributeur"
+      "accessContributor": "Contributeur",
+      "roleHint": {
+        "viewer": "Voit ce qui est partagé avec ses cercles",
+        "contributor": "Peut aussi publier, ajouter des médias et saisir le suivi et la santé",
+        "admin": "Contrôle total : membres, cercles, pages, partage"
+      },
+      "roleOf": "Rôle de {name}"
     },
     "invitations": {
       "empty": "Aucun lien d'invitation généré pour le moment.",
@@ -810,7 +816,14 @@
       "revokeConfirmTitle": "Révoquer ce lien ?",
       "revokeConfirm": "Plus personne ne pourra rejoindre avec ce lien. Les personnes déjà inscrites gardent leur accès.",
       "revokeSuccess": "Lien révoqué",
-      "revokeError": "Impossible de révoquer le lien. Réessayez."
+      "revokeError": "Impossible de révoquer le lien. Réessayez.",
+      "roleQuestion": "Pour qui est cette invitation ?",
+      "roleViewer": "Lecteur",
+      "roleContributor": "Contributeur",
+      "linkFor": "Lien pour :",
+      "newLink": "Nouveau lien",
+      "emailSentAs": "Invitation envoyée. Cette personne rejoindra en tant que {role}.",
+      "sendError": "Une erreur est survenue lors de l'envoi de l'invitation."
     }
   },
   "buyList": {

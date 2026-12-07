@@ -26,7 +26,8 @@ export async function countEditorSeats(supabase: SupabaseClient, babyId: string)
 
 // Always allows until billing exists (saas-polish.md #6). Later: delegate to plan-limits.ts
 // `checkLimit(ownerId, 'editor_seat')`, evaluated against `babies.owner_id`.
-export async function checkSeatLimit(_babyId: string, _currentSeats: number): Promise<{ allowed: boolean }> {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export async function checkSeatLimit(babyId: string, currentSeats: number): Promise<{ allowed: boolean }> {
   return { allowed: true }
 }
 

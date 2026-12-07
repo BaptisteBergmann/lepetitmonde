@@ -21,7 +21,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Bell, Smartphone } from "lucide-react";
+import { Bell, Loader2, Smartphone } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { ROLES_BY_RANK } from "@utils/roles";
 import { cn } from "@utils/utils";
 
 type User = Tables<'users'> & { nickname: string | null; access_level: Enums<'role'> };
@@ -44,6 +46,11 @@ export default function RealtimeUsersList({
     viewer: t('accessViewer'),
     contributor: t('accessContributor'),
     admin: t('accessAdmin'),
+  };
+  const ACCESS_LEVEL_HINTS: Record<Enums<'role'>, string> = {
+    viewer: t('roleHint.viewer'),
+    contributor: t('roleHint.contributor'),
+    admin: t('roleHint.admin'),
   };
   const dateFnsLocale = getDateFnsLocale(useLocale());
   const [users, setUsers] = useState<User[]>(initialUsers);
@@ -148,7 +155,7 @@ export default function RealtimeUsersList({
         return (
           <div
             key={user.id}
-            className="flex items-center justify-between py-3.5 px-6 hover:bg-landing-background/60 transition-colors gap-4"
+            className="flex flex-col gap-2 py-3.5 px-6 hover:bg-landing-background/60 transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-4"
           >
             <div className="flex items-center gap-3 min-w-0">
               <div className="h-9 w-9 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0 select-none">
@@ -169,32 +176,59 @@ export default function RealtimeUsersList({
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            {/* Below sm the controls drop under the name, aligned past the 36px avatar. */}
+            <div className="flex flex-wrap items-center gap-2 pl-12 sm:pl-0 sm:shrink-0">
               {isAdmin ? (
-                <div title={isLastAdmin ? t('lastAdminNotice') : undefined}>
-                  <Select
-                    value={user.access_level}
-                    onValueChange={(value: string | null) =>
-                      value && handleAccessLevelChange(user.id, value as Enums<'role'>)
-                    }
-                    disabled={pendingUserId === user.id || isLastAdmin}
-                  >
-                    <SelectTrigger size="sm" className="w-[130px]">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {(Object.keys(ACCESS_LEVEL_LABELS) as Enums<'role'>[]).map((level) => (
-                        <SelectItem key={level} value={level}>
-                          {ACCESS_LEVEL_LABELS[level]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-center gap-2">
+                    <Select
+                      value={user.access_level}
+                      items={ACCESS_LEVEL_LABELS}
+                      onValueChange={(value: string | null) =>
+                        value && handleAccessLevelChange(user.id, value as Enums<'role'>)
+                      }
+                      disabled={pendingUserId === user.id || isLastAdmin}
+                    >
+                      <SelectTrigger
+                        size="sm"
+                        aria-label={t('roleOf', { name: fullName || t('memberFallback', { id: user.id.substring(0, 8) }) })}
+                        aria-describedby={isLastAdmin ? `last-admin-${user.id}` : undefined}
+                        className="h-11 min-w-[11rem] sm:h-7 sm:w-[170px] sm:min-w-0"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {ROLES_BY_RANK.map((level) => (
+                          <SelectItem key={level} value={level}>
+                            <span className="flex flex-col whitespace-normal">
+                              <span className="text-sm font-medium">{ACCESS_LEVEL_LABELS[level]}</span>
+                              <span className="text-xs text-muted-foreground">{ACCESS_LEVEL_HINTS[level]}</span>
+                            </span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {pendingUserId === user.id && (
+                      <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none text-landing-muted" aria-hidden="true" />
+                    )}
+                  </div>
+                  {isLastAdmin && (
+                    <p id={`last-admin-${user.id}`} className="text-xs text-landing-muted">
+                      {t('lastAdminNotice')}
+                    </p>
+                  )}
                 </div>
               ) : (
-                <span className="text-xs font-medium text-landing-muted">
+                <Badge
+                  variant="outline"
+                  className={cn(
+                    user.access_level === 'admin' && 'border-transparent bg-primary/10 text-primary',
+                    user.access_level === 'contributor' && 'border-primary text-primary',
+                    user.access_level === 'viewer' && 'text-muted-foreground',
+                  )}
+                >
                   {ACCESS_LEVEL_LABELS[user.access_level]}
-                </span>
+                </Badge>
               )}
 
               {isAdmin && hasPush && (

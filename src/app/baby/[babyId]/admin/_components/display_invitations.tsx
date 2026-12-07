@@ -17,6 +17,7 @@ type UsedByUser = { first_name: string | null; last_name: string | null };
 export interface Invitation {
   id: string;
   created_at: string;
+  role: "viewer" | "contributor" | "admin";
   expires_at: string;
   used_at: string | null;
   revoked_at: string | null;
@@ -151,6 +152,12 @@ export default function InvitationsList({ babyId, invitations: initialInvitation
                   >
                     {statusLabel[status]}
                   </Badge>
+                  {/* Revoked and expired links are already muted: the role only matters while it can be used. */}
+                  {(status === "active" || status === "used") && invitation.role !== "admin" && (
+                    <Badge variant="outline" className="shrink-0">
+                      {t(invitation.role === "contributor" ? "roleContributor" : "roleViewer")}
+                    </Badge>
+                  )}
                 </div>
                 <p className="text-xs text-landing-muted break-words">
                   {status === "used"

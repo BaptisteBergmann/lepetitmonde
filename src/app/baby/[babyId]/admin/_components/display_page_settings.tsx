@@ -65,12 +65,13 @@ export default function DisplayPageSettings({ babyId, pages: initialPages }: { b
 
           <Select
             value={page.role}
+            items={ROLE_LABELS}
             onValueChange={(value: string | null) =>
               value && handleChange(page.id, { enabled: page.enabled, role: value as Enums<'role'> })
             }
             disabled={pendingId === page.id || !page.enabled}
           >
-            <SelectTrigger size="sm" className="w-[220px]">
+            <SelectTrigger size="sm" className="min-w-[12rem]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

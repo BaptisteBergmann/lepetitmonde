@@ -1,11 +1,12 @@
 import { getTranslations } from "next-intl/server";
-import { sendInvite, getInvitations } from "@utils/actions/invite";
+import { getInvitations } from "@utils/actions/invite";
 import CreateCircle from "./_components/create_circle";
 import RealtimeCirclesList from "./_components/display_circles";
 import { getCircles, getAllCirclesAccess } from "@utils/actions/circles";
 import { getAlbums } from "@utils/actions/albums";
 import DisplayCircleAccess from "./_components/display_circle_access";
 import CreateInvite from "./_components/create_invite";
+import InviteByEmailForm from "./_components/invite_by_email_form";
 import SendBroadcastEmail from "./_components/send_broadcast_email";
 import RealtimeUsersList from "./_components/display_users";
 import InvitationsList from "./_components/display_invitations";
@@ -19,9 +20,7 @@ import AffiliateSettings from "./_components/affiliate_settings";
 import { getAffiliateSettings } from "@/utils/affiliate-settings";
 import { createClient } from "@/utils/supabase/server";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, UserPlus, Mail, ShieldCheck, Bug, LayoutGrid, Eye, Tag } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Users, UserPlus, ShieldCheck, Bug, LayoutGrid, Eye, Tag } from "lucide-react";
 
 export default async function InviteForm({
   params,
@@ -71,23 +70,7 @@ export default async function InviteForm({
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <form action={sendInvite} className="space-y-3.5">
-                      <input type="hidden" name="babyId" value={babyId} />
-                      <div className="flex flex-col gap-1.5">
-                        <Input
-                          name="email"
-                          type="email"
-                          autoComplete="off"
-                          placeholder={t('invitePlaceholder')}
-                          required
-                          className="w-full bg-input/40"
-                        />
-                      </div>
-                      <Button type="submit" className="w-full rounded-2xl cursor-pointer gap-2">
-                        <Mail className="h-4 w-4" />
-                        <span>{t('sendInvite')}</span>
-                      </Button>
-                    </form>
+                    <InviteByEmailForm babyId={babyId} />
                   </CardContent>
                 </Card>
 

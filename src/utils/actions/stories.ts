@@ -19,7 +19,7 @@ import { logger } from '../logger'
 import { actionError } from './errors'
 import { ALLOWED_IMAGE_CONTENT_TYPES, ALLOWED_VIDEO_CONTENT_TYPES } from '@utils/upload-content-types'
 import { hasUnsafePathSegment } from '@utils/storage-path'
-import { assertCanModify, assertCanModifyStory, assertCirclesInBaby, assertContributorCircles, assertEditor, assertStoryVisible, findVisibleStory, getFeedViewer } from '@utils/feed-access'
+import { assertCanModify, assertCanModifyStory, assertCirclesInBaby, assertContributorCircles, assertEditor, findVisibleStory, getFeedViewer } from '@utils/feed-access'
 import { FEED_LIMITS, normalizeText } from '@utils/feed-validation'
 
 export type StoryWithUrl = Tables<'stories'> & {

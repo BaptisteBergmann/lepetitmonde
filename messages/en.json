@@ -789,7 +789,13 @@
       "sendNotification": "Send a notification",
       "memberFallback": "Member ({id})",
       "memberSince": "Member since {date}",
-      "accessContributor": "Contributor"
+      "accessContributor": "Contributor",
+      "roleHint": {
+        "viewer": "Sees what's shared with their circles",
+        "contributor": "Can also post, upload, and log tracker and health entries",
+        "admin": "Full control: members, circles, pages, sharing"
+      },
+      "roleOf": "Role of {name}"
     },
     "invitations": {
       "empty": "No invite link generated yet.",
@@ -810,7 +816,14 @@
       "revokeConfirmTitle": "Revoke this link?",
       "revokeConfirm": "Nobody will be able to join with it anymore. People who already joined keep their access.",
       "revokeSuccess": "Link revoked",
-      "revokeError": "Couldn't revoke the link. Please try again."
+      "revokeError": "Couldn't revoke the link. Please try again.",
+      "roleQuestion": "Who is this invitation for?",
+      "roleViewer": "Viewer",
+      "roleContributor": "Contributor",
+      "linkFor": "Link for:",
+      "newLink": "New link",
+      "emailSentAs": "Invitation sent. They will join as a {role}.",
+      "sendError": "Something went wrong while sending the invitation."
     }
   },
   "buyList": {
