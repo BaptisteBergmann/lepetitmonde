@@ -111,7 +111,7 @@ function dayBucket(s: DayStats): Bucket {
 
 // Weekly values are per-day averages over the week's logged days. Today (partial) is
 // left out of the average unless it is the only logged day of its week.
-function weekBucket(week: string, group: DayStats[]): Bucket {
+export function weekBucket(week: string, group: DayStats[]): Bucket {
   const logged = group.filter((s) => s.logged)
   const complete = logged.filter((s) => !s.partial)
   const pool = complete.length ? complete : logged
