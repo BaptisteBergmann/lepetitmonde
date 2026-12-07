@@ -25,7 +25,7 @@ export type CollectError = { scope: string; name: string; reason: string }
 export type BabyCollection = {
   babyId: string
   folder: string
-  role: 'admin' | 'viewer'
+  role: 'admin' | 'contributor' | 'viewer'
   // baby.json
   baby: Record<string, unknown>
   // data/<name>.json
@@ -139,7 +139,7 @@ export async function collectBaby(
     }
   }
 
-  // Non-admins only get what they authored: `own(column)` filters on the row itself; tables
+  // Non-admins (contributors included: they are members, not admins) only get what they authored: `own(column)` filters on the row itself; tables
   // without an author column filter on their embedded parent row inside each spec.
   const own = (column: string) => isAdmin ? undefined : (query: Query) => query.eq(column, userId)
 
@@ -290,7 +290,7 @@ export async function collectBaby(
   return {
     babyId,
     folder: `${slugify(String(babyRow.baby_surname ?? ''))}-${babyId.slice(0, 8)}`,
-    role: isAdmin ? 'admin' : 'viewer',
+    role: level,
     baby: { baby: babyRow, you: youRow ?? null, ...(members ? { members } : {}) },
     tables,
     mediaPaths: extractMediaPaths(tables),
