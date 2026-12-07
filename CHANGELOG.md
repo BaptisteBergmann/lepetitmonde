@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `bc80875` fix(access): compare roles by rank instead of exact match
 - `7965197` feat(roles): add the contributor role (enum, is_baby_editor, health policies, invitation role)
 - `6feccec` docs(plan): mark the pediatrician PDF plan implemented with its deviations
 - `0f5f1db` fix(report): count the rate limit after validation and bound the render time
