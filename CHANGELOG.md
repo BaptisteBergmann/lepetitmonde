@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `ad251ae` feat(report): stop the period start at the birth date
 - `cb84b93` fix(report): keep chart points within the report period
 - `9668221` fix(health): translate the Letter paper option
 - `91dbe7a` docs(health): document the pediatrician report
