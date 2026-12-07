@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `f5fcbcb` fix(access): require page access for contributor writes
 - `0fa9648` docs: document the contributor role
 - `84041f2` feat(roles): add the role rank helper
 - `3233561` feat(admin): role picker, invite role choice and role badges
