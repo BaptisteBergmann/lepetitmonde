@@ -182,7 +182,7 @@ Target: 10% of families paying by day 30 after birth (vs ~month 3 today).
 4. Lever 4 (prompts) — ship with billing
 5. Lever 1 (any circle member can pay)
 6. Lever 5 (monthly recap)
-7. Lever 3 (week-1 feature) — separate plan
+7. Lever 3 (week-1 feature) — separate plan: `sleep-window.md` (implemented on dev, medical review pending). It gates through `hasFeature(babyId, 'sleep_prediction' | 'tracker_norms_history')` in `src/utils/plan-limits.ts`, a stub that returns true until billing lands; the typical ranges stay off on SaaS via `ENABLE_CARE_RANGES`.
 
 ## Open questions
 

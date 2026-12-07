@@ -23,7 +23,7 @@ A card between the diaper card and the last feed card shows a **window** (for ex
 
 A section under the stat cards compares feeds, wet diapers, dirty diapers and total sleep per day with published ranges for the baby's age. The title is "Repères habituels" / "Typical ranges"; no wording anywhere says "normal" or "abnormal".
 
-- Each day is compared with the band for the baby's age **on that day**. A day counts only when it is complete: not today, logged, and for diapers at least one diaper. A missing log never reads as "below".
+- Each day is compared with the band for the baby's age **on that day**. A day counts for a metric only when it is complete: not today, logged, and the metric itself has entries (at least one feed, some sleep, at least one diaper). A missing log never reads as "below", and averages are taken over those days only.
 - Results: within, below, above, no usual range for this age, not logged. Same colour for all, an icon and words carry the meaning.
 - When anything is below or above, one disclaimer ("Chaque bébé est différent...") appears under the list. A "Sources" disclosure lists the sources with links.
 - No birth date: one line asking for it, with a link to Health only for members with Health access.
@@ -49,7 +49,7 @@ The Suivi estimates are not behind this flag; they are labelled as rough guides.
 
 ## Age and privacy
 
-- Age comes from `baby_health_profiles.birth_date`. A member with tracker access but no Health access sees the age band ("pour 6 semaines"), never the birth date: `getBabyAgeForTrackerCore` returns a lookup, not the date.
+- Age comes from `baby_health_profiles.birth_date`. A member with tracker access but no Health access sees only the age band ("pour 2 à 5 semaines"), never the exact or corrected age or the birth date; the exact age in the Typical ranges intro is shown to members with Health access only. `getBabyAgeForTrackerCore` returns a lookup, not the date.
 - **Corrected age**: `gestational_age_weeks` (optional, admin-edited on [[Health]], 22 to 44). Under 37 weeks and under 24 months, the band is chosen from the age minus the weeks missing to 40. The preterm line ("Âge corrigé utilisé (naissance à 32 semaines)") is shown only to members with Health access.
 - Reads use the user's session client, narrow columns (no note, no author). No service role.
 

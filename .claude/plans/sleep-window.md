@@ -1,6 +1,6 @@
 # Sleep window, next feed estimate and "Est-ce normal ?" ranges
 
-Status: approved (2026-12-06), not started
+Status: implemented on dev (2026-12-06), medical review pending (step 9). Not moved to done/ until the review.
 Approved by:
 
 ## Decisions (2026-12-06, approved by Baptiste)
