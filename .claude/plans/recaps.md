@@ -5,6 +5,7 @@ Approved by:
 
 ## Decisions (2026-12-06, approved by Baptiste)
 
+- Removed after shipping (2026-12-06, Baptiste): the "Day to day" / "Au quotidien" tracker section. Recaps show photos, first times and growth only; the tracker parts below are history.
 - Lazy delivery for now (`ensureDueRecaps` when an admin opens the feed/home); a secret-protected `/api/cron` endpoint comes later.
 - The yearly recap covers the calendar year (delivered December–January).
 - Recap shares stay photos-only (existing `photos` share kind).

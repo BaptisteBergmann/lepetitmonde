@@ -1,6 +1,5 @@
 // Pure photo selection for recaps. No I/O and no server-only (checkable in a scratch
 // script). Deterministic: the same input always gives the same photos.
-import { shiftDay } from '@utils/care-time'
 
 export type RecapCandidate = {
   id: string
@@ -85,11 +84,4 @@ export function bestPerMonth(candidates: RecapCandidate[], months: string[]): Ma
     if (out.has(key) && out.get(key) === null) out.set(key, c)
   }
   return out
-}
-
-// Period days as yyyy-MM-dd, for per-day tracker totals. Capped by the caller's `end`.
-export function daysBetween(start: string, endExclusive: string): string[] {
-  const days: string[] = []
-  for (let d = start; d < endExclusive; d = shiftDay(d, 1)) days.push(d)
-  return days
 }

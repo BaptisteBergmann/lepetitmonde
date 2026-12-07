@@ -2335,7 +2335,6 @@
       "photos": "Les plus belles photos",
       "firsts": "Premières fois",
       "growth": "Croissance",
-      "tracker": "Au quotidien",
       "months": "Mois par mois"
     },
     "growth": {
@@ -2345,16 +2344,6 @@
       "change": "{delta} depuis la dernière fois",
       "same": "Identique à la dernière fois"
     },
-    "tracker": {
-      "feeds": "Tétées par jour",
-      "bottleMl": "Biberons par jour",
-      "sleepPerDay": "Sommeil par jour",
-      "diapers": "Couches par jour",
-      "diapersValue": "{wet} pipi · {dirty} selles",
-      "basedOn": "Moyenne sur les {count} jours avec des saisies.",
-      "bottleValue": "{value} ml",
-      "sleepValue": "{hours} h {minutes}"
-    },
     "editPhotos": "Modifier les photos",
     "editPhotosHint": "Choisissez jusqu'à {max} photos pour ce récap.",
     "selectedCount": "{count} / {max} sélectionnées",
@@ -2363,12 +2352,12 @@
     "photosSaved": "Photos enregistrées",
     "photosSaveError": "Impossible d'enregistrer les photos.",
     "share": "Partager",
-    "shareOnlyPhotos": "Seules les photos sont partagées, pas les textes, la croissance ni les chiffres du quotidien.",
+    "shareOnlyPhotos": "Seules les photos sont partagées, pas les textes ni la croissance.",
     "offline": "Vous êtes hors ligne. Reconnectez-vous pour modifier.",
     "loading": "Chargement du récap",
     "includedInPro": "Dans le récap complet",
     "upgradeTitle": "Découvrez le récap complet",
-    "upgradeBody": "Les plus belles photos, les premières fois, la croissance et le quotidien, à garder et à partager.",
+    "upgradeBody": "Les plus belles photos, les premières fois et la croissance, à garder et à partager.",
     "backToFeed": "Retour au fil"
   },
   "export": {

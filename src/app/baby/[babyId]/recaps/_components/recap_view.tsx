@@ -3,7 +3,6 @@ import { format, parseISO } from 'date-fns'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { ArrowDown, ArrowUp, Check, ChevronLeft, Minus, MessageSquareQuote, Sparkles } from 'lucide-react'
 import { UpgradeNote } from '@/components/upgrade_note'
-import { CARE_KIND_CONFIG, CARE_TONE_CLASSES, type CareKind } from '@utils/care-events'
 import { getDateFnsLocale, getLocaleTag } from '@utils/formatting'
 import { formatCm, formatKg } from '@utils/health-format'
 import type { RecapView } from '@utils/actions/recaps'
@@ -12,14 +11,12 @@ import { cn } from '@utils/utils'
 import { RecapPhotoGrid } from './recap_photo_grid'
 import { RecapAdminActions } from './recap_admin_actions'
 
-type Tile = { id: string; kind: CareKind | null; label: string; value: string; change?: { direction: 'up' | 'down' | 'same'; text: string; sr: string } }
+type Tile = { id: string; label: string; value: string; change?: { direction: 'up' | 'down' | 'same'; text: string; sr: string } }
 
 function Tiles({ tiles }: { tiles: Tile[] }) {
   return (
     <dl className="grid grid-cols-2 gap-2">
       {tiles.map((tile, i) => {
-        const config = tile.kind ? CARE_KIND_CONFIG[tile.kind] : null
-        const Icon = config?.icon
         const ChangeIcon = tile.change?.direction === 'up' ? ArrowUp : tile.change?.direction === 'down' ? ArrowDown : Minus
         return (
           <div
@@ -29,14 +26,7 @@ function Tiles({ tiles }: { tiles: Tile[] }) {
               tiles.length % 2 === 1 && i === tiles.length - 1 && 'col-span-2',
             )}
           >
-            <dt className="flex items-center gap-2 text-xs text-muted-foreground">
-              {config && Icon && (
-                <span className={cn('flex size-6 shrink-0 items-center justify-center rounded-full', CARE_TONE_CLASSES[config.tone])}>
-                  <Icon className="size-3.5" aria-hidden="true" />
-                </span>
-              )}
-              <span>{tile.label}</span>
-            </dt>
+            <dt className="text-xs text-muted-foreground">{tile.label}</dt>
             <dd className="font-display text-xl font-semibold">{tile.value}</dd>
             {tile.change && (
               // Direction is information, not judgement: neutral colour, arrow plus words.
@@ -95,7 +85,7 @@ export async function RecapPageView({ babyId, recap }: { babyId: string; recap: 
         text: signed(metric.delta, fmt),
         sr: t('growth.change', { delta: signed(metric.delta, fmt) }),
       }
-    return { id, kind: null, label, value: fmt(metric.value), change }
+    return { id, label, value: fmt(metric.value), change }
   }
   const growthTiles = content.growth
     ? [
@@ -105,19 +95,7 @@ export async function RecapPageView({ babyId, recap }: { babyId: string; recap: 
     ].filter((tile): tile is Tile => tile !== null)
     : []
 
-  const number = new Intl.NumberFormat(localeTag, { maximumFractionDigits: 1 })
-  const trackerTiles: Tile[] = []
-  if (content.tracker) {
-    const tr = content.tracker
-    const hours = Math.floor(tr.sleepMinutes / 60)
-    const minutes = String(tr.sleepMinutes % 60).padStart(2, '0')
-    trackerTiles.push({ id: 'feeds', kind: 'breastfeed', label: t('tracker.feeds'), value: number.format(tr.feeds) })
-    if (tr.bottleMl !== null) trackerTiles.push({ id: 'bottle', kind: 'bottle', label: t('tracker.bottleMl'), value: t('tracker.bottleValue', { value: number.format(tr.bottleMl) }) })
-    trackerTiles.push({ id: 'sleep', kind: 'sleep', label: t('tracker.sleepPerDay'), value: t('tracker.sleepValue', { hours, minutes }) })
-    trackerTiles.push({ id: 'diapers', kind: 'diaper', label: t('tracker.diapers'), value: t('tracker.diapersValue', { wet: number.format(tr.wet), dirty: number.format(tr.dirty) }) })
-  }
-
-  const sectionNames = [t('sections.photos'), t('sections.firsts'), t('sections.growth'), t('sections.tracker')]
+  const sectionNames = [t('sections.photos'), t('sections.firsts'), t('sections.growth')]
 
   return (
     <div className="text-landing-foreground">
@@ -239,13 +217,6 @@ export async function RecapPageView({ babyId, recap }: { babyId: string; recap: 
             {growthTiles.length > 0 && (
               <Section id="recap-growth" title={t('sections.growth')}>
                 <Tiles tiles={growthTiles} />
-              </Section>
-            )}
-
-            {trackerTiles.length > 0 && content.tracker && (
-              <Section id="recap-tracker" title={t('sections.tracker')}>
-                <Tiles tiles={trackerTiles} />
-                <p className="mt-2 text-xs text-landing-muted">{t('tracker.basedOn', { count: content.tracker.days })}</p>
               </Section>
             )}
           </>

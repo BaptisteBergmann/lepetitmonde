@@ -24,8 +24,7 @@ The `baby_recaps` row stores the period, `full_access` and the admins' `pinned_p
 1. **Best photos** (feed page): images of visible posts, plus photos of visible anecdotes when the anecdotes page is open to the viewer. Score = reactions + 2 x comments on the post; at most 2 per post; at least one per week (month) or per calendar month (year) when available; up to 9 / 24. Videos are left out. Admins can pin their own selection.
 2. **First times** (anecdotes page and/or calendar page): up to 5 visible anecdotes of the period and calendar `life_stage` milestones.
 3. **Growth** (health page): latest measurement of the period and the change since the last one before it.
-4. **Day to day** (tracker page): per-day averages over the days with entries (feeds, bottle, sleep, diapers).
-5. Yearly only: a month-by-month strip with one cover per month.
+4. Yearly only: a month-by-month strip with one cover per month.
 
 A viewer who sees no photo of a recap gets no card and a 404 on its page.
 
@@ -36,7 +35,7 @@ A Server Component above [[On this day]]: cover, title, photo count, firsts coun
 ## Admin controls
 
 - Edit photos: pick up to 9 (month) or 24 (year) post photos of the period; `setRecapPhotos` checks every id belongs to a post of this baby dated inside the period. "Back to automatic selection" clears the pins.
-- Share: the shared `ShareModal` (`src/components/share_modal.tsx`, [[Share links]]) with the recap's photos mapped to `album_photos` rows. The public page is a bare photo gallery: no title, text, growth or tracker data leaves the app. Photos of anecdotes aren't album photos and are left out.
+- Share: the shared `ShareModal` (`src/components/share_modal.tsx`, [[Share links]]) with the recap's photos mapped to `album_photos` rows. The public page is a bare photo gallery: no title, text or growth data leaves the app. Photos of anecdotes aren't album photos and are left out.
 
 ## Plans
 

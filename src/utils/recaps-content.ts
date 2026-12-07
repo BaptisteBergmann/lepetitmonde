@@ -4,7 +4,7 @@
 // Contents of a recap, computed when it is viewed and never stored, so every viewer gets
 // their own visibility: a post shared only with parents never shows up for a grandparent,
 // and a deleted post disappears from the recap. Each source checks its own page access
-// (feed, anecdotes, calendar, health, tracker) and is left out when the viewer lacks it.
+// (feed, anecdotes, calendar, health) and is left out when the viewer lacks it.
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Enums } from '@utils/supabase/database.types'
@@ -14,13 +14,11 @@ import { isVisibleTo, type FeedViewer } from '@utils/feed-access'
 import { getMemberAccess, getViewerCircleIds } from '@utils/member-access'
 import { listEventsCore } from '@utils/events-core'
 import { listGrowthMeasurementsCore } from '@utils/health-core'
-import { getTrackerRangeCore } from '@utils/care-core'
-import { computeDayTotals, shiftDay, todayInZone, zonedDayBounds } from '@utils/care-time'
+import { shiftDay, todayInZone, zonedDayBounds } from '@utils/care-time'
 import { isEditor } from '@utils/roles'
 import {
   bestPerMonth,
   chronological,
-  daysBetween,
   photoLimit,
   pickBestPhotos,
   type RecapCandidate,
@@ -46,16 +44,6 @@ export type RecapFirst =
 
 export type RecapMetric = { value: number; delta: number | null }
 export type RecapGrowth = { weightG: RecapMetric | null; lengthMm: RecapMetric | null; headMm: RecapMetric | null }
-// Averages per day over the days of the period with at least one entry.
-export type RecapTracker = {
-  days: number
-  feeds: number
-  bottleMl: number | null
-  sleepMinutes: number
-  wet: number
-  dirty: number
-}
-
 export type RecapContent = {
   photoCount: number
   // The recap's photos (pinned or automatic), chronological.
@@ -65,12 +53,11 @@ export type RecapContent = {
   months: { month: string; cover: RecapPhoto | null }[] | null
   firsts: RecapFirst[]
   growth: RecapGrowth | null
-  tracker: RecapTracker | null
   // Every visible photo of the period, for the admin picker only.
   pickerPhotos: RecapPhoto[]
 }
 
-export type RecapInclude = { photos?: boolean; firsts?: boolean; growth?: boolean; tracker?: boolean; picker?: boolean }
+export type RecapInclude = { photos?: boolean; firsts?: boolean; growth?: boolean; picker?: boolean }
 
 const ROW_LIMIT = 1000
 const POST_SPAN_LIMIT = 5000
@@ -303,42 +290,6 @@ async function loadGrowth(supabase: SupabaseClient, userId: string, babyId: stri
   return growth.weightG || growth.lengthMm || growth.headMm ? growth : null
 }
 
-async function loadTracker(supabase: SupabaseClient, userId: string, babyId: string, row: RecapRow, tz: string): Promise<RecapTracker | null> {
-  if (!(await canUse(supabase, userId, babyId, 'tracker'))) return null
-  const today = todayInZone(tz)
-  const last = shiftDay(row.period_end, -1)
-  const to = last < today ? last : today
-  if (row.period_start > to) return null
-
-  const events = await getTrackerRangeCore(supabase, userId, babyId, row.period_start, to)
-  if (events.length === 0) return null
-
-  const now = new Date()
-  const sum = { feeds: 0, bottleMl: 0, sleepMs: 0, wet: 0, dirty: 0 }
-  let days = 0
-  for (const day of daysBetween(row.period_start, shiftDay(to, 1))) {
-    const t = computeDayTotals(events, day, now)
-    if (t.feedCount + t.sleepMs + t.wetCount + t.dirtyCount === 0) continue
-    days += 1
-    sum.feeds += t.feedCount
-    sum.bottleMl += t.bottleMl
-    sum.sleepMs += t.sleepMs
-    sum.wet += t.wetCount
-    sum.dirty += t.dirtyCount
-  }
-  if (days === 0) return null
-
-  const avg = (n: number) => Math.round((n / days) * 10) / 10
-  return {
-    days,
-    feeds: avg(sum.feeds),
-    bottleMl: sum.bottleMl > 0 ? Math.round(sum.bottleMl / days) : null,
-    sleepMinutes: Math.round(sum.sleepMs / 60_000 / days),
-    wet: avg(sum.wet),
-    dirty: avg(sum.dirty),
-  }
-}
-
 // Photos, cover and (yearly) month strip of one recap from a pool of visible candidates.
 function derivePhotos(row: RecapRow, pool: PhotoPool) {
   const toPhoto = (c: RecapCandidate) => pool.byId.get(c.id) as RecapPhoto
@@ -364,22 +315,21 @@ export async function buildRecapCore(
   row: RecapRow,
   { tz, include }: { tz: string; include: RecapInclude },
 ): Promise<RecapContent> {
-  const empty: RecapContent = { photoCount: 0, photos: [], cover: null, months: null, firsts: [], growth: null, tracker: null, pickerPhotos: [] }
+  const empty: RecapContent = { photoCount: 0, photos: [], cover: null, months: null, firsts: [], growth: null, pickerPhotos: [] }
   // The recap must belong to this baby: callers pass rows they read for `babyId`, this makes it explicit.
   if (row.baby_id !== babyId) return empty
 
   const viewer = await loadViewer(supabase, userId, babyId)
   if (!viewer) return empty
 
-  const [anecdotes, growth, tracker] = await Promise.all([
+  const [anecdotes, growth] = await Promise.all([
     include.photos || include.firsts
       ? section('anecdotes', babyId, () => loadAnecdotes(supabase, userId, viewer, babyId, row, tz))
       : Promise.resolve(null),
     include.growth ? section('growth', babyId, () => loadGrowth(supabase, userId, babyId, row)) : Promise.resolve(null),
-    include.tracker ? section('tracker', babyId, () => loadTracker(supabase, userId, babyId, row, tz)) : Promise.resolve(null),
   ])
 
-  const content: RecapContent = { ...empty, growth, tracker }
+  const content: RecapContent = { ...empty, growth }
 
   if (include.photos) {
     const pool = await section('photos', babyId, async () => {

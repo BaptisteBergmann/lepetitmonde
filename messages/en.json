@@ -2335,7 +2335,6 @@
       "photos": "Best photos",
       "firsts": "First times",
       "growth": "Growth",
-      "tracker": "Day to day",
       "months": "Month by month"
     },
     "growth": {
@@ -2345,16 +2344,6 @@
       "change": "{delta} since last time",
       "same": "Same as last time"
     },
-    "tracker": {
-      "feeds": "Feeds per day",
-      "bottleMl": "Bottle per day",
-      "sleepPerDay": "Sleep per day",
-      "diapers": "Diapers per day",
-      "diapersValue": "{wet} wet · {dirty} dirty",
-      "basedOn": "Average over the {count} days with entries.",
-      "bottleValue": "{value} ml",
-      "sleepValue": "{hours} h {minutes}"
-    },
     "editPhotos": "Edit photos",
     "editPhotosHint": "Choose up to {max} photos for this recap.",
     "selectedCount": "{count} / {max} selected",
@@ -2363,12 +2352,12 @@
     "photosSaved": "Photos saved",
     "photosSaveError": "Couldn't save the photos.",
     "share": "Share",
-    "shareOnlyPhotos": "Only the photos are shared, not the text, growth or daily numbers.",
+    "shareOnlyPhotos": "Only the photos are shared, not the text or growth.",
     "offline": "You're offline. Reconnect to make changes.",
     "loading": "Loading the recap",
     "includedInPro": "With the full recap",
     "upgradeTitle": "Get the full recap",
-    "upgradeBody": "Best photos, first times, growth and daily numbers, ready to keep and share.",
+    "upgradeBody": "Best photos, first times and growth, ready to keep and share.",
     "backToFeed": "Back to the feed"
   },
   "export": {

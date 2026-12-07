@@ -106,12 +106,12 @@ export async function getRecap(babyId: string, kind: 'month' | 'year', key: stri
   const content = await buildRecapCore(supabase, viewer.userId, babyId, row, {
     tz,
     include: isFull
-      ? { photos: true, firsts: true, growth: true, tracker: true, picker: viewer.isAdmin }
+      ? { photos: true, firsts: true, growth: true, picker: viewer.isAdmin }
       : { photos: true, firsts: true },
   })
 
   // A recap this viewer sees nothing of is the same as one that doesn't exist.
-  if (content.photoCount === 0 && content.firsts.length === 0 && !content.growth && !content.tracker) return null
+  if (content.photoCount === 0 && content.firsts.length === 0 && !content.growth) return null
 
   let shareAlbumPhotoIds: string[] = []
   if (viewer.isAdmin && isFull) {
