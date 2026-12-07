@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-06
 
+- `91dbe7a` docs(health): document the pediatrician report
 - `901a142` feat(health): add the pediatrician visit report dialog
 - `aa355b3` feat(report): add the pediatrician PDF route and defaults action
 - `765f846` feat(report): add the PDF document components
