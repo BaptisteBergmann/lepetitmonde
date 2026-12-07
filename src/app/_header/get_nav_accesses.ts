@@ -1,5 +1,6 @@
 import { getAllUserAccess } from '@/utils/actions/users'
 import { getPageSettings } from '@/utils/actions/page_settings'
+import { hasAtLeast } from '@/utils/roles'
 import { AccessWithPages } from './types'
 
 // Extracted out of header.tsx so Header (top nav) and BottomNav agree on
@@ -15,7 +16,7 @@ export async function getNavAccesses(): Promise<AccessWithPages[]> {
       // ResolvedPage's `icon` (a function reference) can't cross that
       // boundary. See the note on NavPage in ./types.
       allowedPages: pages
-        .filter((page) => page.enabled && (acc.access_level === "admin" || acc.access_level === page.role))
+        .filter((page) => page.enabled && hasAtLeast(acc.access_level, page.role))
         .map((page) => ({ id: page.id, name: page.name, role: page.role, enabled: page.enabled }))
     }
   }))

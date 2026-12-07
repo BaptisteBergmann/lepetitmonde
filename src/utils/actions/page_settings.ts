@@ -12,6 +12,8 @@ import { getUserAccess } from './users'
 import { createTtlCache } from '../cache/ttl-cache'
 import { PAGE_REGISTRY, PageId } from '../page_registry'
 import { canAccessPage } from '../member-access'
+import { isRole } from '../roles'
+import { actionError } from './errors'
 
 export type ResolvedPage = {
   id: PageId
@@ -88,6 +90,8 @@ export async function updatePageSetting(babyId: string, pageId: PageId, settings
   const supabase = await createClient()
   const contextLogger = logger.child({ function: updatePageSetting.name, babyId, pageId })
   await assertIsAdmin(supabase, babyId)
+
+  if (!isRole(settings.role) || typeof settings.enabled !== 'boolean') throw await actionError('unauthorized')
 
   const entry = PAGE_REGISTRY.find((page) => page.id === pageId)
   if (!entry || !entry.manageable) {

@@ -31,14 +31,14 @@ export const PAGE_REGISTRY: PageRegistryEntry[] = [
   {
     id: 'tracker',
     icon: Baby,
-    defaultRole: 'admin',
+    defaultRole: 'contributor',
     defaultEnabled: false,
     manageable: true,
   },
   {
     id: 'health',
     icon: HeartPulse,
-    defaultRole: 'admin',
+    defaultRole: 'contributor',
     defaultEnabled: false,
     manageable: true,
   },

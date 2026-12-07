@@ -9,6 +9,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Enums } from '@utils/supabase/database.types'
 import { actionError } from './actions/errors'
 import { logger } from './logger'
+import { hasAtLeast } from './roles'
 import { PAGE_REGISTRY, type PageId } from './page_registry'
 import { ancestorsOrSelf, descendantsOrSelf, type CircleNode } from './circle-tree'
 
@@ -43,7 +44,7 @@ export async function getMemberAccess(supabase: SupabaseClient, userId: string, 
 }
 
 // Pure page rule: the page is enabled (override or registry default) and the
-// member is admin or has exactly the page's required role. `admin` is always
+// member's rank is at least the page's required role. `admin` is always
 // enabled and admin-only whatever the DB says.
 export function canAccessPage(
   entry: { id: PageId; defaultRole: AccessLevel; defaultEnabled: boolean },
@@ -55,7 +56,7 @@ export function canAccessPage(
 
   const enabled = override?.enabled ?? entry.defaultEnabled
   const role = override?.required_role ?? entry.defaultRole
-  return enabled && (level === 'admin' || level === role)
+  return enabled && hasAtLeast(level, role)
 }
 
 // Same answer as hasPageAccess, for an explicit user. A non-member, a disabled

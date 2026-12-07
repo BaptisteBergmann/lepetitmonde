@@ -10,6 +10,7 @@ import { format } from "date-fns";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getDateFnsLocale } from "@utils/formatting";
 import { Reveal } from "@components/reveal";
+import { hasAtLeast } from "@utils/roles";
 import { triggerDueRecaps } from "@utils/recaps-core";
 
 export default async function BabyPage({
@@ -34,7 +35,7 @@ export default async function BabyPage({
 
   const pages = await getPageSettings(babyId);
   const sections = pages.filter(
-    (page) => page.enabled && (accessLevel === "admin" || accessLevel === page.role)
+    (page) => page.enabled && hasAtLeast(accessLevel, page.role)
   );
 
   return (
