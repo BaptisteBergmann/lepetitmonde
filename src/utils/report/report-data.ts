@@ -171,7 +171,8 @@ export async function loadReportData(
   if (canEvaluate) {
     const windowMonths = defaultWindow(Math.max(0, ageInMonths(birthDate, to)))
     for (const indicator of ['weight', 'length', 'head'] as const) {
-      const series: ChartMeasurement[] = ascending.flatMap((m) => {
+      // Up to the end of the period only: a past report must not show later points.
+      const series: ChartMeasurement[] = ascending.filter((m) => m.measured_on <= to).flatMap((m) => {
         const value = metric[indicator](m)
         return value === null ? [] : [{ id: m.id, date: m.measured_on, value }]
       })
