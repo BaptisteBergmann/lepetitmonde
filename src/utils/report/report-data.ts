@@ -71,6 +71,11 @@ export type ReportWeek = {
 
 export type ReportTracker = {
   summary: RangeSummary
+  // Per-day averages over the same complete logged days as summary.avgFeedCount.
+  avgBreastfeedCount: number | null
+  avgBottleCount: number | null
+  // Episodes over the whole period, by severity (episodes without one are not split).
+  refluxSeverity: { small: number; medium: number; large: number }
   hasData: boolean
   weeks: ReportWeek[] | null
 }
@@ -219,7 +224,20 @@ export async function loadReportData(
         entryDays: group.filter(hasEntries).length,
       }))
     }
-    tracker = { summary: analytics.summary, hasData: analytics.days.some(hasEntries), weeks }
+    const complete = analytics.days.filter((d) => d.logged && !d.partial)
+    const mean = (pick: (d: DayStats) => number) => (complete.length ? complete.reduce((a, d) => a + pick(d), 0) / complete.length : null)
+    tracker = {
+      summary: analytics.summary,
+      avgBreastfeedCount: mean((d) => d.breastfeedCount),
+      avgBottleCount: mean((d) => d.bottleCount),
+      refluxSeverity: {
+        small: analytics.days.reduce((a, d) => a + d.refluxSmall, 0),
+        medium: analytics.days.reduce((a, d) => a + d.refluxMedium, 0),
+        large: analytics.days.reduce((a, d) => a + d.refluxLarge, 0),
+      },
+      hasData: analytics.days.some(hasEntries),
+      weeks,
+    }
   }
 
   // Counts only: never values, names or the birth date.
