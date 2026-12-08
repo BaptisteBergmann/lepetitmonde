@@ -2,6 +2,10 @@
 
 Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
+## 2026-12-08
+
+- `c4fde3e` refactor(types): derive device and anecdote shapes from database types
+
 ## 2026-12-07
 
 - `a2102eb` chore(auth): log forgot-password honeypot hits
