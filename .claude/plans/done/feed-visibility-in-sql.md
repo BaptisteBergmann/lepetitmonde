@@ -1,7 +1,10 @@
 # Feed and anecdotes: filter circle visibility in SQL before the limit (#9)
 
-Status: draft
-Approved by:
+## Status: implemented
+
+Shipped in `0f47185` (posts: `selectPosts` helper, inner-join visibility for `getPosts`/`getPostsForRange`), `14eba3a` (anecdotes core, shared with MCP; tool description updated) and `891a92d` (docs). JS filter kept as a second check. Deviations: `selectPosts` takes the server client type; `eslint-disable` on the two lines dropping the `visible` alias.
+
+Approved by: Baptiste ("work until you really need me", 2026-12-08)
 
 ## Goal
 `getPosts` and `listAnecdotesPageCore` apply `.limit(n)` in SQL and then drop the rows the viewer can't see in JS. When a non-admin's page contains hidden rows, it comes back short. The views then set `hasMore = false` and the viewer can never load older posts or anecdotes. This plan moves the circle filter into the query for non-admins, so a page has `n` visible rows whenever `n` exist.
