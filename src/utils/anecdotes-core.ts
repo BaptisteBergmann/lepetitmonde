@@ -60,9 +60,9 @@ type AnecdotePage = { limit: number; before?: AnecdoteCursor }
 // The cursor goes into a PostgREST filter string, so only timestamp characters.
 export const CURSOR_RE = /^[0-9T:.+\-Z ]{1,40}$/
 
-// Same as listAnecdotesCore, plus a cursor built from the last raw
-// (pre-circle-filter) row: the filter runs after the limit, so a viewer's page
-// can be short while more rows exist. null only when the raw page was short.
+// Same as listAnecdotesCore, plus a cursor built from the last row. For
+// non-admins the circle filter runs in SQL before the limit, so pages are full.
+// null only when the page was short.
 export async function listAnecdotesPageCore(
   supabase: SupabaseClient,
   userId: string,
@@ -83,9 +83,18 @@ export async function listAnecdotesPageCore(
   const isAdmin = level === 'admin'
   const userCircleIds = new Set(isAdmin ? [] : await getViewerCircleIds(supabase, userId, babyId))
 
-  let query = supabase
-    .from('anecdotes')
-    .select('*, anecdotes_circles (circle_id)')
+  const circleIds = [...userCircleIds]
+  // No circle = admin-only anecdotes, so a non-admin outside every circle sees nothing.
+  if (!isAdmin && circleIds.length === 0) return { items: [], nextCursor: null }
+
+  // The aliased inner embed only filters; anecdotes_circles still returns all circles.
+  let query = (isAdmin
+    ? supabase.from('anecdotes').select('*, anecdotes_circles (circle_id)')
+    : supabase
+        .from('anecdotes')
+        .select('*, anecdotes_circles (circle_id), visible:anecdotes_circles!inner(circle_id)')
+        .in('visible.circle_id', circleIds)
+  )
     .eq('baby_id', babyId)
     .order('happened_at', { ascending: false })
     .order('created_at', { ascending: false })
@@ -105,7 +114,8 @@ export async function listAnecdotesPageCore(
   const nextCursor = last ? { happenedAt: last.happened_at as string, createdAt: last.created_at as string } : null
 
   const visible = data
-    .map(({ anecdotes_circles, ...anecdote }) => ({
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    .map(({ anecdotes_circles, visible: _visible, ...anecdote }) => ({
       ...(anecdote as Tables<'anecdotes'>),
       circleIds: (anecdotes_circles as { circle_id: string }[]).map((ac) => ac.circle_id),
     }))

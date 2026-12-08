@@ -21,7 +21,7 @@ export function registerAnecdoteTools(server: McpServer, ctx: ToolContext) {
       title: 'List anecdotes',
       description:
         `Lists anecdotes (short family stories), newest first, at most ${MAX_LIMIT} per call (default ${DEFAULT_LIMIT}). Returns { items, nextCursor }. ` +
-        'To get the next page pass nextCursor back as cursor; nextCursor is null when there are no more. A page can hold fewer than limit items (viewers only get what is shared with them) while nextCursor is still set, so keep paging until it is null. ' +
+        'To get the next page pass nextCursor back as cursor; nextCursor is null when there are no more. Keep paging until nextCursor is null. ' +
         'Alternatively pass before (a day) to jump to anecdotes from earlier days; do not combine it with cursor. ' +
         'You only get anecdotes you may see: admins see all, viewers only those shared with one of their circles or a circle above it. circleIds are the circles an anecdote is shared with (empty means admins only). hasPhoto tells whether it has a photo; photos are not returned.',
       inputSchema: z.object({
