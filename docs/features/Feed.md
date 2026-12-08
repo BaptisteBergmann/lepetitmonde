@@ -18,6 +18,7 @@ Admins create posts (`create_post_modal.tsx`): a caption, a `taken_at` date, pho
 - **Reactions**: one of five baby-themed emoji per user (🍼 👶 😴 🎉 ❤️, `src/utils/reactions.ts`), on posts, comments and stories. The author is notified.
 - **Views**: an `IntersectionObserver` marks a post as seen; admins see who saw it and a stats dialog (views, reactions, comments).
 - **Lightbox**: full-screen viewer with pinch and double-tap zoom, swipe and keyboard navigation.
+- **Visibility paging**: for non-admins, circle visibility is applied in the query (before the page limit), so each page is full.
 
 ## Tables
 
