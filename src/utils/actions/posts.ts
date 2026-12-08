@@ -340,13 +340,27 @@ async function withVisibility(babyId: string) {
   return { supabase, isAdmin, userCircleIds }
 }
 
+// Non-admins get an aliased inner embed on posts_circles so the circle filter
+// runs in SQL, before any limit (same trick as getPostActivityBeyond). The
+// plain posts_circles embed stays unfiltered so rows keep all their circles.
+function selectPosts(supabase: Awaited<ReturnType<typeof createClient>>, isAdmin: boolean, circleIds: string[]) {
+  return isAdmin
+    ? supabase.from('posts').select('*, posts_circles (circle_id), post_photos (*)')
+    : supabase
+        .from('posts')
+        .select('*, posts_circles (circle_id), post_photos (*), visible:posts_circles!inner(circle_id)')
+        .in('visible.circle_id', circleIds)
+}
+
 async function toPostWithDetails(row: {
   baby_id: string
   posts_circles: { circle_id: string }[]
   post_photos: Tables<'post_photos'>[]
   [key: string]: unknown
 }): Promise<PostWithDetails> {
-  const { posts_circles, post_photos, ...post } = row
+  // `visible` is the SQL-side filter alias, not data for callers.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { posts_circles, post_photos, visible: _visible, ...post } = row
   const sortedPhotos = [...post_photos].sort((a, b) => a.position - b.position)
   const photos = sortedPhotos.map((photo) => ({
     ...photo,
@@ -419,9 +433,11 @@ export async function getPosts(
     return []
   }
 
-  let query = supabase
-    .from('posts')
-    .select('*, posts_circles (circle_id), post_photos (*)')
+  const circleIds = [...userCircleIds]
+  // No circle = admin-only posts, so a non-admin outside every circle sees nothing.
+  if (!isAdmin && circleIds.length === 0) return []
+
+  let query = selectPosts(supabase, isAdmin, circleIds)
     .eq('baby_id', babyId)
     .order('taken_at', { ascending: false })
     .order('created_at', { ascending: false })
@@ -478,9 +494,10 @@ export async function getPostsForRange(babyId: string, from: string, to: string)
   const contextLogger = logger.child({ function: getPostsForRange.name, babyId, from, to })
   const { supabase, isAdmin, userCircleIds } = await withVisibility(babyId)
 
-  const { data, error } = await supabase
-    .from('posts')
-    .select('*, posts_circles (circle_id), post_photos (*)')
+  const circleIds = [...userCircleIds]
+  if (!isAdmin && circleIds.length === 0) return []
+
+  const { data, error } = await selectPosts(supabase, isAdmin, circleIds)
     .eq('baby_id', babyId)
     .gte('taken_at', from)
     .lte('taken_at', to)
