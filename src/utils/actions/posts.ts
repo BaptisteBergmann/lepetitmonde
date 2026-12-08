@@ -26,7 +26,7 @@ import { assertCanModifyPost, assertCirclesInBaby, assertContributorCircles, ass
 import { FEED_LIMITS, normalizeText } from '@utils/feed-validation'
 
 type NewPost = TablesInsert<'posts'>
-export type PostPhotoWithUrl = Tables<'post_photos'> & { url: string | null; thumbnailUrl: string | null }
+export type PostPhotoWithUrl = Pick<Tables<'post_photos'>, 'id' | 'storage_path' | 'thumbnail_path' | 'mime_type' | 'position'> & { url: string | null; thumbnailUrl: string | null }
 export type PostWithDetails = Tables<'posts'> & {
   circle_ids: string[]
   photos: PostPhotoWithUrl[]
@@ -345,17 +345,17 @@ async function withVisibility(babyId: string) {
 // plain posts_circles embed stays unfiltered so rows keep all their circles.
 function selectPosts(supabase: Awaited<ReturnType<typeof createClient>>, isAdmin: boolean, circleIds: string[]) {
   return isAdmin
-    ? supabase.from('posts').select('*, posts_circles (circle_id), post_photos (*)')
+    ? supabase.from('posts').select('*, posts_circles (circle_id), post_photos (id, storage_path, thumbnail_path, mime_type, position)')
     : supabase
         .from('posts')
-        .select('*, posts_circles (circle_id), post_photos (*), visible:posts_circles!inner(circle_id)')
+        .select('*, posts_circles (circle_id), post_photos (id, storage_path, thumbnail_path, mime_type, position), visible:posts_circles!inner(circle_id)')
         .in('visible.circle_id', circleIds)
 }
 
 async function toPostWithDetails(row: {
   baby_id: string
   posts_circles: { circle_id: string }[]
-  post_photos: Tables<'post_photos'>[]
+  post_photos: Pick<Tables<'post_photos'>, 'id' | 'storage_path' | 'thumbnail_path' | 'mime_type' | 'position'>[]
   [key: string]: unknown
 }): Promise<PostWithDetails> {
   // `visible` is the SQL-side filter alias, not data for callers.
@@ -475,7 +475,7 @@ export async function getPostById(postId: string, babyId: string): Promise<PostW
 
   const { data, error } = await supabase
     .from('posts')
-    .select('*, posts_circles (circle_id), post_photos (*)')
+    .select('*, posts_circles (circle_id), post_photos (id, storage_path, thumbnail_path, mime_type, position)')
     .eq('id', postId)
     .eq('baby_id', babyId)
     .maybeSingle()
