@@ -2,13 +2,13 @@
 import webpush, { ensureVapidConfigured } from '@utils/webpush';
 import { createClient } from '@utils/supabase/server';
 import { createAdminClient } from '@utils/supabase/admin';
-import { Enums } from '@utils/supabase/database.types'
+import { Enums, Tables } from '@utils/supabase/database.types'
 import { logger } from '../logger'
 import { assertIsAdmin } from './access'
 import { actionError } from './errors'
 import { getTranslations } from 'next-intl/server'
 
-export type MemberDevice = { id: number; device_label: string | null; created_at: string; last_seen_at: string }
+export type MemberDevice = Pick<Tables<'push_subscriptions'>, 'id' | 'device_label' | 'created_at' | 'last_seen_at'>
 
 // VAPID_PUBLIC_KEY is a runtime-only env var (no NEXT_PUBLIC_ prefix), so the
 // browser fetches it via this action instead of it being inlined at build

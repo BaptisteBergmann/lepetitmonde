@@ -22,12 +22,7 @@ export type AnecdoteWithDetails = Tables<'anecdotes'> & {
   photoThumbnailUrl: string | null
 }
 
-type NewAnecdote = {
-  id: string
-  baby_id: string
-  content: string
-  happened_at: string
-}
+type NewAnecdote = Pick<Tables<'anecdotes'>, 'id' | 'baby_id' | 'content' | 'happened_at'>
 
 // Contributors edit, delete and attach photos only on anecdotes they created. Missing,
 // other-baby and someone else's all fail the same way.

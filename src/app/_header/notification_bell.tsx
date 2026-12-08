@@ -28,11 +28,10 @@ import {
   getQuietHours,
   setQuietHours,
 } from '@utils/actions/notifications'
+import type { MemberDevice } from '@utils/actions/notifications'
 
 const ENABLE_PROMPT_DECLINED_AT_KEY = 'notif-enable-prompt-declined-at'
 const ENABLE_PROMPT_DECLINE_INTERVAL_MS = 30 * 24 * 60 * 60 * 1000 // 30 days
-
-type Device = { id: number; device_label: string | null; created_at: string; last_seen_at: string }
 
 export default function NotificationBell() {
   const t = useTranslations('notifications')
@@ -44,7 +43,7 @@ export default function NotificationBell() {
   const [view, setView] = useState<'list' | 'settings'>('list')
   const [unreadCount, setUnreadCount] = useState(0)
   const [notifications, setNotifications] = useState<Tables<'notifications'>[]>([])
-  const [devices, setDevices] = useState<Device[]>([])
+  const [devices, setDevices] = useState<MemberDevice[]>([])
   const [disabledTypes, setDisabledTypes] = useState<Set<Enums<'notification_type'>>>(new Set())
   const [quietStart, setQuietStart] = useState('')
   const [quietEnd, setQuietEnd] = useState('')
