@@ -111,12 +111,12 @@ async function withCreatorNames<T extends { created_by: string | null }>(
   const contextLogger = logger.child({ function: withCreatorNames.name, babyId })
   const { data, error } = await supabase
     .from('baby_access')
-    .select('user_id, nickname, users (*)')
+    .select('user_id, nickname, users (first_name, last_name)')
     .eq('baby_id', babyId)
 
   if (error) contextLogger.error(dbError(error), 'Error fetching creator names')
 
-  type Member = { user_id: string; nickname: string | null; users: Tables<'users'> | Tables<'users'>[] | null }
+  type Member = { user_id: string; nickname: string | null; users: Pick<Tables<'users'>, 'first_name' | 'last_name'> | Pick<Tables<'users'>, 'first_name' | 'last_name'>[] | null }
   const names = new Map<string, string>()
   for (const row of (data ?? []) as unknown as Member[]) {
     const user = [row.users ?? []].flat()[0]

@@ -58,7 +58,7 @@ export async function getCommentsForPosts(postIds: string[], babyId: string): Pr
   const [{ data, error }, nicknames] = await Promise.all([
     supabase
       .from('post_comments')
-      .select('*, users (*)')
+      .select('*, users (first_name, last_name)')
       .in('post_id', postIds)
       .order('created_at', { ascending: true }),
     getNicknamesByBaby(babyId),
