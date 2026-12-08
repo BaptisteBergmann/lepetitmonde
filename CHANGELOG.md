@@ -4,6 +4,10 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-08
 
+- `48dc0af` docs(plan): mark albums N+1 plan implemented
+- `891a92d` docs(feed): note SQL-side visibility for paginated lists
+- `14eba3a` fix(anecdotes): filter visibility in SQL before the page limit
+- `0f47185` fix(feed): filter post visibility in SQL before the page limit
 - `7f1109f` perf(albums): load album covers and counts in the list query
 - `74b1d68` docs(plan): add plans for issues #9, #10, #14, #16
 - `e9ebc29` refactor(logging): replace client console calls with Pino child loggers
