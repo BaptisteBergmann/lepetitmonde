@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-08
 
+- `b77b6f5` perf(calendar): check post activity beyond range with limit(1) queries
 - `c4fde3e` refactor(types): derive device and anecdote shapes from database types
 
 ## 2026-12-07
