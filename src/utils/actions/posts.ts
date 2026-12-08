@@ -500,20 +500,26 @@ export async function getPostsForRange(babyId: string, from: string, to: string)
 export async function getPostActivityBeyond(babyId: string, from: string, to: string): Promise<{ hasBefore: boolean; hasAfter: boolean }> {
   const contextLogger = logger.child({ function: getPostActivityBeyond.name, babyId, from, to })
   const { supabase, isAdmin, userCircleIds } = await withVisibility(babyId)
-  const isVisible = (circleIds: string[]) => isAdmin || circleIds.some((id) => userCircleIds.has(id))
+  const circleIds = [...userCircleIds]
 
-  const [{ data: before, error: beforeError }, { data: after, error: afterError }] = await Promise.all([
-    supabase.from('posts').select('posts_circles (circle_id)').eq('baby_id', babyId).lt('taken_at', from),
-    supabase.from('posts').select('posts_circles (circle_id)').eq('baby_id', babyId).gt('taken_at', to),
-  ])
+  // No circle = admin-only posts, so a non-admin outside every circle sees nothing.
+  if (!isAdmin && circleIds.length === 0) return { hasBefore: false, hasAfter: false }
 
-  if (beforeError) contextLogger.error(beforeError, "Error checking earlier posts")
-  if (afterError) contextLogger.error(afterError, "Error checking later posts")
-
-  return {
-    hasBefore: (before ?? []).some((row) => isVisible(row.posts_circles.map((pc) => pc.circle_id))),
-    hasAfter: (after ?? []).some((row) => isVisible(row.posts_circles.map((pc) => pc.circle_id))),
+  // Existence check: stop at the first visible post instead of loading them all.
+  // For non-admins the visibility filter runs in SQL via an inner join on
+  // posts_circles, so limit(1) can't land on a hidden post.
+  const hasVisiblePost = async (side: 'before' | 'after') => {
+    const base = isAdmin
+      ? supabase.from('posts').select('id')
+      : supabase.from('posts').select('id, visible:posts_circles!inner(circle_id)').in('visible.circle_id', circleIds)
+    const scoped = base.eq('baby_id', babyId)
+    const { data, error } = await (side === 'before' ? scoped.lt('taken_at', from) : scoped.gt('taken_at', to)).limit(1)
+    if (error) { contextLogger.error(error, `Error checking ${side === 'before' ? 'earlier' : 'later'} posts`); return false }
+    return data.length > 0
   }
+
+  const [hasBefore, hasAfter] = await Promise.all([hasVisiblePost('before'), hasVisiblePost('after')])
+  return { hasBefore, hasAfter }
 }
 
 export async function deletePost(postId: string, babyId: string) {
