@@ -1,7 +1,10 @@
 # Albums grid: load covers and counts in one query (#10)
 
-Status: draft
-Approved by:
+## Status: implemented
+
+Shipped in `7f1109f`: `getAlbums` loads covers (`cover:album_photos(...)` with per-embed `order`/`limit(1)`) and counts (`photo_count:album_photos(count)`) in the list query; `getAlbumCover` removed. Docs step folded into the same commit. No migration.
+
+Approved by: Baptiste ("work until you really need me", 2026-12-08)
 
 ## Goal
 `getAlbums` runs 1 query for the album list plus 1 query (`count: 'exact'` + `limit(1)`) for each visible album. With 30 albums, that is 31 queries on every visit to the albums page and the admin page. This plan loads the cover and the photo count for every album in the album-list query itself.
