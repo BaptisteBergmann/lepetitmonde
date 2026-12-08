@@ -14,6 +14,7 @@ import { clearDoneTodoItems, createTodoItems, deleteTodoItem, toggleTodoItem, up
 import ChecklistRow, { type ChecklistRowData } from './checklist_row'
 import { mergeRows } from './merge_rows'
 import { useTodoLive } from './use_todo_live'
+import { logger } from '@/utils/logger'
 
 const SAVE_DEBOUNCE_MS = 400
 // Undo window: a checked item stays in place this long before sinking into Done.
@@ -350,7 +351,7 @@ export default function Checklist({ babyId, listId, items }: { babyId: string; l
           await createTodoItems(babyId, listId, [{ id, title }], afterId)
           saved.current.set(id, title)
         } catch (err) {
-          console.error(err)
+          logger.child({ function: 'Checklist.flushSave' }).error(err, 'flushSave failed')
           known.current.delete(id)
           dispatch({ type: 'remove', ids: [id], spareId: crypto.randomUUID() })
           fail()
@@ -368,7 +369,7 @@ export default function Checklist({ babyId, listId, items }: { babyId: string; l
         if (matched) saved.current.set(id, title)
         else await recreateRow(id, title, rowsRef.current.find((row) => row.id === id)?.done ?? false)
       } catch (err) {
-        console.error(err)
+        logger.child({ function: 'Checklist.flushSave' }).error(err, 'flushSave failed')
         const previous = saved.current.get(id) ?? title
         queued.current.set(id, previous)
         dispatch({ type: 'edit', id, title: previous, spareId: crypto.randomUUID() })
@@ -413,7 +414,7 @@ export default function Checklist({ babyId, listId, items }: { babyId: string; l
         try {
           await deleteTodoItem(babyId, id)
         } catch (err) {
-          console.error(err)
+          logger.child({ function: 'Checklist.removeRow' }).error(err, 'removeRow failed')
           fail()
         }
       })
@@ -441,7 +442,7 @@ export default function Checklist({ babyId, listId, items }: { babyId: string; l
         const matched = await toggleTodoItem(babyId, id, done)
         if (!matched) await recreateRow(id, row.title.trim(), done)
       } catch (err) {
-        console.error(err)
+        logger.child({ function: 'Checklist.handleToggle' }).error(err, 'handleToggle failed')
         dispatch({ type: 'toggle', id, done: !done, doneAt: previousDoneAt, spareId: crypto.randomUUID() })
         if (done) stopSinking(id)
         fail()
@@ -530,7 +531,7 @@ export default function Checklist({ babyId, listId, items }: { babyId: string; l
         await createTodoItems(babyId, listId, created.map(({ id, title }) => ({ id, title })), row.id)
         created.forEach(({ id, title }) => saved.current.set(id, title))
       } catch (err) {
-        console.error(err)
+        logger.child({ function: 'Checklist.handlePaste' }).error(err, 'handlePaste failed')
         ids.forEach((id) => known.current.delete(id))
         dispatch({ type: 'remove', ids, spareId: crypto.randomUUID() })
         fail()
@@ -557,7 +558,7 @@ export default function Checklist({ babyId, listId, items }: { babyId: string; l
       try {
         await clearDoneTodoItems(babyId, listId)
       } catch (err) {
-        console.error(err)
+        logger.child({ function: 'Checklist.handleClearDone' }).error(err, 'handleClearDone failed')
         toast.error(t('clearDoneError'))
         // Local state dropped rows the server still has: re-read them.
         router.refresh()

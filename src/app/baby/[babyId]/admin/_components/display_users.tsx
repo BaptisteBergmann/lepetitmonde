@@ -99,7 +99,7 @@ export default function RealtimeUsersList({
       await updateUserAccessLevel(babyId, userId, accessLevel);
       setAnnouncement(t('roleChanged', { role: ACCESS_LEVEL_LABELS[accessLevel] }));
     } catch (err) {
-      console.error(err);
+      logger.child({ function: 'RealtimeUsersList.handleAccessLevelChange' }).error(err, 'handleAccessLevelChange failed');
       if (previousAccessLevel) {
         setUsers((prev) =>
           prev.map((u) => (u.id === userId ? { ...u, access_level: previousAccessLevel } : u))
@@ -117,7 +117,7 @@ export default function RealtimeUsersList({
       await sendNotification("hello", userId);
       toast.success(t('notificationSent'));
     } catch (err) {
-      console.error(err);
+      logger.child({ function: 'RealtimeUsersList.handleNotify' }).error(err, 'handleNotify failed');
       toast.error(err instanceof Error ? err.message : t('notificationError'));
     } finally {
       setSendingUserId(null);

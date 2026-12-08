@@ -31,6 +31,12 @@ const eslintConfig = defineConfig([
       }],
     },
   },
+  {
+    // Log through the Pino logger (`logger.child({ function, ... })`, see
+    // CLAUDE.md), on the client too, never console.*.
+    files: ["src/**"],
+    rules: { "no-console": "error" },
+  },
 ]);
 
 export default eslintConfig;

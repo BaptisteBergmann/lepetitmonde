@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@utils/utils'
 import { Loader2, Share2, Copy, Check, Info } from 'lucide-react'
+import { logger } from '@/utils/logger'
 
 type DurationKey = keyof typeof SHARE_DURATIONS_HOURS | 'once'
 const DURATION_OPTIONS: DurationKey[] = ['24h', '7d', '30d', 'once']
@@ -106,7 +107,7 @@ export default function ShareModal({
         label,
       })
     } catch (err) {
-      console.error(err)
+      logger.child({ function: 'ShareModal.handleGenerate' }).error(err, 'handleGenerate failed')
       toast.error(err instanceof Error && err.message ? err.message : t('linkError'))
       return
     } finally {

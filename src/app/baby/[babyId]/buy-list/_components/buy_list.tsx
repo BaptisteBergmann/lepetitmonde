@@ -15,6 +15,7 @@ import { useBabyRealtime } from "@/utils/hooks/use-baby-realtime";
 import { compareItemKinds, getItemKindIcon, ItemKind } from "@utils/inventory_kind";
 import type { ItemLinkInfo } from "@utils/affiliate";
 import ItemLink from "@/components/item_link";
+import { logger } from '@/utils/logger'
 
 type BuyListItem = Awaited<ReturnType<typeof getBuyListItems>>[number];
 
@@ -55,7 +56,7 @@ export default function BuyList({
       await adjustInventoryOwned(babyId, itemId, delta);
       router.refresh();
     } catch (err) {
-      console.error(err);
+      logger.child({ function: 'BuyList.handleAdjust' }).error(err, 'handleAdjust failed');
       toast.error(t('adjustError'));
       // The click may have landed server-side before failing; resync the counts.
       router.refresh();

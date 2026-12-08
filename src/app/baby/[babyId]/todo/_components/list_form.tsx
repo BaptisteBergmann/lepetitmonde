@@ -9,6 +9,7 @@ import { INPUT_LIMITS } from '@/utils/input-limits'
 import { createTodoList } from '@/utils/actions/todo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { logger } from '@/utils/logger'
 
 // "+ New list" on the index: swaps in place for a name field. Enter creates the list
 // and opens it, Escape cancels.
@@ -27,7 +28,7 @@ export default function ListForm({ babyId }: { babyId: string }) {
         const list = await createTodoList(babyId, trimmed)
         router.push(`/baby/${babyId}/todo/${list.id}`)
       } catch (err) {
-        console.error(err)
+        logger.child({ function: 'ListForm.submit' }).error(err, 'submit failed')
         toast.error(t('saveError'))
       }
     })

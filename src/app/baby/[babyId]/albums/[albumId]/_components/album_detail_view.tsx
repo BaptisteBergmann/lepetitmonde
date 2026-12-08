@@ -25,6 +25,7 @@ import ShareModal from '@/components/share_modal'
 import ShareLinksModal from '../../_components/share_links_modal'
 import { SelectionBar } from '../../_components/selection_bar'
 import { usePhotoSelection } from '../../_components/use_photo_selection'
+import { logger } from '@/utils/logger'
 
 type Circle = Tables<'circles'>
 
@@ -68,7 +69,7 @@ export default function AlbumDetailView({
       router.push(`/baby/${babyId}/albums`)
       router.refresh()
     } catch (err) {
-      console.error(err)
+      logger.child({ function: 'AlbumDetailView.handleDeleteAlbum' }).error(err, 'handleDeleteAlbum failed')
       toast.error(t('deleteAlbumError'))
       setDeletingAlbum(false)
     }

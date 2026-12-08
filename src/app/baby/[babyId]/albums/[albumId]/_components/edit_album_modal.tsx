@@ -12,6 +12,7 @@ import { ALBUM_LIMITS } from '@utils/album-limits'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Loader2, Pencil } from 'lucide-react'
+import { logger } from '@/utils/logger'
 
 type Circle = Tables<'circles'>
 
@@ -42,7 +43,7 @@ export default function EditAlbumModal({
       onClose()
       router.refresh()
     } catch (err) {
-      console.error(err)
+      logger.child({ function: 'EditAlbumModal.handleConfirm' }).error(err, 'handleConfirm failed')
       toast.error(t('editError'))
     } finally {
       setIsPending(false)

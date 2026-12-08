@@ -13,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { logger } from '@/utils/logger'
 
 type PageRow = {
   id: PageId;
@@ -38,7 +39,7 @@ export default function DisplayPageSettings({ babyId, pages: initialPages }: { b
     try {
       await updatePageSetting(babyId, pageId, next);
     } catch (err) {
-      console.error(err);
+      logger.child({ function: 'DisplayPageSettings.handleChange' }).error(err, 'handleChange failed');
       if (previous) {
         setPages((prev) => prev.map((p) => (p.id === pageId ? previous : p)));
       }

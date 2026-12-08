@@ -17,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { logger } from '@/utils/logger'
 
 type BugReport = Tables<'bug_reports'> & {
   users: Pick<Tables<'users'>, 'first_name' | 'last_name'> | null;
@@ -57,7 +58,7 @@ export default function DisplayBugReports({ bugReports: initialBugReports, babyI
         toast.success(t('statusUpdatedNotified'));
       }
     } catch (err) {
-      console.error(err);
+      logger.child({ function: 'DisplayBugReports.handleStatusChange' }).error(err, 'handleStatusChange failed');
       if (previousStatus) {
         setBugReports((prev) => prev.map((r) => (r.id === reportId ? { ...r, status: previousStatus } : r)));
       }

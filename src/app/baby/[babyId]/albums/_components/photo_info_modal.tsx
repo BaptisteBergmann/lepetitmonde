@@ -31,6 +31,7 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@components/ui/badge'
 import { Info, FileText, Film, Loader2, Trash2, Lock, Share2 } from 'lucide-react'
 import ShareModal from '@/components/share_modal'
+import { logger } from '@/utils/logger'
 
 type Circle = Tables<'circles'>
 
@@ -84,7 +85,7 @@ export default function PhotoInfoModal({
       onClose()
       router.refresh()
     } catch (err) {
-      console.error(err)
+      logger.child({ function: 'PhotoInfoModal.handleMove' }).error(err, 'handleMove failed')
       toast.error(t('moveError'))
     } finally {
       setIsMoving(false)
@@ -101,7 +102,7 @@ export default function PhotoInfoModal({
       onClose()
       router.refresh()
     } catch (err) {
-      console.error(err)
+      logger.child({ function: 'PhotoInfoModal.handleCreateAndAdd' }).error(err, 'handleCreateAndAdd failed')
       toast.error(t('moveError'))
     } finally {
       setIsMoving(false)
@@ -116,7 +117,7 @@ export default function PhotoInfoModal({
       onClose()
       router.refresh()
     } catch (err) {
-      console.error(err)
+      logger.child({ function: 'PhotoInfoModal.handleDelete' }).error(err, 'handleDelete failed')
       toast.error(tAlbums('deletePhotoError'))
     } finally {
       setIsDeleting(false)

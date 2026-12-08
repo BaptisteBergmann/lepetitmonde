@@ -7,6 +7,7 @@ import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { deleteGuess } from "@/utils/actions/guesses";
+import { logger } from '@/utils/logger'
 
 export default function DeleteGuessButton({
   babyId,
@@ -26,7 +27,7 @@ export default function DeleteGuessButton({
       await deleteGuess(babyId, guessId);
       router.refresh();
     } catch (err) {
-      console.error(err);
+      logger.child({ function: 'DeleteGuessButton.handleConfirm' }).error(err, 'handleConfirm failed');
       toast.error(t('deleteError'));
       throw err;
     }

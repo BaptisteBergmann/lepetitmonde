@@ -14,6 +14,7 @@ import { ALBUM_LIMITS } from '@utils/album-limits'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Loader2, Images } from 'lucide-react'
+import { logger } from '@/utils/logger'
 
 type Circle = Tables<'circles'>
 
@@ -102,7 +103,7 @@ export default function CreateAlbumModal({
       router.push(`/baby/${babyId}/albums/${albumId}`)
       router.refresh()
     } catch (err) {
-      console.error(err)
+      logger.child({ function: 'CreateAlbumModal.handleConfirm' }).error(err, 'handleConfirm failed')
       toast.error(t('publishError'))
     } finally {
       setIsPending(false)

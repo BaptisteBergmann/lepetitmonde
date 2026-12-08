@@ -11,6 +11,7 @@ import { attachAlbumPhotos, attachUnsortedPhotos } from '@utils/actions/albums'
 import { ALBUM_LIMITS } from '@utils/album-limits'
 import { Button } from '@/components/ui/button'
 import { Loader2, Plus } from 'lucide-react'
+import { logger } from '@/utils/logger'
 
 // `albumId: null` uploads unsorted photos (no album yet) — from the main
 // Albums page's "Add photos" button — instead of adding to a specific album.
@@ -89,7 +90,7 @@ export default function AddPhotosModal({
       onClose()
       router.refresh()
     } catch (err) {
-      console.error(err)
+      logger.child({ function: 'AddPhotosModal.handleConfirm' }).error(err, 'handleConfirm failed')
       toast.error(t('uploadError'))
     } finally {
       setIsPending(false)

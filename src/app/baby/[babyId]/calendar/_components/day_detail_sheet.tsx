@@ -15,6 +15,7 @@ import { PostWithDetails } from '@utils/actions/posts'
 import { Plus, Pencil, Trash2, Loader2 } from 'lucide-react'
 import { MILESTONE_ICONS, KIND_ICONS } from './constants'
 import PostCard from '../../feed/_components/post_card'
+import { logger } from '@/utils/logger'
 
 type Event = EventWithCircles
 type Post = PostWithDetails
@@ -73,7 +74,7 @@ export default function DayDetailSheet({
       await deleteEvent(eventId, babyId)
       router.refresh()
     } catch (err) {
-      console.error(err)
+      logger.child({ function: 'DayDetailSheet.handleDelete' }).error(err, 'handleDelete failed')
       toast.error(t('deleteError'))
     } finally {
       setDeletingId(null)

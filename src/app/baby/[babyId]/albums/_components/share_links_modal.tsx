@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@components/ui/badge'
 import { cn } from '@utils/utils'
 import { Link2, ChevronDown, Loader2 } from 'lucide-react'
+import { logger } from '@/utils/logger'
 
 type Status = 'active' | 'expired' | 'revoked' | 'used'
 
@@ -45,7 +46,7 @@ export default function ShareLinksModal({ babyId, onClose }: { babyId: string; o
       setNow(Date.now())
       setLoadError(false)
     } catch (err) {
-      console.error(err)
+      logger.child({ function: 'ShareLinksModal.load' }).error(err, 'load failed')
       setShares((prev) => prev ?? [])
       setLoadError(true)
     }
@@ -62,7 +63,7 @@ export default function ShareLinksModal({ babyId, onClose }: { babyId: string; o
       const rows = await getShareAccesses(shareId, babyId)
       setAccesses((prev) => ({ ...prev, [shareId]: rows }))
     } catch (err) {
-      console.error(err)
+      logger.child({ function: 'ShareLinksModal.loadAccesses' }).error(err, 'loadAccesses failed')
       setAccesses((prev) => ({ ...prev, [shareId]: 'error' }))
     }
   }
@@ -85,7 +86,7 @@ export default function ShareLinksModal({ babyId, onClose }: { babyId: string; o
       toast.success(t('revoked'))
       void load()
     } catch (err) {
-      console.error(err)
+      logger.child({ function: 'ShareLinksModal.handleRevoke' }).error(err, 'handleRevoke failed')
       setShares(previous)
       toast.error(t('revokeError'))
     } finally {

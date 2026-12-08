@@ -24,6 +24,7 @@ import { Tables, Enums } from '@utils/supabase/database.types'
 import { DEFAULT_ITEM_KINDS, ItemKind } from '@utils/inventory_kind'
 import type { ItemLinkInfo } from '@utils/affiliate'
 import ItemLink from '@/components/item_link'
+import { logger } from '@/utils/logger'
 
 type InventoryItem = Tables<'inventory_items'>
 type Condition = Enums<'item_condition'>
@@ -138,7 +139,7 @@ export default function InventoryItemModal({
       if (!isEditMode) resetForm()
       router.refresh()
     } catch (err) {
-      console.error(err)
+      logger.child({ function: 'InventoryItemModal.handleConfirm' }).error(err, 'handleConfirm failed')
       // The server's invalidUrl message belongs next to the field, not in a toast.
       if (err instanceof Error && err.message === tServerErrors('invalidUrl')) {
         setUrlError(true)
@@ -161,7 +162,7 @@ export default function InventoryItemModal({
       setOpen(false)
       router.refresh()
     } catch (err) {
-      console.error(err)
+      logger.child({ function: 'InventoryItemModal.handleDelete' }).error(err, 'handleDelete failed')
       toast.error(err instanceof Error ? err.message : t('deleteError'))
     } finally {
       setIsDeleting(false)

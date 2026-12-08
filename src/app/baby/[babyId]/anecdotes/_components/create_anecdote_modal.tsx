@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Loader2, Sparkles } from 'lucide-react'
 import { format } from 'date-fns'
+import { logger } from '@/utils/logger'
 
 type Circle = Tables<'circles'>
 
@@ -69,7 +70,7 @@ export default function CreateAnecdoteModal({
       onClose()
       router.refresh()
     } catch (err) {
-      console.error(err)
+      logger.child({ function: 'CreateAnecdoteModal.handleConfirm' }).error(err, 'handleConfirm failed')
       toast.error(t('publishError'))
     } finally {
       setIsPending(false)

@@ -20,6 +20,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Plus, Loader2, Calendar, Hash, Type, CircleDot, HelpCircle, X } from 'lucide-react';
 import { Tables } from '@utils/supabase/database.types';
+import { logger } from '@/utils/logger'
 
 type GuessQuestion = Tables<'guess_questions'>;
 
@@ -127,7 +128,7 @@ export default function Modal({
       }
       router.refresh()
     } catch (err) {
-      console.error(err)
+      logger.child({ function: 'Modal.handleConfirm' }).error(err, 'handleConfirm failed')
       toast.error(err instanceof Error ? err.message : t('saveError'))
     } finally {
       setIsPending(false)

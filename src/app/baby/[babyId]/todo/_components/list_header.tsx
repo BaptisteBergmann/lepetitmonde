@@ -10,6 +10,7 @@ import { deleteTodoList, updateTodoList } from '@/utils/actions/todo'
 import { localListDeletes } from './local_list_deletes'
 import { useConfirm } from '@/components/confirm_provider'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { logger } from '@/utils/logger'
 
 const focusIsFree = () => !document.activeElement || document.activeElement === document.body
 
@@ -82,7 +83,7 @@ export default function ListHeader({ babyId, listId, name, itemCount }: { babyId
       await updateTodoList(babyId, listId, { name: next })
       router.refresh()
     } catch (err) {
-      console.error(err)
+      logger.child({ function: 'ListHeader.commit' }).error(err, 'commit failed')
       setShownName(previous)
       toast.error(t('saveError'))
       // Keep the field open with what was typed so it can be retried.
@@ -108,7 +109,7 @@ export default function ListHeader({ babyId, listId, name, itemCount }: { babyId
       router.push(`/baby/${babyId}/todo`)
       focusIndexHeading()
     } catch (err) {
-      console.error(err)
+      logger.child({ function: 'ListHeader.handleDelete' }).error(err, 'handleDelete failed')
       localListDeletes.delete(listId)
       toast.error(t('saveError'))
     }

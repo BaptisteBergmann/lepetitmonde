@@ -12,6 +12,7 @@ import { AnecdoteWithDetails, deleteAnecdote } from '@utils/actions/anecdotes'
 import { Trash2, Pencil, Loader2 } from 'lucide-react'
 import { Badge } from '@components/ui/badge'
 import EditAnecdoteModal from './edit_anecdote_modal'
+import { logger } from '@/utils/logger'
 
 type Circle = Tables<'circles'>
 
@@ -51,7 +52,7 @@ export default function AnecdoteCard({
       await deleteAnecdote(anecdote.id, babyId)
       router.refresh()
     } catch (err) {
-      console.error(err)
+      logger.child({ function: 'AnecdoteCard.handleDelete' }).error(err, 'handleDelete failed')
       toast.error(t('deleteError'))
     } finally {
       setDeleting(false)

@@ -9,6 +9,7 @@ import { createTodoList } from '@/utils/actions/todo'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { logger } from '@/utils/logger'
 
 // Create-a-list field for the list page: the chip row has no room for an inline input.
 export default function ListNameDialog({ babyId, open, onOpenChange }: { babyId: string; open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -34,7 +35,7 @@ export default function ListNameDialog({ babyId, open, onOpenChange }: { babyId:
         router.push(`/baby/${babyId}/todo/${list.id}`)
       } catch (err) {
         // The dialog stays open so the name isn't lost.
-        console.error(err)
+        logger.child({ function: 'ListNameDialog.submit' }).error(err, 'submit failed')
         toast.error(t('saveError'))
       }
     })

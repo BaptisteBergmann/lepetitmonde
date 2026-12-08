@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Loader2, Pencil } from 'lucide-react'
 import { format, parseISO } from 'date-fns'
+import { logger } from '@/utils/logger'
 
 type Circle = Tables<'circles'>
 
@@ -46,7 +47,7 @@ export default function EditAnecdoteModal({
       onClose()
       router.refresh()
     } catch (err) {
-      console.error(err)
+      logger.child({ function: 'EditAnecdoteModal.handleConfirm' }).error(err, 'handleConfirm failed')
       toast.error(t('editError'))
     } finally {
       setIsPending(false)

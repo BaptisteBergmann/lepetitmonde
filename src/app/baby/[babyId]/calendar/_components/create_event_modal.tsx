@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Loader2, CalendarPlus } from 'lucide-react'
+import { logger } from '@/utils/logger'
 type Circle = Tables<'circles'>
 
 export default function CreateEventModal({
@@ -101,7 +102,7 @@ export default function CreateEventModal({
       onClose()
       router.refresh()
     } catch (err) {
-      console.error(err)
+      logger.child({ function: 'CreateEventModal.handleConfirm' }).error(err, 'handleConfirm failed')
       toast.error(t('saveError'))
     } finally {
       setIsPending(false)

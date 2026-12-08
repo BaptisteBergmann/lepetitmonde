@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { ChevronUp, ChevronDown, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { moveQuestion } from "@/utils/actions/guesses_questions";
+import { logger } from '@/utils/logger'
 
 export default function ReorderQuestionButtons({
   babyId,
@@ -29,7 +30,7 @@ export default function ReorderQuestionButtons({
       await moveQuestion(babyId, questionId, direction);
       router.refresh();
     } catch (err) {
-      console.error(err);
+      logger.child({ function: 'ReorderQuestionButtons.handleMove' }).error(err, 'handleMove failed');
       toast.error(t('moveError'));
     } finally {
       setPending(null);

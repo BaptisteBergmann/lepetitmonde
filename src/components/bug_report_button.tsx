@@ -10,6 +10,7 @@ import { isSharePath } from '@/utils/vitals-path'
 import { Bug, Loader2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { submitBugReport } from '@utils/actions/bug_reports'
+import { logger } from '@/utils/logger'
 
 export default function BugReportButton() {
   const t = useTranslations('bugReport')
@@ -52,7 +53,7 @@ export default function BugReportButton() {
         setPreviewUrl(URL.createObjectURL(blob))
       }
     } catch (err) {
-      console.error("Impossible de capturer une capture d'écran", err)
+      logger.child({ function: 'BugReportButton.handleOpen' }).error(err, "Impossible de capturer une capture d'écran")
     } finally {
       setIsCapturing(false)
       setIsOpen(true)
@@ -79,7 +80,7 @@ export default function BugReportButton() {
       handleClose()
       toast.success(t('submittedConfirmation'))
     } catch (err) {
-      console.error(err)
+      logger.child({ function: 'BugReportButton.handleSubmit' }).error(err, 'handleSubmit failed')
       toast.error(t('submitError'))
     } finally {
       setIsPending(false)

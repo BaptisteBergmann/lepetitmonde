@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Link2, Copy, Check, Loader2 } from "lucide-react";
 import RoleChoice, { type InviteRole } from "./role_choice";
+import { logger } from '@/utils/logger'
 
 export default function CreateInvite({ babyId }: { babyId: string }) {
   const t = useTranslations('admin.createInvite');
@@ -39,7 +40,7 @@ export default function CreateInvite({ babyId }: { babyId: string }) {
         setLink(generatedLink);
       }
     } catch (err) {
-      console.error(err);
+      logger.child({ function: 'CreateInvite.handleGenerate' }).error(err, 'handleGenerate failed');
       // The server message is already translated (for example when no contributor seat is left).
       setError(err instanceof Error && err.message ? err.message : t('generateError'));
     } finally {
@@ -54,7 +55,7 @@ export default function CreateInvite({ babyId }: { babyId: string }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
-      console.error(err);
+      logger.child({ function: 'CreateInvite.handleCopy' }).error(err, 'handleCopy failed');
     }
   };
 

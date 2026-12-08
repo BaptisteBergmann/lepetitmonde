@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { reviewQuestion } from "@/utils/actions/guesses_questions";
 import { Tables } from "@/utils/supabase/database.types";
 import Modal from "../../_components/modal";
+import { logger } from '@/utils/logger'
 
 export default function PendingQuestions({
   babyId,
@@ -33,7 +34,7 @@ export default function PendingQuestions({
       await reviewQuestion(babyId, questionId, decision);
       router.refresh();
     } catch (err) {
-      console.error(err);
+      logger.child({ function: 'PendingQuestions.handleReview' }).error(err, 'handleReview failed');
       toast.error(tPending('reviewError'));
     } finally {
       setPendingId(null);

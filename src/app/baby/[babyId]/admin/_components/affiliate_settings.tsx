@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { Switch } from "@/components/ui/switch";
 import { setAffiliateLinksEnabled } from "@utils/actions/baby";
+import { logger } from '@/utils/logger'
 
 export default function AffiliateSettings({ babyId, enabled: initialEnabled }: { babyId: string; enabled: boolean }) {
   const t = useTranslations("admin.affiliate");
@@ -23,7 +24,7 @@ export default function AffiliateSettings({ babyId, enabled: initialEnabled }: {
       await setAffiliateLinksEnabled(babyId, next);
       toast.success(t("saved"));
     } catch (err) {
-      console.error(err);
+      logger.child({ function: 'AffiliateSettings.handleChange' }).error(err, 'handleChange failed');
       setEnabled(previous);
       toast.error(t("saveError"));
     } finally {

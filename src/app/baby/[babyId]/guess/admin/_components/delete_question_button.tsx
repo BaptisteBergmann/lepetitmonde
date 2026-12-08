@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { Trash2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { deleteQuestion } from "@/utils/actions/guesses_questions";
+import { logger } from '@/utils/logger'
 
 export default function DeleteQuestionButton({ babyId, questionId }: { babyId: string; questionId: string }) {
   const t = useTranslations('guess');
@@ -23,7 +24,7 @@ export default function DeleteQuestionButton({ babyId, questionId }: { babyId: s
       await deleteQuestion(babyId, questionId);
       router.refresh();
     } catch (err) {
-      console.error(err);
+      logger.child({ function: 'DeleteQuestionButton.handleDelete' }).error(err, 'handleDelete failed');
       toast.error(t('deleteError'));
     } finally {
       setIsDeleting(false);

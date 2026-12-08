@@ -29,6 +29,7 @@ import { ArrowRightLeft, ChevronDown, ChevronRight, CircleDot, CircleOff, Loader
 import { getMemberLabel } from "./circle_utils";
 import AddSubCircleDialog from "./add_sub_circle_dialog";
 import MoveCircleDialog from "./move_circle_dialog";
+import { logger } from '@/utils/logger'
 
 type Circle = Tables<'circles'>;
 type CircleAccess = Tables<'circles_access'>;
@@ -173,7 +174,7 @@ export default function RealtimeCirclesList({
       setSelectedUserByCircle((prev) => ({ ...prev, [circle.id]: "" }));
       router.refresh();
     } catch (err) {
-      console.error(err);
+      logger.child({ function: 'RealtimeCirclesList.handleAddMember' }).error(err, 'handleAddMember failed');
       toast.error(t('addMemberError'));
     } finally {
       setPendingCircleId(null);
@@ -185,7 +186,7 @@ export default function RealtimeCirclesList({
     try {
       await removeUserFromCircle(circleId, userId, babyId);
     } catch (err) {
-      console.error(err);
+      logger.child({ function: 'RealtimeCirclesList.handleRemoveMember' }).error(err, 'handleRemoveMember failed');
       toast.error(t('removeMemberError'));
     } finally {
       setPendingCircleId(null);
@@ -208,7 +209,7 @@ export default function RealtimeCirclesList({
       toast.success(t('deleted'));
       router.refresh();
     } catch (err) {
-      console.error(err);
+      logger.child({ function: 'RealtimeCirclesList.handleDeleteCircle' }).error(err, 'handleDeleteCircle failed');
       toast.error(t('deleteError'));
     } finally {
       setPendingCircleId(null);
