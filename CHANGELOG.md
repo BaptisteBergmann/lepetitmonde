@@ -4,6 +4,8 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-08
 
+- `566780c` perf(feed): select only rendered post photo columns
+- `c9c477a` perf(comments): select only display-name columns for user embeds
 - `48dc0af` docs(plan): mark albums N+1 plan implemented
 - `891a92d` docs(feed): note SQL-side visibility for paginated lists
 - `14eba3a` fix(anecdotes): filter visibility in SQL before the page limit
