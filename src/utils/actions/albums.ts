@@ -455,59 +455,39 @@ function toAlbumWithDetails(babyId: string, row: {
   }
 }
 
-// Cover + count per album via a small `limit(1)` query per visible album,
-// instead of embedding every album_photos row (all columns, every photo) in
-// the main query just to read photos[0] and photos.length off it — that
-// scaled with total photo count across every album, not with album count.
-// `count: 'exact'` reports the album's true row count independent of the
-// `limit(1)`, same pattern already used elsewhere in this file (e.g.
-// insertPhotoRows/assignPhotoToAlbum below).
-async function getAlbumCover(supabase: Awaited<ReturnType<typeof createClient>>, babyId: string, albumId: string) {
-  const { data, count, error } = await supabase
-    .from('album_photos')
-    .select('storage_path, thumbnail_path', { count: 'exact' })
-    .eq('album_id', albumId)
-    .order('position', { ascending: true })
-    .limit(1)
-
-  if (error) throw error
-
-  const cover = data[0]
-  const coverUrl = cover ? (cover.thumbnail_path ? toStorageUrl(babyId, cover.thumbnail_path) : toStorageUrl(babyId, cover.storage_path)) : null
-
-  return { coverUrl, photoCount: count ?? 0 }
-}
-
+// Covers and counts come from aliased embeds in getAlbums. The `cover` embed's
+// order/limit apply per album, so each album gets at most its first photo.
 export async function getAlbums(babyId: string): Promise<AlbumSummary[]> {
   const contextLogger = logger.child({ function: getAlbums.name, babyId })
   const { supabase, isAdmin, userCircleIds } = await withVisibility(babyId)
 
   const { data, error } = await supabase
     .from('albums')
-    .select('*, albums_circles (circle_id)')
+    .select('*, albums_circles (circle_id), photo_count:album_photos(count), cover:album_photos(storage_path, thumbnail_path)')
     .eq('baby_id', babyId)
     .order('created_at', { ascending: false })
+    .order('position', { referencedTable: 'cover', ascending: true })
+    .limit(1, { referencedTable: 'cover' })
 
   if (error) { contextLogger.error(error, "Error fetching albums"); return [] }
 
-  const visible = data
+  const albums = data
     .filter((row) => isAdmin || row.albums_circles.some((ac: { circle_id: string }) => userCircleIds.has(ac.circle_id)))
+    .map((row) => {
+      const { albums_circles, photo_count, cover, ...album } = row
+      const firstPhoto = cover[0]
 
-  const withCovers = await Promise.all(visible.map(async (row) => {
-    const { albums_circles, ...album } = row
-    const { coverUrl, photoCount } = await getAlbumCover(supabase, babyId, row.id)
+      return {
+        ...(album as Tables<'albums'>),
+        circleIds: albums_circles.map((ac: { circle_id: string }) => ac.circle_id),
+        coverUrl: firstPhoto ? toStorageUrl(babyId, firstPhoto.thumbnail_path ?? firstPhoto.storage_path) : null,
+        photoCount: photo_count[0]?.count ?? 0,
+      }
+    })
 
-    return {
-      ...(album as Tables<'albums'>),
-      circleIds: albums_circles.map((ac: { circle_id: string }) => ac.circle_id),
-      coverUrl,
-      photoCount,
-    }
-  }))
+  contextLogger.debug({ count: albums.length }, "Albums received")
 
-  contextLogger.debug({ count: withCovers.length }, "Albums received")
-
-  return withCovers
+  return albums
 }
 
 // Slim list for the admin-only "move to album" select: no cover/count

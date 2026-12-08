@@ -14,5 +14,6 @@ The baby's photo library.
 - A photo info dialog shows details (date, metadata) and lets admins move a photo between albums.
 - The [[Admin console]] has an "Access by group" card listing which albums each circle can see.
 - Server-generated thumbnails keep the grid light ([[Storage and media]]).
+- The Albums grid loads each cover and photo count in the album-list query itself (aliased embeds), not one query per album.
 
 Tables: `albums`, `albums_circles`, `album_photos`. Limits: `album-limits.ts` (name 100 chars, 30 files per upload).
