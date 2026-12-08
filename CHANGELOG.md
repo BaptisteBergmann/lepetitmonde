@@ -4,6 +4,8 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-08
 
+- `7f1109f` perf(albums): load album covers and counts in the list query
+- `74b1d68` docs(plan): add plans for issues #9, #10, #14, #16
 - `e9ebc29` refactor(logging): replace client console calls with Pino child loggers
 - `b77b6f5` perf(calendar): check post activity beyond range with limit(1) queries
 - `c4fde3e` refactor(types): derive device and anecdote shapes from database types
