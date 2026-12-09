@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
 import { X, ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@utils/utils'
+import MediaDownloadButton from '@/components/media_download_button'
 
 // Structural — any photo-with-resolved-url shape works here (post photos,
 // album photos, ...), not just `PostPhotoWithUrl`.
@@ -21,6 +22,7 @@ const MAX_SCALE = 4
 const DOUBLE_TAP_ZOOM = 2.5
 const DOUBLE_TAP_DELAY_MS = 300
 const TAP_MOVE_THRESHOLD = 10
+const lightboxIconButton = "p-1.5 hover:bg-white/10 rounded-lg text-white/80 hover:text-white transition-colors cursor-pointer touch-target relative pointer-coarse:p-2"
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value))
@@ -233,13 +235,23 @@ export default function PhotoLightbox({
             {photos.length > 1 ? (
               <span className="text-sm text-white/70">{index + 1} / {photos.length}</span>
             ) : <span />}
-            <button
-              aria-label={tA11y('close')}
-              onClick={onClose}
-              className="p-1.5 hover:bg-white/10 rounded-lg text-white/80 hover:text-white transition-colors cursor-pointer touch-target relative pointer-coarse:p-2"
-            >
-              <X className="h-5 w-5" />
-            </button>
+            <div className="flex items-center gap-1">
+              {photos[index]?.url && (
+                <MediaDownloadButton
+                  key={photos[index].id}
+                  url={photos[index].url}
+                  mimeType={photos[index].mime_type}
+                  className={lightboxIconButton}
+                />
+              )}
+              <button
+                aria-label={tA11y('close')}
+                onClick={onClose}
+                className={lightboxIconButton}
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
           </div>
 
           <div

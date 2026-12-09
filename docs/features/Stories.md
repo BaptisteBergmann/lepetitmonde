@@ -12,7 +12,7 @@ Short-lived photo or video stories shown as bubbles above the [[Feed]], in the s
 - Expired stories are pruned (`pruneExpiredStories`).
 - Pruning is lazy, so an expired-but-unpruned story is treated as not visible by `findVisibleStory`: story actions and (for non-admins) the media proxy reject it. Highlighted stories pass because their `expires_at` is null. Admins can still fetch the media until it is pruned.
 - **Highlights**: named, non-expiring collections. Adding a story to a highlight clears its `expires_at`.
-- The viewer opens on the first unseen story, with tap zones (back / pause / next), hold to pause, and reactions.
+- The viewer opens on the first unseen story, with tap zones (back / pause / next), hold to pause, reactions, and a download button (see [[Feed#Media download]]).
 - **Viewer timing and loading**:
   - A photo's 8 s timer starts once the photo has loaded and is driven by the progress bar's CSS animation (`onAnimationEnd` advances), so it can't drift from the bar. Hold, middle tap, the highlight picker, the edit modal, the delete confirm and an in-flight delete all pause it, and it resumes where it stopped.
   - While media loads (or a video buffers) a spinner appears after 300 ms. If media fails (error, or a video with no picture) the viewer shows a message and auto-advances after 3 s, or closes on the last story. Going back and forward again retries.

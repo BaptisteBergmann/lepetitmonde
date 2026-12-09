@@ -12,7 +12,8 @@
     "notFoundDescription": "Cette page n'existe pas ou vous n'y avez pas accès.",
     "backHome": "Retour à l'accueil",
     "cancel": "Annuler",
-    "confirm": "Confirmer"
+    "confirm": "Confirmer",
+    "downloadFailed": "Le téléchargement a échoué. Réessayez."
   },
   "a11y": {
     "menu": "Menu",
@@ -42,7 +43,9 @@
     "playVideoNOfM": "Lire la vidéo {n} sur {total}",
     "moreMedia": "{count} de plus",
     "albumActions": "Actions sur l'album",
-    "postActions": "Actions sur la publication"
+    "postActions": "Actions sur la publication",
+    "download": "Télécharger",
+    "saveMedia": "Enregistrer"
   },
   "versionFooter": {
     "title": "Historique des versions",

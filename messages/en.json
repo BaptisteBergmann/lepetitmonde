@@ -12,7 +12,8 @@
     "notFoundDescription": "This page doesn't exist or you don't have access to it.",
     "backHome": "Back to home",
     "cancel": "Cancel",
-    "confirm": "Confirm"
+    "confirm": "Confirm",
+    "downloadFailed": "Download failed. Please try again."
   },
   "a11y": {
     "menu": "Menu",
@@ -42,7 +43,9 @@
     "playVideoNOfM": "Play video {n} of {total}",
     "moreMedia": "{count} more",
     "albumActions": "Album actions",
-    "postActions": "Post actions"
+    "postActions": "Post actions",
+    "download": "Download",
+    "saveMedia": "Save"
   },
   "versionFooter": {
     "title": "Version history",

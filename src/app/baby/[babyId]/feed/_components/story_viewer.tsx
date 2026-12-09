@@ -16,6 +16,7 @@ import StoryReactionPicker from './story_reaction_picker'
 import EditStoryModal from './edit_story_modal'
 import type { ViewerTarget } from './story_tray'
 import { FEED_LIMITS } from '@utils/feed-limits'
+import MediaDownloadButton from '@/components/media_download_button'
 
 type Circle = Tables<'circles'>
 
@@ -192,9 +193,10 @@ function StoryViewerBody({
   // run out and advance over the story that is about to shift into this slot.
   const [deleting, setDeleting] = useState(false)
   const [highlightPickerOpen, setHighlightPickerOpen] = useState(false)
+  const [downloading, setDownloading] = useState(false)
   // The highlight picker counts as a pause: otherwise the photo timer
   // advances (and the reset effect closes the picker) mid-typing.
-  const paused = holdPaused || manuallyPaused || confirming || editing || highlightPickerOpen || deleting
+  const paused = holdPaused || manuallyPaused || confirming || editing || highlightPickerOpen || deleting || downloading
   const [views, setViews] = useState<StoryViewsData | null>(null)
   const [newHighlightName, setNewHighlightName] = useState("")
   const [highlightSaving, setHighlightSaving] = useState(false)
@@ -556,6 +558,16 @@ function StoryViewerBody({
               <Trash2 className="h-4.5 w-4.5" />
             </button>
           )}
+          <MediaDownloadButton
+            key={story.id}
+            url={story.url}
+            mimeType={story.mime_type}
+            className={viewerIconButton}
+            iconClassName="h-4.5 w-4.5"
+            // Hold the story while the file downloads so it doesn't advance
+            // (and the share sheet doesn't open over the next one).
+            onBusyChange={setDownloading}
+          />
           {isVideo && (
             <button
               type="button"
