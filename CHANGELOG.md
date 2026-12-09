@@ -2,6 +2,10 @@
 
 Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
+## 2026-12-09
+
+- `dce914a` feat(media): add download button to lightbox and story viewer
+
 ## 2026-12-08
 
 - `5d2e5c0` docs(plan): mark feed visibility plan implemented
