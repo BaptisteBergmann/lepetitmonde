@@ -658,7 +658,9 @@
       "messagesTitle": "Messages & reports",
       "messagesSummary": "{count, plural, =0 {No new reports} one {# new report} other {# new reports}}",
       "pagesTitle": "Pages & options",
-      "pagesSummary": "{enabled} of {total} pages on"
+      "pagesSummary": "{enabled} of {total} pages on",
+      "photosTitle": "Photos to review",
+      "photosSummary": "{count, plural, =0 {Nothing waiting} one {# waiting} other {# waiting}}"
     },
     "eyebrow": "Page — The circle",
     "title": "Circles & access",
@@ -847,6 +849,35 @@
       "newLink": "New link",
       "emailSentAs": "Invitation sent. They will join as a {role}.",
       "sendError": "Something went wrong while sending the invitation."
+    },
+    "photos": {
+      "title": "Photos to review",
+      "subtitle": "{count, plural, one {# item waiting} other {# items waiting}}",
+      "groupMeta": "{count, plural, one {# item} other {# items}}, sent {date}",
+      "unknownSender": "A family member",
+      "selectAll": "Select all",
+      "deselectAll": "Deselect all",
+      "selectItem": "Select photo {n} of {total} from {name}",
+      "openItem": "View photo {n} of {total} from {name}",
+      "video": "Video",
+      "approve": "Approve",
+      "approveSelected": "Approve ({count})",
+      "reject": "Reject",
+      "selectedCount": "{count} selected",
+      "approveTitle": "{count, plural, one {Approve # item} other {Approve # items}}",
+      "albumLabel": "Add to album",
+      "unsorted": "Unsorted (only admins see them)",
+      "visibleTo": "Visible to",
+      "approveProgress": "Approving {done} of {total}…",
+      "rejectProgress": "Rejecting {done} of {total}…",
+      "rejectConfirm": "{count, plural, one {Reject # item? It will be deleted for good and the sender will not be told.} other {Reject # items? They will be deleted for good and the sender will not be told.}}",
+      "approved": "{count, plural, one {# item approved} other {# items approved}}",
+      "rejected": "{count, plural, one {# item rejected} other {# items rejected}}",
+      "alreadyHandled": "Some items were already handled by another admin.",
+      "actionError": "Something went wrong. Please try again.",
+      "empty": "Nothing to review. When someone sends photos, they will show up here.",
+      "backToHub": "Back to admin",
+      "lightboxAlt": "Photos to review"
     }
   },
   "buyList": {

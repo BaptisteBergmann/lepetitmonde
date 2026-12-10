@@ -13,6 +13,7 @@ export type AdminHubSummary = {
   circles: number | null
   pendingInvitations: number | null
   newBugReports: number | null
+  pendingPhotos: number | null
   pagesEnabled: number | null
   pagesTotal: number | null
 }
@@ -32,7 +33,7 @@ export async function getAdminHubSummary(babyId: string): Promise<AdminHubSummar
     return result.count
   }
 
-  const [members, circles, invitations, bugReports, pages] = await Promise.all([
+  const [members, circles, invitations, bugReports, photos, pages] = await Promise.all([
     supabase.from('baby_access').select('user_id', { count: 'exact', head: true }).eq('baby_id', babyId),
     supabase.from('circles').select('id', { count: 'exact', head: true }).eq('baby_id', babyId),
     // Same "active" rule as display_invitations.tsx statusOf.
@@ -45,6 +46,8 @@ export async function getAdminHubSummary(babyId: string): Promise<AdminHubSummar
       .gt('expires_at', new Date().toISOString()),
     // Same (global) scope as getBugReports: the table has no baby_id.
     supabase.from('bug_reports').select('id', { count: 'exact', head: true }).eq('status', 'new'),
+    // Items members sent that wait for an admin (the table only holds pending rows).
+    supabase.from('photo_submissions').select('id', { count: 'exact', head: true }).eq('baby_id', babyId),
     getPageSettings(babyId).catch((error) => {
       contextLogger.error(error, 'Error reading page settings for the admin hub')
       return null
@@ -58,6 +61,7 @@ export async function getAdminHubSummary(babyId: string): Promise<AdminHubSummar
     circles: countOf('circles', circles),
     pendingInvitations: countOf('invitations', invitations),
     newBugReports: countOf('bug_reports', bugReports),
+    pendingPhotos: countOf('photo_submissions', photos),
     pagesEnabled: manageable ? manageable.filter((page) => page.enabled).length : null,
     pagesTotal: manageable ? manageable.length : null,
   }

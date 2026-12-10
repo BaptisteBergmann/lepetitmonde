@@ -658,7 +658,9 @@
       "messagesTitle": "Messages & signalements",
       "messagesSummary": "{count, plural, =0 {Aucun nouveau signalement} one {# nouveau signalement} other {# nouveaux signalements}}",
       "pagesTitle": "Pages & options",
-      "pagesSummary": "{enabled} pages actives sur {total}"
+      "pagesSummary": "{enabled} pages actives sur {total}",
+      "photosTitle": "Photos à valider",
+      "photosSummary": "{count, plural, =0 {Rien en attente} one {# en attente} other {# en attente}}"
     },
     "eyebrow": "Page — Le cercle",
     "title": "Cercles & accès",
@@ -847,6 +849,35 @@
       "newLink": "Nouveau lien",
       "emailSentAs": "Invitation envoyée. Cette personne rejoindra en tant que {role}.",
       "sendError": "Une erreur est survenue lors de l'envoi de l'invitation."
+    },
+    "photos": {
+      "title": "Photos à valider",
+      "subtitle": "{count, plural, one {# élément en attente} other {# éléments en attente}}",
+      "groupMeta": "{count, plural, one {# élément} other {# éléments}}, envoyé {date}",
+      "unknownSender": "Un membre de la famille",
+      "selectAll": "Tout sélectionner",
+      "deselectAll": "Tout désélectionner",
+      "selectItem": "Sélectionner la photo {n} sur {total} de {name}",
+      "openItem": "Voir la photo {n} sur {total} de {name}",
+      "video": "Vidéo",
+      "approve": "Valider",
+      "approveSelected": "Valider ({count})",
+      "reject": "Refuser",
+      "selectedCount": "{count} sélectionné(s)",
+      "approveTitle": "{count, plural, one {Valider # élément} other {Valider # éléments}}",
+      "albumLabel": "Ajouter à l'album",
+      "unsorted": "Non classé (visible uniquement par les admins)",
+      "visibleTo": "Visible par",
+      "approveProgress": "Validation de {done} sur {total}…",
+      "rejectProgress": "Refus de {done} sur {total}…",
+      "rejectConfirm": "{count, plural, one {Refuser # élément ? Il sera supprimé définitivement et l'expéditeur ne sera pas prévenu.} other {Refuser # éléments ? Ils seront supprimés définitivement et l'expéditeur ne sera pas prévenu.}}",
+      "approved": "{count, plural, one {# élément validé} other {# éléments validés}}",
+      "rejected": "{count, plural, one {# élément refusé} other {# éléments refusés}}",
+      "alreadyHandled": "Certains éléments ont déjà été traités par un autre administrateur.",
+      "actionError": "Une erreur est survenue. Veuillez réessayer.",
+      "empty": "Rien à valider. Quand quelqu'un enverra des photos, elles apparaîtront ici.",
+      "backToHub": "Retour à l'administration",
+      "lightboxAlt": "Photos à valider"
     }
   },
   "buyList": {

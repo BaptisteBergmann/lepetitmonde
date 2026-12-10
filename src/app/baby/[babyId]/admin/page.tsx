@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
-import { CircleDot, Mail, MessageSquare, SlidersHorizontal, UserPlus, Users } from 'lucide-react'
+import { CircleDot, Images, Mail, MessageSquare, SlidersHorizontal, UserPlus, Users } from 'lucide-react'
 import { assertPageAccess } from '@/utils/actions/page_settings'
 import { getAdminHubSummary } from '@/utils/admin-summary'
 import { buttonVariants } from '@/components/ui/button'
@@ -16,6 +16,21 @@ export default async function AdminHubPage({ params }: { params: Promise<{ babyI
   const base = `/baby/${babyId}/admin`
 
   const count = (key: string, n: number | null) => (n === null ? null : t(key, { count: n }))
+
+  // The one card that asks for action goes first while items wait, and keeps its normal place
+  // (after Messages) otherwise.
+  const photosFirst = (summary.pendingPhotos ?? 0) > 0
+  const photosCard = (
+    <li>
+      <AdminHubCard
+        href={`${base}/photos`}
+        icon={<Images className="size-5" />}
+        title={t('hub.photosTitle')}
+        summary={count('hub.photosSummary', summary.pendingPhotos)}
+        badge={summary.pendingPhotos}
+      />
+    </li>
+  )
 
   return (
     <div className="text-landing-foreground">
@@ -34,6 +49,7 @@ export default async function AdminHubPage({ params }: { params: Promise<{ babyI
 
         <nav aria-label={t('hub.label')}>
           <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {photosFirst && photosCard}
             <li>
               <AdminHubCard
                 href={`${base}/members`}
@@ -68,6 +84,7 @@ export default async function AdminHubPage({ params }: { params: Promise<{ babyI
                 badge={summary.newBugReports}
               />
             </li>
+            {!photosFirst && photosCard}
             <li>
               <AdminHubCard
                 href={`${base}/pages`}
