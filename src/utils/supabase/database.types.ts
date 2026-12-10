@@ -111,6 +111,36 @@ export type Database = {
           },
         ]
       }
+      album_photos_circles: {
+        Row: {
+          circle_id: string
+          photo_id: string
+        }
+        Insert: {
+          circle_id: string
+          photo_id: string
+        }
+        Update: {
+          circle_id?: string
+          photo_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "album_photos_circles_circle_id_fkey"
+            columns: ["circle_id"]
+            isOneToOne: false
+            referencedRelation: "circles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "album_photos_circles_photo_id_fkey"
+            columns: ["photo_id"]
+            isOneToOne: false
+            referencedRelation: "album_photos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       album_share_accesses: {
         Row: {
           accessed_at: string
@@ -2449,6 +2479,10 @@ export type Database = {
       circle_descendants_or_self: {
         Args: { target_circle_ids: string[] }
         Returns: string[]
+      }
+      forget_story_photo_circles: {
+        Args: { p_baby_id: string; p_story_id: string }
+        Returns: undefined
       }
       increment_affiliate_click: {
         Args: { p_partner: string }
