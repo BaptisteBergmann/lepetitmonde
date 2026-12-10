@@ -8,7 +8,9 @@ import { createAdminClient } from '@utils/supabase/admin'
 import { getAuthUser } from '@utils/supabase/auth'
 import { assertCanEditForUser } from '@utils/actions/access'
 import { assertPageAccessForUser } from '@utils/member-access'
-import { assertCanSubmitForUser, countPendingSubmissions, fitsPendingCaps, isDuplicateSubmission } from '@utils/submission-access'
+import { assertCanSubmitForUser, countPendingSubmissions, fitsPendingCaps, getSubmissionFolderUsage, isDuplicateSubmission } from '@utils/submission-access'
+import { signUploadReceipt } from '@utils/upload-receipt'
+import { SUBMISSION_LIMITS } from '@utils/album-limits'
 import { logger } from '@/utils/logger'
 import { withTiming } from '@/utils/timing'
 import { resolveLocale } from '@/i18n/config'
@@ -335,6 +337,16 @@ export async function POST(request: Request) {
   // Caps on a sender's waiting items, checked before any byte is stored (submitPhotos checks
   // them again with the whole batch). Thumbnails are not counted: they belong to a main file.
   const isSubmissionMain = isSubmission && !isSubmissionThumbnail
+  if (isSubmission) {
+    // Orphans (stored, never recorded) have no row, so the budget counts what is stored in the
+    // sender's folder. One file may overshoot it, and a batch uploads in parallel, so it is
+    // a bound, not an exact limit.
+    const usage = await getSubmissionFolderUsage(supabaseAdmin, bucketName, user.id)
+    if (usage.files >= SUBMISSION_LIMITS.folderMaxFiles || usage.bytes >= SUBMISSION_LIMITS.folderMaxBytes) {
+      contextLoggerWithPath.warn({ usage }, 'Rejected submission: storage budget used up')
+      return Response.json({ error: t('submissionStorageFull') }, { status: 429 })
+    }
+  }
   if (isSubmissionMain) {
     const pending = await countPendingSubmissions(supabaseAdmin, bucketName, user.id)
     const fits = fitsPendingCaps(pending, 1, isVideo ? 1 : 0)
@@ -489,7 +501,8 @@ export async function POST(request: Request) {
   }
 
   let thumbnailFilename: string | undefined
-  if (isImage && uploadBody instanceof Buffer) {
+  // A submission's own thumbnail has no thumbnail: its folder must hold only what the receipts name.
+  if (isImage && uploadBody instanceof Buffer && !isSubmissionThumbnail) {
     const { result: thumbnailBuffer, durationMs: thumbnailDurationMs } = await withTiming(() => generateThumbnail(uploadBody as Buffer, contextLoggerWithPath))
     if (thumbnailBuffer) {
       const thumbnailPath = toThumbnailPath(uploadPath)
@@ -509,8 +522,33 @@ export async function POST(request: Request) {
     }
   }
 
+  // Receipts for what a member stored under submissions/ (see upload-receipt.ts). The thumbnail
+  // one covers the poster generated here; a video's poster gets its own through its own upload.
+  const receipt = isSubmission
+    ? signUploadReceipt({
+        kind: isSubmissionThumbnail ? 'thumb' : 'file',
+        babyId: bucketName,
+        userId: user.id,
+        path: uploadPath,
+        contentHash: contentHash ?? '',
+        contentType: uploadContentType,
+      })
+    : undefined
+  const thumbnailReceipt = isSubmission && thumbnailFilename
+    ? signUploadReceipt({
+        kind: 'thumb',
+        babyId: bucketName,
+        userId: user.id,
+        path: toThumbnailPath(uploadPath),
+        contentHash: '',
+        contentType: 'image/jpeg',
+      })
+    : undefined
+
   return Response.json({
     error: null,
+    receipt,
+    thumbnailReceipt,
     filename: uploadPath.split('/').pop(),
     thumbnailFilename,
     contentType: uploadContentType,

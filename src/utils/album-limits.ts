@@ -13,6 +13,12 @@ export const SUBMISSION_LIMITS = {
   pendingVideosPerUser: 10,
   // Admins are pushed at most once per sender in this window.
   notifyWindowMinutes: 10,
+  // Budget of the files stored under submissions/<userId>/ that are not part of the library
+  // yet (pending or orphaned: stored but never recorded), thumbnails included. Rows do not
+  // count, because an orphan has none. Sized for the caps above: 10 videos of 500 MB plus
+  // 190 photos of 50 MB, and a thumbnail for each item.
+  folderMaxFiles: 400,
+  folderMaxBytes: 10 * 500 * 1024 * 1024 + 190 * 50 * 1024 * 1024,
 } as const
 
 export const SHARE_DURATIONS_HOURS = {

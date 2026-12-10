@@ -1517,7 +1517,8 @@
     "videoTooLarge": "Video file too large",
     "unsupportedType": "Unsupported file type",
     "uploadFailed": "Upload failed. Please try again.",
-    "tooManyPending": "Too many items are waiting for review."
+    "tooManyPending": "Too many items are waiting for review.",
+    "submissionStorageFull": "You have sent too much that is still waiting. Wait for an admin to review it."
   },
   "dropzone": {
     "uploadedSuccess": "{count, plural, one {# file uploaded successfully} other {# files uploaded successfully}}",
