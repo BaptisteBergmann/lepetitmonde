@@ -1187,7 +1187,8 @@
       "deleteVideo": "Remove this video from the review",
       "deleteConfirm": "Remove this item from the review? It will be deleted.",
       "deleteError": "Could not remove it. Try again.",
-      "lightboxAlt": "Waiting for review"
+      "lightboxAlt": "Waiting for review",
+      "openItem": "Open item {n} of {total}"
     }
   },
   "shareAlbum": {

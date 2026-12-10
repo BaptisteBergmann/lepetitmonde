@@ -80,7 +80,7 @@ export default function MySubmissions({ babyId, items }: { babyId: string; items
                 <button
                   type="button"
                   onClick={() => setLightboxIndex(index)}
-                  aria-label={t('lightboxAlt')}
+                  aria-label={t('openItem', { n: index + 1, total: visible.length })}
                   className="absolute inset-0 cursor-pointer outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                 >
                   {poster ? (
