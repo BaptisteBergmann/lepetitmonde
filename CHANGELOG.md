@@ -4,6 +4,10 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-10
 
+- `8142464` docs(plans): add photo circle labels plan, implemented
+- `8306ffe` docs(albums): document photo circle labels
+- `c8a23a5` feat(albums): show which circles can see a photo to admins
+- `73ff5f2` docs: update CHANGELOG.md for 8341fa2..a48a919
 - `a48a919` docs(albums): document circle visibility of unsorted post/story photos
 - `fe25639` feat(albums): show unsorted post and story photos to their circles
 - `a3a670d` chore(db): regenerate database types for album_photos_circles
