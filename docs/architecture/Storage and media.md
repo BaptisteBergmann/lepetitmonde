@@ -31,7 +31,9 @@ sequenceDiagram
 - A route handler, not a Server Action, so large videos are streamed instead of buffered in memory.
 - Allowed types are listed in `upload-content-types.ts`; paths are checked by `storage-path.ts`.
 - iPhone HEIC photos are converted to JPEG server-side.
+- Videos are streamed as recorded, so their metadata (location included) is kept, including videos members send ([[Photo submissions]]).
 - Thumbnails: images get a server-generated thumbnail (sharp); videos get a JPEG captured client-side (`video-thumbnail.ts`) uploaded alongside.
+- **Member submissions**: `submissions/<userId>/<batchId>/<file>` (thumbnails under `thumbnails/`) is open to every member role, but only into their own folder (the second segment must equal the session's user id, else 403), and only with access to the Albums page and a circle (admins excepted). Images and videos are accepted, `thumbnails/` takes images only. Per-sender caps (200 pending, 10 pending videos) answer 429. The route also returns the sha256 `contentHash` of the stored bytes and skips an item already sent to the baby (`{ duplicate: true }`, nothing stored; a duplicate video is removed after upload). See [[Photo submissions]].
 - Photo metadata (`image-metadata.ts`) is read for dates and shown in the photo info dialog.
 
 ## Read: `GET /api/storage/[babyId]/[...path]`
@@ -40,6 +42,7 @@ sequenceDiagram
 - Proxies the bytes through the app's own HTTPS origin. A raw Supabase signed URL would point at an internal LAN host and be blocked as mixed content.
 - Implements HTTP `Range` requests, which iOS Safari requires to play `<video>`.
 - Responses are `private, no-cache` with the upstream `ETag` passed through, so every view re-runs the visibility check. This is deliberate: a longer cache would let media outlive circle removal, deletion or expiry.
+- A member reads their own `submissions/<theirId>/` files, pending or approved. Once approved, other members follow the album's visibility (`canSeeAlbumPhotoPath`), and admins see everything.
 - Story media stops being served (404 for non-admins) once the story expires, even before it is pruned.
 
 ## Public reads

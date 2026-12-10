@@ -62,7 +62,8 @@ erDiagram
 | `stories`, `stories_circles`, `story_views`, `story_reactions`, `story_highlights`, `story_highlight_items` | [[Stories]] |
 | `events`, `events_circles` | [[Calendar]] |
 | `anecdotes`, `anecdotes_circles` | [[Anecdotes]] |
-| `albums`, `albums_circles`, `album_photos` | [[Albums]] (`album_photos.album_id` is optional: the "All photos" library; `source_post_id`/`source_story_id` link mirrored feed photos) |
+| `photo_submissions` | Pending photos and videos members sent for review ([[Photo submissions]]): RLS on, rows move to `album_photos` through `approve_photo_submissions` |
+| `albums`, `albums_circles`, `album_photos` | [[Albums]] (`album_photos.submitted_by` and `content_hash` are set for approved submissions; `album_photos.album_id` is optional: the "All photos" library; `source_post_id`/`source_story_id` link mirrored feed photos) |
 | `album_shares`, `album_share_photos`, `album_share_accesses` | [[Share links]] |
 | `data_exports` | [[Data export]] |
 | `guess_questions`, `guesses` | [[Guessing game]] |
@@ -100,7 +101,7 @@ erDiagram
 | `item_condition` | `new`, `secondhand` |
 | `baby_sex` | `female`, `male` |
 | `bug_report_status` | `new`, `reviewed`, `fixed` |
-| `notification_type` | `new_post`, `new_comment`, `new_pronostic`, `new_member`, `new_reaction`, `new_life_stage`, `circle_access_granted`, `new_story`, `new_anecdote`, `new_comment_reaction`, `new_story_reaction`, `new_recap` |
+| `notification_type` | `new_post`, `new_comment`, `new_pronostic`, `new_member`, `new_reaction`, `new_life_stage`, `circle_access_granted`, `new_story`, `new_anecdote`, `new_comment_reaction`, `new_story_reaction`, `new_recap`, `new_photo_submission`, `photo_submission_approved` |
 
 ## Database-side logic
 

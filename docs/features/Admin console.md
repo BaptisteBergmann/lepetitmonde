@@ -10,7 +10,7 @@ Admin-only management for one baby. Non-admins and non-members are redirected to
 
 ## Routes
 
-`/admin` is a short hub: an "Invite someone" button and five cards with live counts (members, circles, pending invitation links, new bug reports, pages enabled). The counts come from head-only queries in `getAdminHubSummary` (server-only, admin re-checked); a failed count just hides that card's summary line. Admin actions revalidate `/admin` with `'layout'` scope, so the hub and every sub-page refresh together.
+`/admin` is a short hub: an "Invite someone" button and six cards with live counts (members, circles, pending invitation links, new bug reports, photos to review, pages enabled). The "Photos to review" card goes first while the pending count is above 0, and after Messages otherwise. The counts come from head-only queries in `getAdminHubSummary` (server-only, admin re-checked); a failed count just hides that card's summary line. Admin actions revalidate `/admin` with `'layout'` scope, so the hub and every sub-page refresh together.
 
 | Route | Contents |
 |---|---|
@@ -18,9 +18,10 @@ Admin-only management for one baby. Non-admins and non-members are redirected to
 | `/admin/circles` | Create circle, circles list, access by group |
 | `/admin/invitations` | Invite by email, shareable link, invitation links |
 | `/admin/messages` | Bug reports, then broadcast email |
+| `/admin/photos` | Review queue for photos and videos members sent: approve (into an album or unsorted) or reject ([[Photo submissions]]) |
 | `/admin/pages` | Pages & access, partner links ([[Affiliate links]]) |
 
-The new-member push notification opens `/admin/members`.
+The new-member push notification opens `/admin/members`; the new-photos push opens `/admin/photos`.
 
 ## What it manages
 

@@ -411,3 +411,6 @@ Open questions:
    authenticated JWT, `select` on `account_deletion_requests` is denied.
 9. Billing off (self-hosted): whole flow works, no Stripe calls.
 10. `pnpm typecheck` and `pnpm lint` pass.
+
+## Note from photo-submissions.md (2026-12-09)
+Deleting a user cascades their pending `photo_submissions` rows, but not their files in Storage. The purge must also remove the `submissions/<userId>/` folder in each baby bucket. Approved items stay in `album_photos` and their `submitted_by` becomes null (`ON DELETE SET NULL`), so the credit disappears.

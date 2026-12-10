@@ -41,7 +41,7 @@ Each baby has a set of pages that an admin can turn on or off and restrict to ad
 - [[Guessing game]] (Pronostics)
 - [[Calendar]]
 - [[Anecdotes]]
-- [[Albums]] and [[Share links]]
+- [[Albums]], [[Photo submissions]] (members send photos for an admin to review) and [[Share links]]
 - [[Inventory]] and [[Buy list]] (with optional [[Affiliate links]] on the SaaS)
 - [[To-do list]]
 - [[Baby tracker]] (sleep and feeds)

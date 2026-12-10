@@ -15,12 +15,14 @@ A third member level between `viewer` and `admin` (`Enums<'role'>`: `viewer`, `c
 | Read what is shared with their circles | yes | yes | everything |
 | Posts, polls, stories | no | create; edit and delete **own** | all |
 | Anecdotes, calendar events | no | create; edit and delete **own** | all |
-| Uploads (`/api/upload`) | no | `posts/`, `stories/`, `anecdotes/` only, own items | all |
+| Uploads (`/api/upload`) | `submissions/<own id>/` only | `posts/`, `stories/`, `anecdotes/` own items, plus `submissions/<own id>/` | all |
 | Tracker (when the page is open to them) | log | log, stop **any** running timer, edit and delete **own** entries | all |
 | Health entries (measurements, vaccines) | no | add; edit and delete **own** | all |
 | Health profile, pediatrician report | no | no | yes |
 | Story highlights, "who viewed", post stats | no | no | yes |
-| Albums, guess admin, inventory, to-do | no | no | yes |
+| Albums: add, organize, share | no | no | yes |
+| Albums: send photos (review) | yes | yes | n/a (can add directly) |
+| Guess admin, inventory, to-do | no | no | yes |
 | Members, roles, circles, page settings, invitations, broadcast email, bug reports | no | no | yes |
 | Share links, API tokens, MCP | no | no | yes (tokens: admin of at least one baby) |
 

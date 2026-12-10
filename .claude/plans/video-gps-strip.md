@@ -212,3 +212,6 @@ No new UI. Only an error string in the existing upload error display.
    to strip. Older videos in the feed, albums, a share link and a ZIP export no longer contain location.
 8. A user without access: upload as a non-member still returns 403 before any parsing. Fetching a video as a non-member through
    `/api/storage` still returns 403.
+
+## Note from photo-submissions.md (2026-12-09)
+Members can send videos for review (`submissions/<userId>/<batchId>/...`), and those are stored as recorded, location metadata included. This plan must also cover `submissions/` uploads, and its backfill must include the videos sent before it ships, both the pending ones (`photo_submissions`) and the approved ones (`album_photos` with `submitted_by` set).
