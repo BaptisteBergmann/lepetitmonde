@@ -68,7 +68,7 @@ export async function joinBabyWithInvitation(formData: FormData) {
   await notifyUsers(babyId, 'new_member', {
     title: t('newMember.title'),
     body: t('newMember.body', { name: profile?.first_name ?? t('newMember.unnamedFallback') }),
-    url: `/baby/${babyId}/admin`,
+    url: `/baby/${babyId}/admin/members`,
   }, adminIds)
 
   revalidatePath('/', 'layout')

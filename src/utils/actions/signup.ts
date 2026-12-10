@@ -96,7 +96,7 @@ export async function signup(formData: FormData) {
   await notifyUsers(invitation.babyId, 'new_member', {
     title: t('newMember.title'),
     body: t('newMember.body', { name: firstName }),
-    url: `/baby/${invitation.babyId}/admin`,
+    url: `/baby/${invitation.babyId}/admin/members`,
   }, adminIds)
 
   revalidatePath('/', 'layout')
