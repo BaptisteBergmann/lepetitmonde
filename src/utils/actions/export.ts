@@ -34,9 +34,20 @@ export async function requestExport(input: { babyId?: string } = {}): Promise<Ex
   const contextLogger = logger.child({ function: requestExport.name, userId: user.id, scope: babyId ? 'baby' : 'account' })
   const admin = createAdminClient()
 
+  // Export is admin-only: a baby export needs admin of that baby, an account export admin
+  // of at least one baby (the download route then only includes the babies they administer).
   if (babyId) {
     const level = await getMemberAccess(admin, user.id, babyId)
-    if (!level) throw await actionError('unauthorized')
+    if (level !== 'admin') throw await actionError('unauthorized')
+  } else {
+    const { data: adminOf, error: adminOfError } = await admin
+      .from('baby_access')
+      .select('baby_id')
+      .eq('user_id', user.id)
+      .eq('access_level', 'admin')
+      .limit(1)
+    if (adminOfError) { contextLogger.error(adminOfError, 'Error checking admin access'); throw adminOfError }
+    if (!adminOf?.length) throw await actionError('unauthorized')
   }
 
   const token = generateShareToken()

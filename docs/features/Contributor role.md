@@ -33,7 +33,7 @@ Viewers keep the tracker rights they had: the own-only rule applies to contribut
 - **Own items only.** Edit and delete controls show on a post, story, poll, anecdote, event, tracker entry or health row only when the user created it (or is admin). The actions repeat the check (`assertCanModify*`), failing like a hidden item so ids can't be probed. Polls follow their post. For the tracker the own-only rule is app-level only: `care_events` RLS is still member-level.
 - **Database.** `is_baby_editor(baby_id)` (admin or contributor). The health policies on `growth_measurements` and `vaccinations` allow editors to insert and admins or the row's creator to update and delete (`*_insert_editor` and so on). `baby_health_profiles`, `is_baby_admin` and `is_circle_visible` are unchanged.
 - **Notifications.** Comments notify the admins and the post author, so a contributor hears about comments on their own posts.
-- **Data export.** A contributor is a member: they export their own rows only, like a viewer ([[Data export]]).
+- **Data export.** Admins only: contributors and viewers can't export ([[Data export]]).
 
 ## Invitations and seats
 

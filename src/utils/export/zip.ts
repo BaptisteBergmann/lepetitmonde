@@ -28,9 +28,6 @@ export function buildReadme(t: Translate, params: { date: string; account: boole
     '',
     t('layout'),
     '',
-    t('rolesNote'),
-    t('pagesNote'),
-    '',
     t('mediaNote'),
     t('videosNote'),
     t('privacyNote'),
@@ -41,8 +38,8 @@ export function buildReadme(t: Translate, params: { date: string; account: boole
 
 type ZipEntry = { name: string; lastModified: Date; input: string | Response }
 
-// Every `babyIds` entry is re-checked for membership while collecting, so a baby the user
-// left after requesting the export contributes nothing.
+// Export is admin-only (checked by the action and the route). Every `babyIds` entry is still
+// re-checked for membership while collecting, so a baby the user left contributes nothing.
 export function createExportStream(params: {
   admin: SupabaseClient
   user: { id: string; email: string | undefined }

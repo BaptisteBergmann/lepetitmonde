@@ -10,7 +10,7 @@ import { requestExport } from '@utils/actions/export'
 import { getLocaleTag } from '@utils/formatting'
 import { cn } from '@utils/utils'
 
-type ExportBaby = { id: string; name: string; isAdmin: boolean }
+type ExportBaby = { id: string; name: string }
 
 type ScopeState =
   | { kind: 'idle' }
@@ -88,8 +88,7 @@ export default function DataExportCard({ babies }: { babies: ExportBaby[] }) {
     else if (state.kind === 'rateLimited' || state.kind === 'error') panelRef.current?.focus()
   }, [states, scope]) // eslint-disable-line react-hooks/exhaustive-deps -- reads `state`, derived from these two
 
-  const baby = babies.find((b) => b.id === scope)
-  const hintKey = scope === ACCOUNT ? 'scopeHintAccount' : baby?.isAdmin ? 'scopeHintAdmin' : 'scopeHintMember'
+  const hintKey = scope === ACCOUNT ? 'scopeHintAccount' : 'scopeHintAdmin'
 
   function formatWhen(iso: string) {
     const date = new Date(iso)

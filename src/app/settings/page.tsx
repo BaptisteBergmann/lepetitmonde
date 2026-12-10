@@ -66,13 +66,11 @@ export default async function SettingsPage() {
             lastName={profile?.last_name ?? ''}
           />
 
-          {user && (
+          {user && isAdminOfAny && (
             <DataExportCard
-              babies={babies.map((baby) => ({
-                id: baby.id,
-                name: baby.baby_surname,
-                isAdmin: baby.baby_access[0]?.access_level === 'admin',
-              }))}
+              babies={babies
+                .filter((baby) => baby.baby_access[0]?.access_level === 'admin')
+                .map((baby) => ({ id: baby.id, name: baby.baby_surname }))}
             />
           )}
 

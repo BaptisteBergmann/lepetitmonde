@@ -6,12 +6,12 @@ tags: [lepetitmonde/feature]
 
 Up: [[Settings and profile]] · Routes: card on `/settings`, download at `/api/export/[token]` · Code: `src/utils/actions/export.ts`, `src/utils/export/` (`collect.ts`, `zip.ts`, `limits.ts`), `src/app/api/export/[token]/route.ts`, `src/utils/storage-read.ts`, `src/app/settings/_components/data_export_card.tsx`
 
-Any signed-in user can download a zip of their data (GDPR Art. 20 portability, and the "I can leave with my memories" promise): JSON files plus the original photos and videos, byte for byte as stored. Everyone gets it, on every plan and on self-hosted installs.
+**Admins only.** An admin can download a zip of the data of the babies they administer (GDPR Art. 20 portability, and the "I can leave with my memories" promise): JSON files plus the original photos and videos, byte for byte as stored, on every plan and on self-hosted installs. Viewers and contributors don't see the card, and the action and the download route refuse them: a baby export needs admin of that baby, and an "Everything" export needs admin of at least one baby and includes only the babies the user administers.
 
 ## Flow
 
-1. Settings has one card with a choice: **Everything** (the account and every baby) or **one baby**.
-2. "Prepare my export" runs `requestExport`: session check, membership check for a baby scope, then a row in `data_exports` and a link `/api/export/<token>`. An email says an export was requested (no link, so a stolen session can't turn the mail into a way in; it tells the owner to change their password if it wasn't them).
+1. Settings has one card, shown only to an admin of at least one baby, with a choice: **Everything** (the account and every baby they administer) or **one baby** they administer.
+2. "Prepare my export" runs `requestExport`: session check, admin check (of that baby, or of at least one baby for the account scope), then a row in `data_exports` and a link `/api/export/<token>`. An email says an export was requested (no link, so a stolen session can't turn the mail into a way in; it tells the owner to change their password if it wasn't them).
 3. The link is a plain download. The route needs **the same signed-in user** as the row, so the link alone is not a credential. It builds the zip on the fly and streams it, one media file at a time. Nothing bigger than one table's JSON sits in memory, and there is no `Content-Length`.
 
 There is no job runner, so nothing is generated in the background and nothing is stored on the server.
@@ -43,11 +43,10 @@ lepetitmonde-export-<date>/
 ### Who gets what, per baby
 
 - **Admins** get everything in the baby: all posts, stories, comments, reactions, albums (unsorted photos included), events, guesses, tracker, health, inventory, to-dos, recaps (with the pinned photos), plus the admin data: page settings, invitations (no invitee emails) and share links (no `token_hash`, and visit logs without IP or user agent). The member list has names, nickname, relation and role, never emails.
-- **Other members** (viewers and contributors, see [[Contributor role]]) get only their own contributions: rows they created or authored (posts and their photos, stories and highlights, comments, reactions, poll votes, anecdotes, albums they made with their photos, events, care events, health rows, inventory and to-do items, guesses), plus their circle memberships, own views, notifications and notification preferences.
-- **Page access is not applied.** A member's own data stays theirs even if a page was later turned off or closed to their role; the authorship filter already keeps other people's content out. Admins get everything, so there is nothing to gate.
-- Authorship is the only filter for members. A comment on a post they can no longer see is still theirs.
+- **Other members** (viewers and contributors, see [[Contributor role]]) can't request an export any more. The collectors still keep the non-admin authorship filter as defence in depth: it would give them only rows they created or authored (posts and their photos, stories and highlights, comments, reactions, poll votes, anecdotes, albums they made with their photos, events, care events, health rows, inventory and to-do items, guesses), plus their circle memberships, own views, notifications and notification preferences.
+- **Page access is not applied**: admins get everything, so there is nothing to gate.
 
-Access is re-checked when the zip is built, not only when it was requested: a baby the user left in between yields nothing.
+Admin access is re-checked when the zip is downloaded, not only when it was requested: a baby the user left or stopped administering in between yields nothing.
 
 ## Media
 

@@ -12,8 +12,10 @@ import { EXPORT_MAX_DOWNLOADS } from '@utils/export/constants'
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
-// Streams the zip of the signed-in user's data (GDPR Art. 20). /api is outside the proxy
-// matcher, so the session check here is the only one. The link alone is not a credential:
+// Streams the zip of the signed-in admin's data (GDPR Art. 20). Export is admin-only: the
+// baby scope needs admin of that baby, the account scope covers only administered babies.
+// /api is outside the proxy matcher, so the session check here is the only one. The link
+// alone is not a credential:
 // it must be opened by the same signed-in user who requested it. Every failure on the token
 // (unknown, someone else's, expired, used up) answers the same 404.
 //
@@ -59,7 +61,7 @@ export async function GET(
     return notFound()
   }
 
-  // A baby-scoped link for a baby the user has left yields nothing at all.
+  // Export is admin-only: a baby-scoped link for a baby the user no longer administers yields nothing at all.
   if (row.baby_id) {
     let level: Awaited<ReturnType<typeof getMemberAccess>>
     try {
@@ -67,8 +69,8 @@ export async function GET(
     } catch {
       return Response.json({ error: 'Erreur' }, { status: 500 })
     }
-    if (!level) {
-      contextLogger.warn('Rejected export download: no longer a member')
+    if (level !== 'admin') {
+      contextLogger.warn('Rejected export download: not an admin of the baby')
       return notFound()
     }
   }
@@ -104,6 +106,7 @@ export async function GET(
       .from('baby_access')
       .select('baby_id')
       .eq('user_id', user.id)
+      .eq('access_level', 'admin')
       .order('created_at', { ascending: true })
     if (accessError) {
       release()
@@ -111,6 +114,11 @@ export async function GET(
       return Response.json({ error: 'Erreur' }, { status: 500 })
     }
     babyIds = (access ?? []).map((a) => a.baby_id as string)
+    if (babyIds.length === 0) {
+      release()
+      contextLogger.warn('Rejected export download: not an admin of any baby')
+      return notFound()
+    }
   }
 
   const date = new Date().toISOString().slice(0, 10)
