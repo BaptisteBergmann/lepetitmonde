@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-09
 
+- `5f94256` feat(admin): add hub summary counts
 - `d792d2b` feat(admin): add pages sub-page
 - `2d219f6` feat(admin): add messages sub-page
 - `48b201c` feat(admin): add invitations sub-page
