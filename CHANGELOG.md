@@ -2,6 +2,13 @@
 
 Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
+## 2026-12-10
+
+- `a48a919` docs(albums): document circle visibility of unsorted post/story photos
+- `fe25639` feat(albums): show unsorted post and story photos to their circles
+- `a3a670d` chore(db): regenerate database types for album_photos_circles
+- `8341fa2` feat(db): snapshot post/story circles on unsorted album photos
+
 ## 2026-12-09
 
 - `f8ee01c` docs(plans): add photo submissions plan
