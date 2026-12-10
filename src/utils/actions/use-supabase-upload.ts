@@ -24,16 +24,20 @@ export async function uploadFile(
 
   const fallbackFilename = path.split('/').pop()
   try {
-    const { error, filename, thumbnailFilename, contentType, takenAt } = await response.json()
+    const { error, filename, thumbnailFilename, contentType, takenAt, contentHash, duplicate } = await response.json()
     return {
       error: error ?? undefined,
       filename: filename ?? fallbackFilename,
       thumbnailFilename: thumbnailFilename as string | undefined,
       contentType: contentType as string | undefined,
       takenAt: (takenAt ?? undefined) as string | undefined,
+      // Only for items members send (submissions/): sha256 of the stored bytes, and whether an
+      // identical item was already sent (then nothing was stored).
+      contentHash: (contentHash ?? undefined) as string | undefined,
+      duplicate: duplicate === true,
     }
   } catch {
-    return { error: formatStatusError(response.status), filename: fallbackFilename, thumbnailFilename: undefined, contentType: undefined, takenAt: undefined }
+    return { error: formatStatusError(response.status), filename: fallbackFilename, thumbnailFilename: undefined, contentType: undefined, takenAt: undefined, contentHash: undefined, duplicate: false }
   }
 }
 
@@ -105,6 +109,10 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
   const [finalThumbnails, setFinalThumbnails] = useState<Record<string, string>>({})
   const [finalContentTypes, setFinalContentTypes] = useState<Record<string, string>>({})
   const [finalTakenAt, setFinalTakenAt] = useState<Record<string, string>>({})
+  const [finalHashes, setFinalHashes] = useState<Record<string, string>>({})
+  // Files the server skipped because an identical one was already sent. They count as
+  // successes (so a retry leaves them alone) but have nothing stored.
+  const [duplicates, setDuplicates] = useState<string[]>([])
   // Non-null only while onUpload runs; `done` counts settled files (success or
   // failure), so modals can show "Uploading 2 of 5…".
   const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(null)
@@ -173,7 +181,7 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
 
     const responses = await Promise.all(
       filesToUpload.map(async (file) => {
-        const { error, filename, thumbnailFilename, contentType, takenAt } = await uploadFile(
+        const { error, filename, thumbnailFilename, contentType, takenAt, contentHash, duplicate } = await uploadFile(
           bucketName,
           !!path ? `${path}/${file.name}` : file.name,
           file,
@@ -189,47 +197,59 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
             thumbnailFilename: undefined,
             contentType: undefined,
             takenAt: undefined,
+            contentHash: undefined,
+            duplicate: false,
           }))
           .finally(markSettled)
         if (error) {
-          return { name: file.name, message: error, filename: undefined, thumbnailFilename: undefined, contentType: undefined, takenAt: undefined }
+          return { name: file.name, message: error, filename: undefined, thumbnailFilename: undefined, contentType: undefined, takenAt: undefined, contentHash: undefined, duplicate: false }
         } else {
-          return { name: file.name, message: undefined, filename, thumbnailFilename, contentType, takenAt }
+          return { name: file.name, message: undefined, filename, thumbnailFilename, contentType, takenAt, contentHash, duplicate }
         }
       })
     )
 
     const responseErrors = responses.filter(
-      (x): x is { name: string; message: string; filename: undefined; thumbnailFilename: undefined; contentType: undefined; takenAt: undefined } => x.message !== undefined
+      (x): x is { name: string; message: string; filename: undefined; thumbnailFilename: undefined; contentType: undefined; takenAt: undefined; contentHash: undefined; duplicate: false } => x.message !== undefined
     )
     // if there were errors previously, this function tried to upload the files again so we should clear/overwrite the existing errors.
     setErrors(responseErrors)
 
     const responseSuccesses = responses.filter(
-      (x): x is { name: string; message: undefined; filename: string; thumbnailFilename: string | undefined; contentType: string | undefined; takenAt: string | undefined } => x.message === undefined
+      (x): x is { name: string; message: undefined; filename: string; thumbnailFilename: string | undefined; contentType: string | undefined; takenAt: string | undefined; contentHash: string | undefined; duplicate: boolean } => x.message === undefined
     )
     const newSuccesses = Array.from(
       new Set([...successes, ...responseSuccesses.map((x) => x.name)])
     )
     setSuccesses(newSuccesses)
 
-    const newFinalNames = Object.fromEntries(responseSuccesses.map((x) => [x.name, x.filename ?? x.name]))
+    const newDuplicates = responseSuccesses.filter((x) => x.duplicate).map((x) => x.name)
+    setDuplicates((prev) => Array.from(new Set([...prev, ...newDuplicates])))
+    // A duplicate stored nothing, so it has no final name, thumbnail, type, date or hash.
+    const stored = responseSuccesses.filter((x) => !x.duplicate)
+
+    const newFinalNames = Object.fromEntries(stored.map((x) => [x.name, x.filename ?? x.name]))
     setFinalNames((prev) => ({ ...prev, ...newFinalNames }))
 
     const newFinalThumbnails = Object.fromEntries(
-      responseSuccesses.filter((x) => x.thumbnailFilename).map((x) => [x.name, x.thumbnailFilename as string])
+      stored.filter((x) => x.thumbnailFilename).map((x) => [x.name, x.thumbnailFilename as string])
     )
     setFinalThumbnails((prev) => ({ ...prev, ...newFinalThumbnails }))
 
     const newFinalContentTypes = Object.fromEntries(
-      responseSuccesses.filter((x) => x.contentType).map((x) => [x.name, x.contentType as string])
+      stored.filter((x) => x.contentType).map((x) => [x.name, x.contentType as string])
     )
     setFinalContentTypes((prev) => ({ ...prev, ...newFinalContentTypes }))
 
     const newFinalTakenAt = Object.fromEntries(
-      responseSuccesses.filter((x) => x.takenAt).map((x) => [x.name, x.takenAt as string])
+      stored.filter((x) => x.takenAt).map((x) => [x.name, x.takenAt as string])
     )
     setFinalTakenAt((prev) => ({ ...prev, ...newFinalTakenAt }))
+
+    const newFinalHashes = Object.fromEntries(
+      stored.filter((x) => x.contentHash).map((x) => [x.name, x.contentHash as string])
+    )
+    setFinalHashes((prev) => ({ ...prev, ...newFinalHashes }))
 
     setUploadProgress(null)
     setLoading(false)
@@ -237,7 +257,7 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
     // Returned directly (rather than relying on callers to read back `successes`/`finalNames`/
     // `finalThumbnails`/`finalContentTypes` state after awaiting) since state updates above
     // aren't visible in the caller's closure yet.
-    return { names: newFinalNames, thumbnails: newFinalThumbnails, contentTypes: newFinalContentTypes, takenAt: newFinalTakenAt }
+    return { names: newFinalNames, thumbnails: newFinalThumbnails, contentTypes: newFinalContentTypes, takenAt: newFinalTakenAt, hashes: newFinalHashes, duplicates: newDuplicates }
   }, [files, path, bucketName, errors, successes])
 
   useEffect(() => {
@@ -273,6 +293,8 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
     finalThumbnails,
     finalContentTypes,
     finalTakenAt,
+    finalHashes,
+    duplicates,
     isSuccess,
     loading,
     uploadProgress,
