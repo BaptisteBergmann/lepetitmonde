@@ -1,233 +1,88 @@
-import { getTranslations } from "next-intl/server";
-import { getInvitations } from "@utils/actions/invite";
-import CreateCircle from "./_components/create_circle";
-import RealtimeCirclesList from "./_components/display_circles";
-import { getCircles, getAllCirclesAccess } from "@utils/actions/circles";
-import { getAlbums } from "@utils/actions/albums";
-import DisplayCircleAccess from "./_components/display_circle_access";
-import CreateInvite from "./_components/create_invite";
-import InviteByEmailForm from "./_components/invite_by_email_form";
-import SendBroadcastEmail from "./_components/send_broadcast_email";
-import RealtimeUsersList from "./_components/display_users";
-import InvitationsList from "./_components/display_invitations";
-import { getUsers, getUserAccess } from "@/utils/actions/users";
-import { getMembersDevices } from "@/utils/actions/notifications";
-import { getBugReports } from "@/utils/actions/bug_reports";
-import { getPageSettings, assertPageAccess } from "@/utils/actions/page_settings";
-import DisplayBugReports from "./_components/display_bug_reports";
-import DisplayPageSettings from "./_components/display_page_settings";
-import AffiliateSettings from "./_components/affiliate_settings";
-import { getAffiliateSettings } from "@/utils/affiliate-settings";
-import { createClient } from "@/utils/supabase/server";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, UserPlus, ShieldCheck, Bug, LayoutGrid, Eye, Tag } from "lucide-react";
+import Link from 'next/link'
+import { getTranslations } from 'next-intl/server'
+import { CircleDot, Mail, MessageSquare, SlidersHorizontal, UserPlus, Users } from 'lucide-react'
+import { assertPageAccess } from '@/utils/actions/page_settings'
+import { getAdminHubSummary } from '@/utils/admin-summary'
+import { buttonVariants } from '@/components/ui/button'
+import { cn } from '@/utils/utils'
+import { AdminHubCard } from './_components/admin_hub_card'
 
-export default async function InviteForm({
-  params,
-}: {
-  params: Promise<{ babyId: string }>
-}) {
-  const { babyId } = await params;
-  // Before any data call: non-members and viewers must not receive member or circle data.
-  await assertPageAccess(babyId, 'admin');
-  const t = await getTranslations('admin');
-  const access = await getUserAccess(babyId);
-  const isAdmin = !Array.isArray(access) && access?.access_level === "admin";
-  const users = await getUsers(babyId);
-  const circles = await getCircles(babyId);
-  const circlesAccess = await getAllCirclesAccess(babyId);
-  const devicesByUser = isAdmin ? await getMembersDevices(babyId) : {};
-  const bugReports = isAdmin ? await getBugReports(babyId) : [];
-  const albums = isAdmin ? await getAlbums(babyId) : [];
-  // Plain objects only — this is passed into DisplayPageSettings, a Client
-  // Component, and ResolvedPage's `icon` (a function reference) can't cross
-  // that boundary. See the note on NavPage in _header/types.ts.
-  // Only read for admins: the card is hidden when the server flag is off.
-  const affiliate = isAdmin ? await getAffiliateSettings(await createClient(), babyId) : null;
-  const manageablePages = isAdmin
-    ? (await getPageSettings(babyId))
-      .filter((page) => page.manageable)
-      .map((page) => ({ id: page.id, name: page.name, enabled: page.enabled, role: page.role }))
-    : [];
+export default async function AdminHubPage({ params }: { params: Promise<{ babyId: string }> }) {
+  const { babyId } = await params
+  // Before any data call: non-admins must not receive counts.
+  await assertPageAccess(babyId, 'admin')
+  const t = await getTranslations('admin')
+  const summary = await getAdminHubSummary(babyId)
+  const base = `/baby/${babyId}/admin`
+
+  const count = (key: string, n: number | null) => (n === null ? null : t(key, { count: n }))
 
   return (
     <div className="text-landing-foreground">
-      <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-16 space-y-8">
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          {/* Left Column: Forms and Invites (5 cols) */}
-          <div className="space-y-6 lg:col-span-5">
-            {isAdmin && (
-              <>
-                {/* Form: Invite by Email */}
-                <Card className="border-landing-border bg-landing-surface">
-                  <CardHeader className="pb-3">
-                    <CardTitle className="font-display text-base font-semibold flex items-center gap-2">
-                      <UserPlus className="h-4.5 w-4.5 text-primary" />
-                      {t('inviteByEmailTitle')}
-                    </CardTitle>
-                    <CardDescription className="text-xs text-landing-muted">
-                      {t('inviteByEmailDescription')}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <InviteByEmailForm babyId={babyId} />
-                  </CardContent>
-                </Card>
+      <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 sm:py-12">
+        <p className="text-xs font-semibold uppercase tracking-widest text-primary">{t('eyebrow')}</p>
+        <h1 className="font-display text-2xl font-semibold sm:text-3xl">{t('title')}</h1>
+        <p className="mt-1 hidden text-sm text-landing-muted sm:block">{t('subtitle')}</p>
 
-                {/* Card: Shareable Link */}
-                <CreateInvite babyId={babyId} />
+        <Link
+          href={`${base}/invitations`}
+          className={cn(buttonVariants(), 'mt-4 min-h-11 w-full sm:w-auto')}
+        >
+          <UserPlus className="size-4" aria-hidden />
+          {t('hub.inviteButton')}
+        </Link>
 
-                {/* Form: Broadcast email */}
-                <SendBroadcastEmail
-                  babyId={babyId}
-                  circles={circles}
-                  circlesAccess={circlesAccess}
-                  adminUserIds={users.filter((u) => u.access_level === 'admin').map((u) => u.id)}
-                />
-
-                {/* Form: Create Circle */}
-                <CreateCircle babyId={babyId} />
-              </>
-            )}
-          </div>
-
-          {/* Right Column: Lists of Members and Circles (7 cols) */}
-          <div className="space-y-6 lg:col-span-7">
-            {/* Members List Card */}
-            <Card className="border-landing-border bg-landing-surface">
-              <CardHeader className="pb-3">
-                <CardTitle className="font-display text-base font-semibold flex items-center gap-2">
-                  <Users className="h-4.5 w-4.5 text-primary" />
-                  {t('membersTitle')}
-                </CardTitle>
-                <CardDescription className="text-xs text-landing-muted">
-                  {t('membersDescription')}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="px-0 pb-2">
-                <RealtimeUsersList
-                  babyId={babyId}
-                  initialUsers={users}
-                  isAdmin={isAdmin}
-                  devicesByUser={devicesByUser}
-                />
-              </CardContent>
-            </Card>
-
-            {/* Circles List Card */}
-            <Card className="border-landing-border bg-landing-surface">
-              <CardHeader className="pb-3">
-                <CardTitle className="font-display text-base font-semibold flex items-center gap-2">
-                  <Users className="h-4.5 w-4.5 text-rose" />
-                  {t('circlesTitle')}
-                </CardTitle>
-                <CardDescription className="text-xs text-landing-muted">
-                  {t('circlesDescription')}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="px-0 pb-2">
-                <RealtimeCirclesList
-                  babyId={babyId}
-                  initialCircles={circles}
-                  initialCirclesAccess={circlesAccess}
-                  users={users}
-                  isAdmin={isAdmin}
-                />
-              </CardContent>
-            </Card>
-
-            {/* Group Access Card (admin only) */}
-            {isAdmin && (
-              <Card className="border-landing-border bg-landing-surface">
-                <CardHeader className="pb-3">
-                  <CardTitle className="font-display text-base font-semibold flex items-center gap-2">
-                    <Eye className="h-4.5 w-4.5 text-primary" />
-                    {t('groupAccessTitle')}
-                  </CardTitle>
-                  <CardDescription className="text-xs text-landing-muted">
-                    {t('groupAccessDescription')}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="px-0 pb-2">
-                  <DisplayCircleAccess babyId={babyId} circles={circles} albums={albums} />
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Invitations List Card (admin only) */}
-            {isAdmin && (
-              <Card className="border-landing-border bg-landing-surface">
-                <CardHeader className="pb-3">
-                  <CardTitle className="font-display text-base font-semibold flex items-center gap-2">
-                    <ShieldCheck className="h-4.5 w-4.5 text-primary" />
-                    {t('invitationLinksTitle')}
-                  </CardTitle>
-                  <CardDescription className="text-xs text-landing-muted">
-                    {t('invitationLinksDescription')}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="px-0 pb-2">
-                  <InvitationsList babyId={babyId} invitations={await getInvitations(babyId)} />
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Bug Reports List Card (admin only) */}
-            {isAdmin && (
-              <Card className="border-landing-border bg-landing-surface">
-                <CardHeader className="pb-3">
-                  <CardTitle className="font-display text-base font-semibold flex items-center gap-2">
-                    <Bug className="h-4.5 w-4.5 text-primary" />
-                    {t('bugReportsTitle')}
-                  </CardTitle>
-                  <CardDescription className="text-xs text-landing-muted">
-                    {t('bugReportsDescription')}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="px-0 pb-2">
-                  <DisplayBugReports bugReports={bugReports} babyId={babyId} />
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Pages & accès Card (admin only) */}
-            {isAdmin && (
-              <Card className="border-landing-border bg-landing-surface">
-                <CardHeader className="pb-3">
-                  <CardTitle className="font-display text-base font-semibold flex items-center gap-2">
-                    <LayoutGrid className="h-4.5 w-4.5 text-primary" />
-                    {t('pagesAccessTitle')}
-                  </CardTitle>
-                  <CardDescription className="text-xs text-landing-muted">
-                    {t('pagesAccessDescription')}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="px-0 pb-2">
-                  <DisplayPageSettings babyId={babyId} pages={manageablePages} />
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Partner links opt-out (admin only, SaaS only) */}
-            {isAdmin && affiliate?.flagOn && (
-              <Card className="border-landing-border bg-landing-surface">
-                <CardHeader className="pb-3">
-                  <CardTitle className="font-display text-base font-semibold flex items-center gap-2">
-                    <Tag className="h-4.5 w-4.5 text-primary" />
-                    {t('affiliate.title')}
-                  </CardTitle>
-                  <CardDescription className="text-xs text-landing-muted">
-                    {t('affiliate.description')}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="px-0 pb-2">
-                  <AffiliateSettings babyId={babyId} enabled={affiliate.familyEnabled} />
-                </CardContent>
-              </Card>
-            )}
-          </div>
-        </div>
+        <nav aria-label={t('hub.label')}>
+          <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <li>
+              <AdminHubCard
+                href={`${base}/members`}
+                icon={<Users className="size-5" />}
+                title={t('hub.membersTitle')}
+                summary={count('hub.membersSummary', summary.members)}
+              />
+            </li>
+            <li>
+              <AdminHubCard
+                href={`${base}/circles`}
+                icon={<CircleDot className="size-5" />}
+                title={t('hub.circlesTitle')}
+                summary={count('hub.circlesSummary', summary.circles)}
+              />
+            </li>
+            <li>
+              <AdminHubCard
+                href={`${base}/invitations`}
+                icon={<Mail className="size-5" />}
+                title={t('hub.invitationsTitle')}
+                summary={count('hub.invitationsSummary', summary.pendingInvitations)}
+                badge={summary.pendingInvitations}
+              />
+            </li>
+            <li>
+              <AdminHubCard
+                href={`${base}/messages`}
+                icon={<MessageSquare className="size-5" />}
+                title={t('hub.messagesTitle')}
+                summary={count('hub.messagesSummary', summary.newBugReports)}
+                badge={summary.newBugReports}
+              />
+            </li>
+            <li>
+              <AdminHubCard
+                href={`${base}/pages`}
+                icon={<SlidersHorizontal className="size-5" />}
+                title={t('hub.pagesTitle')}
+                summary={
+                  summary.pagesEnabled === null || summary.pagesTotal === null
+                    ? null
+                    : t('hub.pagesSummary', { enabled: summary.pagesEnabled, total: summary.pagesTotal })
+                }
+              />
+            </li>
+          </ul>
+        </nav>
       </div>
     </div>
-  );
+  )
 }
