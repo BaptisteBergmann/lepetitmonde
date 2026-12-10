@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS "public"."photo_submissions" (
     "taken_at" date,
     -- sha256 hex digest of the stored bytes, the duplicate backstop.
     "content_hash" text NOT NULL,
-    "created_at" timestamptz DEFAULT now(),
+    "created_at" timestamptz DEFAULT now() NOT NULL,
     CONSTRAINT "photo_submissions_pkey" PRIMARY KEY ("id"),
     CONSTRAINT "photo_submissions_baby_id_fkey" FOREIGN KEY ("baby_id") REFERENCES "public"."babies"("id") ON DELETE CASCADE,
     CONSTRAINT "photo_submissions_submitted_by_fkey" FOREIGN KEY ("submitted_by") REFERENCES "public"."users"("id") ON DELETE CASCADE,
@@ -30,6 +30,11 @@ CREATE INDEX IF NOT EXISTS "photo_submissions_baby_created_idx"
 
 CREATE INDEX IF NOT EXISTS "photo_submissions_baby_sender_idx"
     ON "public"."photo_submissions" ("baby_id", "submitted_by");
+
+-- One row per stored object: a path can never be recorded twice, so a retry or a forged
+-- request cannot make two rows share (and later delete) the same file.
+CREATE UNIQUE INDEX IF NOT EXISTS "photo_submissions_storage_path_key"
+    ON "public"."photo_submissions" ("storage_path");
 
 CREATE UNIQUE INDEX IF NOT EXISTS "photo_submissions_baby_hash_key"
     ON "public"."photo_submissions" ("baby_id", "content_hash");

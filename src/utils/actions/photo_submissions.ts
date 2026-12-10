@@ -32,7 +32,7 @@ export type SubmissionItem = {
   batchId: string
   mimeType: string
   takenAt: string | null
-  createdAt: string | null
+  createdAt: string
   url: string
   thumbnailUrl: string | null
 }

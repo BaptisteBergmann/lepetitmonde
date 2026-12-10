@@ -27,7 +27,7 @@ const CHUNK_SIZE = 100
 
 type Circle = Tables<'circles'>
 
-type Group = { key: string; senderName: string | null; createdAt: string | null; items: PendingSubmission[] }
+type Group = { key: string; senderName: string | null; createdAt: string; items: PendingSubmission[] }
 
 function chunk<T>(list: T[], size: number) {
   const chunks: T[][] = []
@@ -95,12 +95,12 @@ export default function ReviewSubmissions({
       const key = `${item.submittedBy}:${item.batchId}`
       const group = byKey.get(key) ?? { key, senderName: item.senderName, createdAt: item.createdAt, items: [] }
       group.items.push(item)
-      if (item.createdAt && (!group.createdAt || item.createdAt > group.createdAt)) group.createdAt = item.createdAt
+      if (item.createdAt > group.createdAt) group.createdAt = item.createdAt
       byKey.set(key, group)
     }
     const list = Array.from(byKey.values())
-    for (const group of list) group.items.sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? ''))
-    return list.sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
+    for (const group of list) group.items.sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    return list.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   }, [items])
 
   // Same order as the grid, so a tile's index is its lightbox index.
@@ -233,7 +233,7 @@ export default function ReviewSubmissions({
                   <p className="text-xs text-landing-muted">
                     {t('groupMeta', {
                       count: group.items.length,
-                      date: group.createdAt ? format(new Date(group.createdAt), 'PPp', { locale: dateFnsLocale }) : '',
+                      date: format(new Date(group.createdAt), 'PPp', { locale: dateFnsLocale }),
                     })}
                   </p>
                 </div>

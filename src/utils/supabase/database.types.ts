@@ -1550,7 +1550,7 @@ export type Database = {
           baby_id: string
           batch_id: string
           content_hash: string
-          created_at: string | null
+          created_at: string
           id: string
           mime_type: string
           storage_path: string
@@ -1562,7 +1562,7 @@ export type Database = {
           baby_id: string
           batch_id: string
           content_hash: string
-          created_at?: string | null
+          created_at?: string
           id?: string
           mime_type: string
           storage_path: string
@@ -1574,7 +1574,7 @@ export type Database = {
           baby_id?: string
           batch_id?: string
           content_hash?: string
-          created_at?: string | null
+          created_at?: string
           id?: string
           mime_type?: string
           storage_path?: string
