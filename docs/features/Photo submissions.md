@@ -29,7 +29,7 @@ Files go to `submissions/<userId>/<batchId>/<file>`, thumbnails to `.../thumbnai
 - It is a separate table instead of a `status` column on `album_photos` because `album_photos` has no RLS yet ([[Row Level Security]]) and every one of its read paths would need a filter. Pending items never reach `album_photos`, so none of those paths changes.
 - **Approve** is the SQL function `approve_photo_submissions(baby, ids, album)`: one transaction that deletes the rows and inserts them into `album_photos` (appended after the current positions, in `taken_at` then `created_at` order), carrying `submitted_by` and `content_hash`. It checks `is_baby_admin` and that the album belongs to the baby. Two admins approving the same row at once is safe: only one gets it.
 - **Reject** deletes the rows and their files. The sender is not told.
-- Files stay at their path after approval. From then on `canSeeAlbumPhotoPath` decides who sees them (unsorted = admins only). The sender can always read their own `submissions/<theirId>/` path.
+- Files stay at their path after approval. From then on `canSeeAlbumPhotoPath` decides who sees them (unsorted submissions = admins only, see [[Albums]]). The sender can always read their own `submissions/<theirId>/` path.
 
 ## Review (admins)
 
