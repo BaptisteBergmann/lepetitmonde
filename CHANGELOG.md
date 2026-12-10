@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-09
 
+- `36cf214` fix(submissions): verify upload receipts and protect shared files
 - `1faea99` feat(upload): sign receipts for submissions and budget the sender folder
 - `f568a4e` fix(albums): label each pending tile with its position
 - `1d6f22c` fix(submissions): revalidate albums on reject and tolerate cleanup failure on delete
