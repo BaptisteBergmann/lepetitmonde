@@ -99,7 +99,7 @@ async function fetchRows(admin: SupabaseClient, babyId: string, spec: RowsSpec):
 }
 
 const MEDIA_KEYS = ['storage_path', 'thumbnail_path', 'media_path', 'photo_path', 'photo_thumbnail_path'] as const
-const MEDIA_TABLES = new Set(['post_photos', 'album_photos', 'stories', 'anecdotes'])
+const MEDIA_TABLES = new Set(['post_photos', 'album_photos', 'stories', 'anecdotes', 'photo_submissions'])
 
 function extractMediaPaths(tables: ExportTable[]) {
   const paths = new Set<string>()
@@ -272,6 +272,9 @@ export async function collectBaby(
   // --- admin-only management data ------------------------------------------------------
   if (isAdmin) {
     await add('page_settings', { table: 'page_settings', order: ['id'] })
+    // Items members sent that no admin has reviewed yet (approved ones are in album_photos
+    // above). Admin-only: a sender's own pending items are not exported to them.
+    await add('photo_submissions', { table: 'photo_submissions', order: ['id'] })
     // No token and no invitee email: the table holds neither, columns are listed anyway.
     await add('invitations', { table: 'invitations', columns: 'id, baby_id, created_at, expires_at, revoked_at, used_at, used_by', order: ['id'] })
 

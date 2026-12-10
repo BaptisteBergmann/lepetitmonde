@@ -253,6 +253,11 @@ export async function canViewStorageObject(
   const [kind, ownerId] = segments
   const objectPath = segments.join('/')
 
+  // What a member sent for review: submissions/<senderId>/<batchId>/... is the sender's own,
+  // pending or not. Once an admin approves it, everyone else follows the album's visibility
+  // through canSeeAlbumPhotoPath below.
+  if (kind === 'submissions' && ownerId === viewer.userId) return true
+
   if (ownerId) {
     if (kind === 'posts' && await findVisiblePost(ownerId, babyId, viewer)) return true
     if (kind === 'stories' && await findVisibleStory(ownerId, babyId, viewer)) return true
