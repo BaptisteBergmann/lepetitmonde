@@ -4,6 +4,8 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-09
 
+- `f8ee01c` docs(plans): add photo submissions plan
+- `cd4d279` chore(db): regenerate database types after photo submissions migrations
 - `ff43b74` docs(submissions): document receipts, folder budget and the insert policy
 - `36cf214` fix(submissions): verify upload receipts and protect shared files
 - `1faea99` feat(upload): sign receipts for submissions and budget the sender folder
