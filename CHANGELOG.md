@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-09
 
+- `9428c92` feat(admin): add circles sub-page
 - `417e330` feat(admin): add members sub-page
 - `c9812c7` feat(admin): add sub-page header and skeleton
 - `304b2e3` feat(admin): add hub and sub-page translations
