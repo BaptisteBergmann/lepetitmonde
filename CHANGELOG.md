@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-09
 
+- `304b2e3` feat(admin): add hub and sub-page translations
 - `146070e` fix(admin): revalidate admin sub-routes
 - `dce914a` feat(media): add download button to lightbox and story viewer
 
