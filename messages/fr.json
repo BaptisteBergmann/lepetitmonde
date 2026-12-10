@@ -1033,6 +1033,13 @@
     "empty": "Aucun album pour l'instant.",
     "emptyPhotos": "Aucune photo pour l'instant.",
     "circleFallback": "Cercle",
+    "circleChip": {
+      "adminOnly": "Admins",
+      "count": "{count} cercles",
+      "aria": "Visible par {names}",
+      "ariaAdminOnly": "Visible uniquement par les admins",
+      "ariaCount": "Visible par {count} cercles : {names}"
+    },
     "adminOnly": "Administrateurs uniquement",
     "photoCount": "{count, plural, =0 {Aucune photo} one {# photo} other {# photos}}",
     "addPhotos": "Ajouter des photos",
@@ -1092,6 +1099,14 @@
       "moveError": "Une erreur est survenue lors du déplacement de la photo.",
       "circlesLabel": "Visible par",
       "circlesNone": "Administrateurs uniquement",
+      "circlesHintNone": "Seuls les admins peuvent voir cette photo.",
+      "circlesHintAlbum": "Comme l'album « {album} ».",
+      "circlesHintPost": "Hérité de la publication d'origine.",
+      "circlesHintStory": "Hérité de la story d'origine.",
+      "circlesHintChildren": "Inclut leurs sous-cercles.",
+      "circlesAfterMove": "Après le déplacement",
+      "circlesMore": "+{count} autres",
+      "circlesLess": "Réduire",
       "deletePhoto": "Supprimer la photo",
       "photoBy": "Photo de {name}"
     },
@@ -1155,6 +1170,7 @@
       "cancelSelect": "Annuler",
       "shareSelection": "Partager ({count})",
       "selectedCount": "{count, plural, one {# photo sélectionnée} other {# photos sélectionnées}}",
+      "selectionAdminOnly": "{count, plural, one {# photo réservée aux admins} other {# photos réservées aux admins}}",
       "tooManyPhotos": "Vous pouvez partager jusqu'à {max} photos à la fois."
     },
     "send": {

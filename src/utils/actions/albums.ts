@@ -23,7 +23,9 @@ import { hasUnsafePathSegment } from '@utils/storage-path'
 export type AlbumPhotoWithUrl = Tables<'album_photos'> & { url: string | null; thumbnailUrl: string | null; submittedByName: string | null }
 export type AlbumWithDetails = Tables<'albums'> & {
   circleIds: string[]
-  photos: AlbumPhotoWithUrl[]
+  // sourceCircleIds: the photo's own post/story circles (admins only, else empty), used by the
+  // photo info dialog to preview where the photo lands if moved back to "Unsorted".
+  photos: (AlbumPhotoWithUrl & { sourceCircleIds: string[] })[]
   coverUrl: string | null
 }
 // Lighter shape for the Albums grid (getAlbums below) — a cover photo + count,
@@ -36,7 +38,18 @@ export type AlbumSummary = Tables<'albums'> & {
   photoCount: number
 }
 export type AlbumOption = Pick<AlbumSummary, 'id' | 'name' | 'circleIds'>
-export type AlbumPhotoWithAlbum = AlbumPhotoWithUrl & { albumId: string | null; albumName: string | null }
+// Where a photo's effective circles come from. 'none' = no circles, so admin-only.
+export type PhotoCircleSource = 'album' | 'post' | 'story' | 'none'
+// circleIds / circleSource / sourceCircleIds are admin-only data: empty for everyone else so
+// viewers never learn which circles exist. sourceCircleIds is the photo's own post/story
+// snapshot, which applies again if the photo goes back to "Unsorted".
+export type AlbumPhotoWithAlbum = AlbumPhotoWithUrl & {
+  albumId: string | null
+  albumName: string | null
+  circleIds: string[]
+  circleSource: PhotoCircleSource
+  sourceCircleIds: string[]
+}
 
 function toStorageUrl(babyId: string, path: string) {
   return `/api/storage/${babyId}/${path.split('/').map(encodeURIComponent).join('/')}`
@@ -436,14 +449,17 @@ async function withVisibility(babyId: string) {
   return { supabase, isAdmin, userCircleIds }
 }
 
-function toAlbumWithDetails(babyId: string, row: {
+function toAlbumWithDetails(babyId: string, isAdmin: boolean, row: {
   albums_circles: { circle_id: string }[]
-  album_photos: (Tables<'album_photos'> & PhotoSubmitter)[]
+  album_photos: (Tables<'album_photos'> & PhotoSubmitter & { album_photos_circles: { circle_id: string }[] })[]
   [key: string]: unknown
 }): AlbumWithDetails {
   const { albums_circles, album_photos, ...album } = row
   const sortedPhotos = [...album_photos].sort((a, b) => a.position - b.position)
-  const photos = sortedPhotos.map((photo) => toAlbumPhotoWithUrl(babyId, photo))
+  const photos = sortedPhotos.map(({ album_photos_circles, ...photo }) => ({
+    ...toAlbumPhotoWithUrl(babyId, photo),
+    sourceCircleIds: isAdmin ? album_photos_circles.map((c) => c.circle_id) : [],
+  }))
 
   return {
     ...(album as Tables<'albums'>),
@@ -536,12 +552,21 @@ export async function getAllAlbumPhotos(babyId: string): Promise<AlbumPhotoWithA
   })
 
   const photos = visible.map((row) => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { albums, album_photos_circles, ...photo } = row
+    const ownCircleIds = album_photos_circles.map((c: { circle_id: string }) => c.circle_id)
+    const albumCircleIds = albums?.albums_circles.map((c: { circle_id: string }) => c.circle_id) ?? []
+
+    let circleSource: PhotoCircleSource = 'none'
+    if (albums) circleSource = 'album'
+    else if (ownCircleIds.length > 0) circleSource = photo.source_story_id ? 'story' : 'post'
+
     return {
       ...toAlbumPhotoWithUrl(babyId, photo),
       albumId: albums?.id ?? null,
       albumName: albums?.name ?? null,
+      circleIds: isAdmin ? (albums ? albumCircleIds : ownCircleIds) : [],
+      circleSource: isAdmin ? circleSource : 'none',
+      sourceCircleIds: isAdmin ? ownCircleIds : [],
     }
   })
 
@@ -556,7 +581,7 @@ export async function getAlbum(albumId: string, babyId: string): Promise<AlbumWi
 
   const { data, error } = await supabase
     .from('albums')
-    .select(`*, albums_circles (circle_id), album_photos (*, ${SUBMITTER_SELECT})`)
+    .select(`*, albums_circles (circle_id), album_photos (*, ${SUBMITTER_SELECT}, album_photos_circles (circle_id))`)
     .eq('id', albumId)
     .eq('baby_id', babyId)
     .single()
@@ -566,5 +591,5 @@ export async function getAlbum(albumId: string, babyId: string): Promise<AlbumWi
   const visible = isAdmin || data.albums_circles.some((ac: { circle_id: string }) => userCircleIds.has(ac.circle_id))
   if (!visible) { contextLogger.warn("Album not visible to caller"); return null }
 
-  return toAlbumWithDetails(babyId, data)
+  return toAlbumWithDetails(babyId, isAdmin, data)
 }

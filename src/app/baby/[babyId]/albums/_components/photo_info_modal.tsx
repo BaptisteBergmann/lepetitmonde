@@ -12,6 +12,7 @@ import { Tables } from '@utils/supabase/database.types'
 import {
   AlbumPhotoWithUrl,
   AlbumOption,
+  PhotoCircleSource,
   assignPhotoToAlbum,
   createAlbum,
   deletePhoto,
@@ -36,10 +37,12 @@ import { logger } from '@/utils/logger'
 type Circle = Tables<'circles'>
 
 const UNSORTED = '__unsorted__'
+const CIRCLES_COLLAPSED = 6
 
 export default function PhotoInfoModal({
   babyId,
   photo,
+  circleInfo,
   currentAlbumId,
   albums,
   circles,
@@ -47,6 +50,9 @@ export default function PhotoInfoModal({
 }: {
   babyId: string
   photo: AlbumPhotoWithUrl
+  // Effective circles of the photo as it is now, plus its own post/story circles (what applies
+  // again if it goes back to "Unsorted").
+  circleInfo: { circleIds: string[]; circleSource: PhotoCircleSource; sourceCircleIds: string[] }
   currentAlbumId: string | null
   albums: AlbumOption[]
   circles: Circle[]
@@ -66,13 +72,38 @@ export default function PhotoInfoModal({
   const [isMoving, setIsMoving] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
+  const [circlesExpanded, setCirclesExpanded] = useState(false)
 
   const albumItems = { [UNSORTED]: t('unsortedOption'), ...Object.fromEntries(albums.map((album) => [album.id, album.name])) }
   const hasChanges = selectedAlbumId !== (currentAlbumId ?? UNSORTED)
 
-  const visibleCircles = selectedAlbumId === UNSORTED
-    ? []
-    : (albums.find((album) => album.id === selectedAlbumId)?.circleIds ?? []).map((id) => circles.find((c) => c.id === id))
+  // What the photo's visibility will be for the picked album: same rule as getAllAlbumPhotos.
+  let shownCircleIds = circleInfo.circleIds
+  let shownSource = circleInfo.circleSource
+  let shownAlbumName = albums.find((album) => album.id === currentAlbumId)?.name ?? ''
+  if (hasChanges) {
+    if (selectedAlbumId === UNSORTED) {
+      shownCircleIds = circleInfo.sourceCircleIds
+      shownSource = shownCircleIds.length === 0 ? 'none' : photo.source_story_id ? 'story' : 'post'
+    } else {
+      const picked = albums.find((album) => album.id === selectedAlbumId)
+      shownCircleIds = picked?.circleIds ?? []
+      shownSource = 'album'
+      shownAlbumName = picked?.name ?? ''
+    }
+  }
+
+  const hiddenCount = Math.max(0, shownCircleIds.length - CIRCLES_COLLAPSED)
+  const listedCircleIds = circlesExpanded ? shownCircleIds : shownCircleIds.slice(0, CIRCLES_COLLAPSED)
+  const hasSubCircles = shownCircleIds.some((id) => circles.some((c) => c.parent_circle === id))
+
+  const hintByCircleSource = {
+    // Album missing from the list (deleted meanwhile): no name to quote, fall back to the rule itself.
+    album: shownAlbumName ? t('circlesHintAlbum', { album: shownAlbumName }) : (shownCircleIds.length === 0 ? t('circlesHintNone') : null),
+    post: t('circlesHintPost'),
+    story: t('circlesHintStory'),
+    none: t('circlesHintNone'),
+  }
 
   const handleMove = async () => {
     setIsMoving(true)
@@ -229,19 +260,38 @@ export default function PhotoInfoModal({
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             {t('circlesLabel')}
           </p>
-          <div className="flex flex-wrap items-center gap-1">
-            {visibleCircles.length > 0 ? (
-              visibleCircles.map((circle, index) => (
-                <Badge key={circle?.id ?? index} variant="secondary">
-                  {circle?.name ?? tAlbums('circleFallback')}
+          <div aria-live="polite" className="flex flex-col gap-1.5">
+            <div className="flex flex-wrap items-center gap-1">
+              {shownCircleIds.length > 0 ? (
+                <>
+                  {listedCircleIds.map((id) => (
+                    <Badge key={id} variant="secondary">
+                      {circles.find((c) => c.id === id)?.name ?? tAlbums('circleFallback')}
+                    </Badge>
+                  ))}
+                  {hiddenCount > 0 && (
+                    <button
+                      type="button"
+                      aria-expanded={circlesExpanded}
+                      onClick={() => setCirclesExpanded((open) => !open)}
+                      className="inline-flex h-5 items-center rounded-4xl bg-secondary px-2 text-xs font-medium text-secondary-foreground cursor-pointer outline-none pointer-coarse:min-h-11 focus-visible:ring-3 focus-visible:ring-ring/30"
+                    >
+                      {circlesExpanded ? t('circlesLess') : t('circlesMore', { count: hiddenCount })}
+                    </button>
+                  )}
+                </>
+              ) : (
+                <Badge variant="secondary" className="gap-1">
+                  <Lock className="h-3 w-3" aria-hidden="true" />
+                  {t('circlesNone')}
                 </Badge>
-              ))
-            ) : (
-              <Badge variant="secondary" className="gap-1">
-                <Lock className="h-3 w-3" aria-hidden="true" />
-                {t('circlesNone')}
-              </Badge>
-            )}
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {hasChanges && <span className="font-medium">{t('circlesAfterMove')}. </span>}
+              {hintByCircleSource[shownSource]}
+              {hasSubCircles && ` ${t('circlesHintChildren')}`}
+            </p>
           </div>
         </div>
       </div>

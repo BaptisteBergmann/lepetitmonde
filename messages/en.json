@@ -1033,6 +1033,13 @@
     "empty": "No albums yet.",
     "emptyPhotos": "No photos yet.",
     "circleFallback": "Circle",
+    "circleChip": {
+      "adminOnly": "Admins",
+      "count": "{count} circles",
+      "aria": "Visible to {names}",
+      "ariaAdminOnly": "Visible to admins only",
+      "ariaCount": "Visible to {count} circles: {names}"
+    },
     "adminOnly": "Admins only",
     "photoCount": "{count, plural, =0 {No photos} one {# photo} other {# photos}}",
     "addPhotos": "Add photos",
@@ -1092,6 +1099,14 @@
       "moveError": "Something went wrong while moving the photo.",
       "circlesLabel": "Visible to",
       "circlesNone": "Admins only",
+      "circlesHintNone": "Only admins can see this photo.",
+      "circlesHintAlbum": "Same as the album \"{album}\".",
+      "circlesHintPost": "Inherited from the post it came from.",
+      "circlesHintStory": "Inherited from the story it came from.",
+      "circlesHintChildren": "Includes their sub-circles.",
+      "circlesAfterMove": "After moving",
+      "circlesMore": "+{count} more",
+      "circlesLess": "Show less",
       "deletePhoto": "Delete photo",
       "photoBy": "Photo by {name}"
     },
@@ -1155,6 +1170,7 @@
       "cancelSelect": "Cancel",
       "shareSelection": "Share ({count})",
       "selectedCount": "{count, plural, one {# photo selected} other {# photos selected}}",
+      "selectionAdminOnly": "{count, plural, one {# admin-only photo} other {# admin-only photos}}",
       "tooManyPhotos": "You can share up to {max} photos at once."
     },
     "send": {

@@ -258,6 +258,7 @@ export default function AlbumDetailView({
         <PhotoInfoModal
           babyId={babyId}
           photo={infoPhoto}
+          circleInfo={{ circleIds: album.circleIds, circleSource: 'album', sourceCircleIds: infoPhoto.sourceCircleIds }}
           currentAlbumId={album.id}
           albums={albums}
           circles={circles}

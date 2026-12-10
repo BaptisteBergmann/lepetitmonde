@@ -17,6 +17,7 @@ import MySubmissions from './my_submissions'
 import PhotoInfoModal from './photo_info_modal'
 import ShareModal from '@/components/share_modal'
 import ShareLinksModal from './share_links_modal'
+import { CircleChip, useCircleChipAria } from './circle_chip'
 import { SelectionBar } from './selection_bar'
 import { usePhotoSelection } from './use_photo_selection'
 
@@ -61,6 +62,11 @@ export default function AlbumsView({
     () => allPhotos.map((photo) => ({ ...photo, credit: photo.submittedByName ? tInfo('photoBy', { name: photo.submittedByName }) : null })),
     [allPhotos, tInfo],
   )
+
+  const circleNames = useMemo(() => new Map(circles.flatMap((c) => (c.name ? [[c.id, c.name] as const] : []))), [circles])
+  const circleChipAria = useCircleChipAria(circleNames)
+  // Circle data is only sent to admins: for anyone else every photo would look admin-only.
+  const adminOnlyCount = !isAdmin ? 0 : allPhotos.filter((p) => selection.selectedIds.has(p.id) && p.circleIds.length === 0).length
 
   const infoPhoto = infoPhotoId ? allPhotos.find((photo) => photo.id === infoPhotoId) ?? null : null
 
@@ -136,7 +142,9 @@ export default function AlbumsView({
                     onClick={() => (selection.selecting ? selection.toggle(photo.id) : setLightboxIndex(index))}
                     role={selection.selecting ? 'checkbox' : undefined}
                     aria-checked={selection.selecting ? selection.selectedIds.has(photo.id) : undefined}
-                    aria-label={tA11y('photoNOfM', { n: index + 1, total: allPhotos.length })}
+                    aria-label={selection.selecting && isAdmin
+                      ? `${tA11y('photoNOfM', { n: index + 1, total: allPhotos.length })}. ${circleChipAria(photo.circleIds)}.`
+                      : tA11y('photoNOfM', { n: index + 1, total: allPhotos.length })}
                     className="absolute inset-0 cursor-pointer outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                   >
                     {(photo.thumbnailUrl ?? photo.url) && (
@@ -157,6 +165,7 @@ export default function AlbumsView({
                         {selection.selectedIds.has(photo.id) && <Check className="h-3.5 w-3.5" />}
                       </span>
                     )}
+                    {selection.selecting && isAdmin && <CircleChip circleIds={photo.circleIds} circleNames={circleNames} />}
                   </button>
                   {isAdmin && !selection.selecting && (
                     <button
@@ -221,6 +230,7 @@ export default function AlbumsView({
       {selection.selecting && (
         <SelectionBar
           count={selection.selectedIds.size}
+          adminOnlyCount={adminOnlyCount}
           onCancel={selection.cancel}
           onShare={() => setShareOpen(true)}
         />
@@ -277,6 +287,7 @@ export default function AlbumsView({
         <PhotoInfoModal
           babyId={babyId}
           photo={infoPhoto}
+          circleInfo={{ circleIds: infoPhoto.circleIds, circleSource: infoPhoto.circleSource, sourceCircleIds: infoPhoto.sourceCircleIds }}
           currentAlbumId={infoPhoto.albumId}
           albums={albums}
           circles={circles}
