@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-09
 
+- `e707df4` refactor(upload): share size caps and taken-at validation, add submission limits
 - `76c0b6c` feat(db): add photo submissions tables and approve function
 - `4e48c97` feat(export)!: restrict data export to admins
 - `5fe913a` docs(admin): document the admin hub
