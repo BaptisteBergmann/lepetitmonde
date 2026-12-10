@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-09
 
+- `888862c` feat(albums): let members send photos and videos for review
 - `5dbfb53` feat(notifications): notify admins of new submissions and senders of approvals
 - `a75bdfa` feat(submissions): serve own submissions and export them for admins
 - `b8f4738` feat(submissions): add photo submission server actions
