@@ -2409,10 +2409,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      approve_photo_submissions: {
-        Args: { p_album_id?: string; p_baby_id: string; p_ids: string[] }
-        Returns: number
-      }
       adjust_inventory_owned: {
         Args: {
           actor_id: string
@@ -2445,6 +2441,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      approve_photo_submissions: {
+        Args: { p_album_id?: string; p_baby_id: string; p_ids: string[] }
+        Returns: number
       }
       circle_descendants_or_self: {
         Args: { target_circle_ids: string[] }
