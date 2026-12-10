@@ -19,7 +19,9 @@ Any member (viewer, contributor, admin) can send photos and videos to the family
 
 ## Storage and the duplicate check
 
-Files go to `submissions/<userId>/<batchId>/<file>`, thumbnails to `.../thumbnails/<name>.jpg`. See [[Storage and media]] for the upload rules. The route hashes the stored bytes (sha256) for items sent by members: images from the buffer after HEIC conversion and metadata stripping, videos while they stream. A hit on `photo_submissions` or `album_photos.content_hash` of the same baby answers `{ duplicate: true }` and stores nothing (a duplicate video is removed after the upload, since its hash is only known at the end). `UNIQUE (baby_id, content_hash)` is the backstop. Only sent items carry hashes: hashing the rest of the library is a follow-up.
+Files go to `submissions/<userId>/<batchId>/<file>`, thumbnails to `.../thumbnails/<name>.jpg`. See [[Storage and media]] for the upload rules. The route hashes the stored bytes (sha256) for items sent by members: images from the buffer after HEIC conversion and metadata stripping, videos while they stream. A hit on `photo_submissions` or `album_photos.content_hash` of the same baby answers `{ duplicate: true }` and stores nothing (a duplicate video is removed after the upload, since its hash is only known at the end). `UNIQUE (baby_id, content_hash)` is the backstop.
+
+**Upload receipts.** For each file stored under `submissions/`, the route returns an HMAC receipt (sha256 over baby, sender, path, content hash and the stored content type; a separate one for the thumbnail). The key is derived from `SERVICE_ROLE_KEY`, so there is no new variable (`upload-receipt.ts`). `submitPhotos` builds the paths itself, verifies the receipts, and so takes the hash and `mime_type` from what the route really stored, never from the client. `photo_submissions.storage_path` is unique. A path already recorded (pending or approved) or repeated in the batch is never inserted twice: after a lost response the retry reports those files as already recorded. Files are removed (skipped duplicate, delete, reject) only when no `photo_submissions` or `album_photos` row still references them. Only sent items carry hashes: hashing the rest of the library is a follow-up.
 
 ## Data
 
@@ -45,6 +47,9 @@ An approved photo keeps `submitted_by`. "Photo by {name}" is shown to everyone w
 See [[Notifications pipeline]].
 
 ## Known limits
+
+- **Folder budget.** Before writing under `submissions/<userId>/` the upload route lists the objects stored there (service-role storage client) and answers 429 over 400 files or about 14.5 GB, thumbnails included. Approved files, which stay in that folder, are not counted. Rows do not count, because orphaned files have no row. It is a bound, not an exact limit: a batch uploads in parallel and one file may overshoot.
+- **Orphaned files have no sweeper.** Files stored but never recorded (the dialog closed between upload and `submitPhotos`, a rejected duplicate race) stay in storage: there is no job runner to clean them up. The folder budget is what bounds them.
 
 - **Video location data is not removed.** Photos are stripped of EXIF, XMP and IPTC at upload, but videos are stored as recorded. A pending video is visible only to the admins and the sender, but once approved its metadata reaches everyone who can see it, including through [[Share links]]. This is the same exposure as feed videos. `.claude/plans/video-gps-strip.md` must cover `submissions/` and backfill the videos sent before it ships.
 - **Data export**: only admins export ([[Data export]]), and their export includes `photo_submissions` (pending) and `album_photos` (approved) with their files.

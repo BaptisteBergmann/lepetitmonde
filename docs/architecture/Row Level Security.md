@@ -20,7 +20,7 @@ RLS is on from creation for the tables added since October 2026:
 | `oauth_clients`, `oauth_grants` | See [[OAuth authorization server]]. |
 | `baby_health_profiles`, `growth_measurements`, `vaccinations` | See [[Health]]. |
 | `baby_recaps` | Members read, admins insert and update their own rows; full revoke, no `full_access` grant (set by the service role). See [[Recaps]]. |
-| `photo_submissions` | Members insert and read their own rows, admins read and delete every row of their baby; no UPDATE (approval goes through `approve_photo_submissions`); full revoke from `anon`. See [[Photo submissions]]. |
+| `photo_submissions` | Members insert and read their own rows, admins read and delete every row of their baby; no UPDATE (approval goes through `approve_photo_submissions`); full revoke from `anon`. See [[Photo submissions]]. The insert policy only requires membership of the baby and `submitted_by = auth.uid()`; the Albums page access, circle and pending-cap rules are enforced in the app (`assertCanSubmitForUser`, the upload route), not by the database. |
 | `todo_lists` | Admin-only: `is_baby_admin(baby_id)` on select, insert, update, delete. See [[To-do list]]. |
 
 New tables must enable RLS **and** revoke the default `anon` grants explicitly (the baseline's default privileges grant `anon` on new tables).
