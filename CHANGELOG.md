@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-09
 
+- `2100259` feat(albums): credit the sender of an approved photo
 - `888862c` feat(albums): let members send photos and videos for review
 - `5dbfb53` feat(notifications): notify admins of new submissions and senders of approvals
 - `a75bdfa` feat(submissions): serve own submissions and export them for admins
