@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-09
 
+- `72ed539` fix(db): require created_at and unique storage_path on photo_submissions
 - `1fcc84e` docs(submissions): document photo submissions
 - `ea9bb71` feat(admin): add photo review queue and hub card
 - `a0cf59e` fix(albums): keep the send dialog open while files are sending
