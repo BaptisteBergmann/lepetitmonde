@@ -6,7 +6,9 @@ import { createClient } from '@utils/supabase/server'
 import { getAuthUser } from '@utils/supabase/auth'
 import { Tables } from '@utils/supabase/database.types'
 import { getMemberAccess } from '@utils/member-access'
-import { assertCanSubmitForUser, countPendingSubmissions, fitsPendingCaps } from '@utils/submission-access'
+import { createAdminClient } from '@utils/supabase/admin'
+import { verifyUploadReceipt } from '@utils/upload-receipt'
+import { assertCanSubmitForUser, countPendingSubmissions, fitsPendingCaps, removeUnreferencedObjects } from '@utils/submission-access'
 import { assertAlbumInBaby } from '@utils/albums-internal'
 import { SUBMISSION_LIMITS } from '@utils/album-limits'
 import { sanitizeTakenAt } from '@utils/taken-at'
@@ -16,7 +18,6 @@ import { logger } from '../logger'
 import { assertIsAdmin, getBabyAdminIds } from './access'
 import { notifyUsers } from './notify'
 import { actionError } from './errors'
-import { removeStorageObjects } from './storage'
 
 // Everything below that takes a babyId checks it itself: the sender actions through
 // membership (and, for sending, the Albums page and circle rules), the review actions
@@ -43,12 +44,16 @@ export type PendingSubmission = SubmissionItem & {
   senderName: string | null
 }
 
-// What the client reports back after /api/upload stored a file.
+// What the client reports back after /api/upload stored a file. Nothing here is trusted on its
+// own: `receipt` (and `thumbnailReceipt`) are HMACs from the upload route over the path, the
+// sha256 and the stored content type, so a forged hash, type or path fails verification.
 export type SubmittedFile = {
   filename: string
   mimeType: string
   contentHash: string
+  receipt: string
   thumbnailFilename?: string
+  thumbnailReceipt?: string
   takenAt?: string
 }
 
@@ -89,7 +94,9 @@ function storagePathsOf(rows: Pick<SubmissionRow, 'storage_path' | 'thumbnail_pa
 
 // Records the files /api/upload just stored under submissions/<userId>/<batchId>/. They stay
 // pending (visible to the sender and the admins) until an admin approves them. The paths are
-// built here from the session, never taken from the client.
+// built here from the session and each one must carry a valid upload receipt, so the client
+// cannot point a row at a file it did not upload (or at one that is already in the library).
+// A retry after a lost response is safe: files already recorded are reported, never deleted.
 export async function submitPhotos(babyId: string, batchId: string, files: SubmittedFile[]) {
   const user = await requireUser()
   const supabase = await createClient()
@@ -101,6 +108,8 @@ export async function submitPhotos(babyId: string, batchId: string, files: Submi
   if (!Array.isArray(files) || files.length === 0) throw await actionError('invalidInput')
   if (files.length > SUBMISSION_LIMITS.filesPerBatch) throw await actionError('tooManyFiles')
 
+  const folder = `submissions/${user.id}/${batchId}`
+  const seenPaths = new Set<string>()
   for (const file of files) {
     const isVideo = ALLOWED_VIDEO_CONTENT_TYPES.has(file?.mimeType)
     if (!isVideo && !ALLOWED_IMAGE_CONTENT_TYPES.has(file?.mimeType)) throw await actionError('invalidFileType')
@@ -114,8 +123,43 @@ export async function submitPhotos(babyId: string, batchId: string, files: Submi
       contextLogger.warn('Rejected unsafe filename')
       throw await actionError('invalidFilename')
     }
+
+    const path = `${folder}/${file.filename}`
+    const thumbnailPath = file.thumbnailFilename ? `${folder}/thumbnails/${file.thumbnailFilename}` : null
+    const fileOk = verifyUploadReceipt(
+      { kind: 'file', babyId, userId: user.id, path, contentHash: file.contentHash, contentType: file.mimeType },
+      file.receipt,
+    )
+    const thumbnailOk = thumbnailPath === null || verifyUploadReceipt(
+      { kind: 'thumb', babyId, userId: user.id, path: thumbnailPath, contentHash: '', contentType: 'image/jpeg' },
+      file.thumbnailReceipt,
+    )
+    if (!fileOk || !thumbnailOk) {
+      contextLogger.warn('Rejected submission: invalid upload receipt')
+      throw await actionError('invalidInput')
+    }
+    // The same object twice in one batch would make two rows share a file.
+    if (seenPaths.has(path) || (thumbnailPath !== null && seenPaths.has(thumbnailPath))) throw await actionError('invalidInput')
+    seenPaths.add(path)
+    if (thumbnailPath !== null) seenPaths.add(thumbnailPath)
   }
 
+  // A path the library already points at was recorded by an earlier call whose response never
+  // arrived (or has been approved since). Report it as recorded; touching it could break that row.
+  const admin = createAdminClient()
+  const paths = files.map((file) => `${folder}/${file.filename}`)
+  const [recordedPending, recordedLibrary] = await Promise.all([
+    admin.from('photo_submissions').select('storage_path').eq('baby_id', babyId).in('storage_path', paths),
+    admin.from('album_photos').select('storage_path').eq('baby_id', babyId).in('storage_path', paths),
+  ])
+  if (recordedPending.error) throw recordedPending.error
+  if (recordedLibrary.error) throw recordedLibrary.error
+  const recordedPaths = new Set([...(recordedPending.data ?? []), ...(recordedLibrary.data ?? [])].map((row) => row.storage_path))
+  const alreadyRecorded = files.filter((file) => recordedPaths.has(`${folder}/${file.filename}`)).length
+  files = files.filter((file) => !recordedPaths.has(`${folder}/${file.filename}`))
+  if (files.length === 0) return { sent: 0, skipped: 0, alreadyRecorded }
+
+  // Only the files still to record count against the caps.
   const videoCount = files.filter((file) => ALLOWED_VIDEO_CONTENT_TYPES.has(file.mimeType)).length
   const pending = await countPendingSubmissions(supabase, babyId, user.id)
   const fits = fitsPendingCaps(pending, files.length, videoCount)
@@ -132,7 +176,6 @@ export async function submitPhotos(babyId: string, batchId: string, files: Submi
   if (recentError) contextLogger.warn(recentError, 'Could not check recent submissions, notifying anyway')
   const sentRecently = (recentCount ?? 0) > 0
 
-  const folder = `submissions/${user.id}/${batchId}`
   const rows = files.map((file) => ({
     baby_id: babyId,
     submitted_by: user.id,
@@ -160,8 +203,9 @@ export async function submitPhotos(babyId: string, batchId: string, files: Submi
   const insertedHashes = new Set((inserted ?? []).map((row) => row.content_hash))
   const skipped = rows.filter((row) => !insertedHashes.has(row.content_hash))
   if (skipped.length > 0) {
-    // Their files were stored but no row points at them: remove them instead of orphaning them.
-    await removeStorageObjects(babyId, storagePathsOf(skipped)).catch((err: unknown) => {
+    // Their files were stored but no row points at them: remove them instead of orphaning
+    // them, unless a row (this sender's earlier one, an approved photo) still uses the path.
+    await removeUnreferencedObjects(admin, babyId, storagePathsOf(skipped)).catch((err: unknown) => {
       contextLogger.error(err, 'Error removing skipped duplicate files')
     })
   }
@@ -187,7 +231,7 @@ export async function submitPhotos(babyId: string, batchId: string, files: Submi
     }, adminIds)
   }
 
-  return { sent: insertedHashes.size, skipped: skipped.length }
+  return { sent: insertedHashes.size, skipped: skipped.length, alreadyRecorded }
 }
 
 // The caller's own pending items, newest first.
@@ -233,7 +277,7 @@ export async function deleteMySubmission(babyId: string, id: string) {
 
   // The row is already gone: a failed cleanup must not turn the delete into an error.
   try {
-    await removeStorageObjects(babyId, storagePathsOf(data))
+    await removeUnreferencedObjects(createAdminClient(), babyId, storagePathsOf(data))
   } catch (err) {
     contextLogger.error(err, 'Error removing files of a deleted submission')
   }
@@ -336,7 +380,7 @@ export async function rejectSubmissions(babyId: string, ids: string[]) {
 
   if (error) { contextLogger.error(error, 'Error rejecting submissions'); throw error }
 
-  if (data.length > 0) await removeStorageObjects(babyId, storagePathsOf(data))
+  if (data.length > 0) await removeUnreferencedObjects(createAdminClient(), babyId, storagePathsOf(data))
 
   contextLogger.info({ requested: validIds.length, rejected: data.length }, 'Submissions rejected')
 

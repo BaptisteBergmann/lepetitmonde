@@ -93,19 +93,21 @@ export default function SendPhotosModal({
       const needsUpload = upload.files.some((f) => !upload.successes.includes(f.name))
       const newlyUploaded = needsUpload
         ? await upload.onUpload()
-        : { names: {}, thumbnails: {}, contentTypes: {}, takenAt: {}, hashes: {}, duplicates: [] as string[] }
+        : { names: {}, thumbnails: {}, contentTypes: {}, takenAt: {}, hashes: {}, receipts: {}, thumbnailReceipts: {}, duplicates: [] as string[] }
       const finalNames: Record<string, string> = { ...upload.finalNames, ...newlyUploaded.names }
       const finalThumbnails: Record<string, string> = { ...upload.finalThumbnails, ...newlyUploaded.thumbnails }
       const finalContentTypes: Record<string, string> = { ...upload.finalContentTypes, ...newlyUploaded.contentTypes }
       const finalTakenAt: Record<string, string> = { ...upload.finalTakenAt, ...newlyUploaded.takenAt }
       const finalHashes: Record<string, string> = { ...upload.finalHashes, ...newlyUploaded.hashes }
+      const finalReceipts: Record<string, string> = { ...upload.finalReceipts, ...newlyUploaded.receipts }
+      const finalThumbnailReceipts: Record<string, string> = { ...upload.finalThumbnailReceipts, ...newlyUploaded.thumbnailReceipts }
       const duplicateNames = new Set([...upload.duplicates, ...newlyUploaded.duplicates])
       const successNames = new Set([...upload.successes, ...Object.keys(newlyUploaded.names), ...newlyUploaded.duplicates])
 
       // A duplicate stored nothing: nothing to record. A missing hash would be rejected by the
       // action, so such a file counts as failed rather than silently dropped.
       const successFiles = upload.files.filter((f) => successNames.has(f.name) && !duplicateNames.has(f.name) && !attachedNames.has(f.name))
-      const recordable = successFiles.filter((f) => finalHashes[f.name])
+      const recordable = successFiles.filter((f) => finalHashes[f.name] && finalReceipts[f.name])
       const failedCount = upload.files.filter((f) => !successNames.has(f.name)).length + (successFiles.length - recordable.length)
 
       setPreparing(true)
@@ -116,21 +118,33 @@ export default function SendPhotosModal({
         // Images get a server-generated thumbnail from /api/upload; only videos need the
         // capture below. Without a poster the video is still sent (a generic tile shows).
         let thumbnailFilename: string | undefined = finalThumbnails[f.name]
+        let thumbnailReceipt: string | undefined = finalThumbnailReceipts[f.name]
         if (mimeType.startsWith('video/')) {
           const thumbnailBlob = await captureVideoThumbnail(f)
           if (thumbnailBlob) {
             const thumbName = `${filename}.jpg`
-            const { error } = await uploadFile(
+            const thumbResult = await uploadFile(
               babyId,
               `${uploadPath}/thumbnails/${thumbName}`,
               thumbnailBlob,
               { cacheControl: '3600', upsert: false }
-            ).catch(() => ({ error: 'failed' }))
-            if (!error) thumbnailFilename = thumbName
+            ).catch(() => null)
+            if (thumbResult && !thumbResult.error && thumbResult.receipt) {
+              thumbnailFilename = thumbName
+              thumbnailReceipt = thumbResult.receipt
+            }
           }
         }
 
-        return { filename, mimeType, thumbnailFilename, takenAt: finalTakenAt[f.name], contentHash: finalHashes[f.name] }
+        return {
+          filename,
+          mimeType,
+          thumbnailFilename,
+          thumbnailReceipt,
+          takenAt: finalTakenAt[f.name],
+          contentHash: finalHashes[f.name],
+          receipt: finalReceipts[f.name],
+        }
       }))
       setPreparing(false)
 
@@ -138,7 +152,8 @@ export default function SendPhotosModal({
       let raceSkipped = 0
       if (files.length > 0) {
         const result = await submitPhotos(babyId, batchId, files)
-        sent = result.sent
+        // Files an earlier call already recorded (lost response) count as sent.
+        sent = result.sent + result.alreadyRecorded
         raceSkipped = result.skipped
         setAttachedNames((prev) => new Set([...prev, ...recordable.map((f) => f.name)]))
         setSentTotal((prev) => prev + sent)
