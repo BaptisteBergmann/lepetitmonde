@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-09
 
+- `b8f4738` feat(submissions): add photo submission server actions
 - `b9e84d9` feat(upload): expose content hash and duplicates from the upload hook
 - `8f08754` feat(upload): accept member submissions with hashing and duplicate detection
 - `e707df4` refactor(upload): share size caps and taken-at validation, add submission limits
