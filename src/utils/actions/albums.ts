@@ -15,7 +15,7 @@ import { ALBUM_LIMITS } from '@utils/album-limits'
 import { ALLOWED_IMAGE_CONTENT_TYPES } from '@utils/upload-content-types'
 import { logger } from '../logger'
 import { actionError } from './errors'
-import { isValidDay, shiftDay } from '@utils/care-time'
+import { sanitizeTakenAt } from '@utils/taken-at'
 import { hasUnsafePathSegment } from '@utils/storage-path'
 
 export type AlbumPhotoWithUrl = Tables<'album_photos'> & { url: string | null; thumbnailUrl: string | null }
@@ -109,16 +109,6 @@ export async function createAlbum(id: string, babyId: string, rawName: string, c
 
 // takenAt: capture date (yyyy-MM-dd) /api/upload read from EXIF before stripping it.
 type NewPhotoFile = { filename: string; mimeType: string; thumbnailFilename?: string; takenAt?: string }
-
-const TAKEN_AT_RE = /^\d{4}-\d{2}-\d{2}$/
-
-// The date comes back through the client, so it is re-validated: anything odd
-// is stored as "unknown" rather than failing the upload.
-function sanitizeTakenAt(value: unknown): string | null {
-  if (typeof value !== 'string' || !TAKEN_AT_RE.test(value) || !isValidDay(value)) return null
-  const today = new Date().toISOString().slice(0, 10)
-  return value >= '1990-01-01' && value <= shiftDay(today, 1) ? value : null
-}
 
 async function assertValidNewFiles(files: NewPhotoFile[]) {
   if (files.length > ALBUM_LIMITS.filesPerUpload) throw await actionError('tooManyFiles')

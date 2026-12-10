@@ -8,9 +8,8 @@
 import 'server-only'
 import sharp from 'sharp'
 
-// Shared with the upload route's buffering cap (add_photos_modal.tsx /
-// create_album_modal.tsx allow 50MB client-side).
-export const MAX_IMAGE_UPLOAD_BYTES = 50 * 1024 * 1024
+// Shared with the upload route's buffering cap and the clients (upload-content-types.ts).
+export { MAX_IMAGE_UPLOAD_BYTES } from '@/utils/upload-content-types'
 
 // Bounds the decode memory of a pixel-bomb image (a tiny PNG that expands to
 // gigabytes).

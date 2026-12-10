@@ -18,7 +18,12 @@ import {
   readImageTakenAt,
   stripImageMetadata,
 } from '@/utils/image-metadata'
-import { ALLOWED_IMAGE_CONTENT_TYPES, ALLOWED_VIDEO_CONTENT_TYPES } from '@utils/upload-content-types'
+import {
+  ALLOWED_IMAGE_CONTENT_TYPES,
+  ALLOWED_VIDEO_CONTENT_TYPES,
+  MAX_HEIC_UPLOAD_BYTES,
+  MAX_VIDEO_UPLOAD_BYTES,
+} from '@utils/upload-content-types'
 
 async function getTranslator() {
   const locale = resolveLocale()
@@ -29,17 +34,6 @@ async function getTranslator() {
 export const dynamic = 'force-dynamic'
 
 const HEIC_EXTENSION_RE = /\.hei[cf]$/i
-
-// heic-convert decodes the whole file into memory (no streaming API), so
-// this bounds the worst case rather than eliminating it — well above a
-// typical iPhone HEIC photo (a few MB), to reject pathological uploads
-// instead of a decode that blows up the container's memory.
-const MAX_HEIC_UPLOAD_BYTES = 30 * 1024 * 1024
-
-// Matches the client's own maxFileSize for video uploads (create_post_modal.tsx /
-// create_story_modal.tsx: 500MB) — streamed straight through to Storage rather
-// than buffered, but still needs a hard cap of its own (see limitStream below).
-const MAX_VIDEO_UPLOAD_BYTES = 500 * 1024 * 1024
 
 const THUMBNAIL_MAX_DIMENSION = 480
 

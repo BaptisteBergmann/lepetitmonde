@@ -5,6 +5,16 @@ export const ALBUM_LIMITS = {
   filesPerUpload: 30,
 } as const
 
+// Photos and videos members send for an admin to review (photo_submissions). The caps count
+// pending rows per sender and baby; without the video cap, 200 x 500 MB would be 100 GB.
+export const SUBMISSION_LIMITS = {
+  filesPerBatch: ALBUM_LIMITS.filesPerUpload,
+  pendingPerUser: 200,
+  pendingVideosPerUser: 10,
+  // Admins are pushed at most once per sender in this window.
+  notifyWindowMinutes: 10,
+} as const
+
 export const SHARE_DURATIONS_HOURS = {
   '24h': 24,
   '7d': 168,
