@@ -231,7 +231,12 @@ export async function deleteMySubmission(babyId: string, id: string) {
   if (error) { contextLogger.error(error, 'Error deleting own submission'); throw error }
   if (!data || data.length === 0) throw await actionError('unauthorized')
 
-  await removeStorageObjects(babyId, storagePathsOf(data))
+  // The row is already gone: a failed cleanup must not turn the delete into an error.
+  try {
+    await removeStorageObjects(babyId, storagePathsOf(data))
+  } catch (err) {
+    contextLogger.error(err, 'Error removing files of a deleted submission')
+  }
 
   contextLogger.info('Own submission deleted')
 
@@ -335,6 +340,7 @@ export async function rejectSubmissions(babyId: string, ids: string[]) {
 
   contextLogger.info({ requested: validIds.length, rejected: data.length }, 'Submissions rejected')
 
+  revalidatePath(`/baby/${babyId}/albums`)
   revalidatePath(`/baby/${babyId}/admin`, 'layout')
 
   return { rejected: data.length, requested: validIds.length }
