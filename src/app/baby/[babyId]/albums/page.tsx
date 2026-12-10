@@ -5,6 +5,7 @@ import { getUserAccess } from "@/utils/actions/users";
 import { assertPageAccess } from "@/utils/actions/page_settings";
 import { getCircles, getUserCircleIds } from "@/utils/actions/circles";
 import { getAlbums, getAllAlbumPhotos } from "@/utils/actions/albums";
+import { getMySubmissions } from "@/utils/actions/photo_submissions";
 import { getAuthUser } from "@/utils/supabase/auth";
 import { logger } from "@/utils/logger";
 import AlbumsView from "./_components/albums_view";
@@ -49,10 +50,12 @@ async function AlbumsContent({ babyId, isAdmin }: { babyId: string; isAdmin: boo
     }
   }
 
-  const [circles, albums, allPhotos] = await Promise.all([
+  const [circles, albums, allPhotos, mySubmissions] = await Promise.all([
     getCircles(babyId),
     getAlbums(babyId),
     getAllAlbumPhotos(babyId),
+    // Admins review sent items instead of sending their own.
+    isAdmin ? Promise.resolve([]) : getMySubmissions(babyId),
   ])
   contextLogger.info({ albumCount: albums.length, photoCount: allPhotos.length }, "Albums content loaded")
 
@@ -63,6 +66,8 @@ async function AlbumsContent({ babyId, isAdmin }: { babyId: string; isAdmin: boo
       circles={circles}
       albums={albums}
       allPhotos={allPhotos}
+      userId={user.id}
+      mySubmissions={mySubmissions}
     />
   )
 }

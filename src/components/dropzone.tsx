@@ -90,7 +90,15 @@ const Dropzone = ({
     </DropzoneContext.Provider>
   )
 }
-const DropzoneContent = ({ className }: { className?: string }) => {
+const DropzoneContent = ({
+  className,
+  duplicateNames = [],
+}: {
+  className?: string
+  // Files the server skipped because an identical one was already sent: shown as skipped
+  // (neither failed nor uploaded) and not removable.
+  duplicateNames?: string[]
+}) => {
   const t = useTranslations('dropzone')
   const tA11y = useTranslations('a11y')
   const {
@@ -129,7 +137,8 @@ const DropzoneContent = ({ className }: { className?: string }) => {
     <div className={cn('flex flex-col', className)}>
       {files.map((file, idx) => {
         const fileError = errors.find((e) => e.name === file.name)
-        const isSuccessfullyUploaded = !!successes.find((e) => e === file.name)
+        const isDuplicate = duplicateNames.includes(file.name)
+        const isSuccessfullyUploaded = !!successes.find((e) => e === file.name) && !isDuplicate
 
         return (
           <div
@@ -164,6 +173,8 @@ const DropzoneContent = ({ className }: { className?: string }) => {
                     )
                     .join(', ')}
                 </p>
+              ) : isDuplicate ? (
+                <p className="text-xs text-muted-foreground">{t('alreadySent')}</p>
               ) : loading && !isSuccessfullyUploaded ? (
                 <p className="text-xs text-muted-foreground">{t('uploading')}</p>
               ) : !!fileError ? (
@@ -175,7 +186,7 @@ const DropzoneContent = ({ className }: { className?: string }) => {
               )}
             </div>
 
-            {!loading && !disabled && !isSuccessfullyUploaded && (
+            {!loading && !disabled && !isSuccessfullyUploaded && !isDuplicate && (
               <Button
                 aria-label={tA11y('remove')}
                 size="icon"
@@ -198,7 +209,14 @@ const DropzoneContent = ({ className }: { className?: string }) => {
   )
 }
 
-const DropzoneEmptyState = ({ className }: { className?: string }) => {
+const DropzoneEmptyState = ({
+  className,
+  maxFileSizeLabel,
+}: {
+  className?: string
+  // Replaces the single "Maximum file size" line when the limit differs by file type.
+  maxFileSizeLabel?: string
+}) => {
   const t = useTranslations('dropzone')
   const { maxFiles, maxFileSize, inputRef, isSuccess, disabled } = useDropzoneContext()
 
@@ -233,7 +251,9 @@ const DropzoneEmptyState = ({ className }: { className?: string }) => {
             ),
           })}
         </p>
-        {maxFileSize !== Number.POSITIVE_INFINITY && (
+        {maxFileSizeLabel ? (
+          <p className="text-xs text-muted-foreground">{maxFileSizeLabel}</p>
+        ) : maxFileSize !== Number.POSITIVE_INFINITY && (
           <p className="text-xs text-muted-foreground">
             {t('maxFileSize', { size: formatBytes(maxFileSize, 2) })}
           </p>

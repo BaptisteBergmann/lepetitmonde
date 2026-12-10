@@ -1124,6 +1124,38 @@
       "shareSelection": "Partager ({count})",
       "selectedCount": "{count, plural, one {# photo sélectionnée} other {# photos sélectionnées}}",
       "tooManyPhotos": "Vous pouvez partager jusqu'à {max} photos à la fois."
+    },
+    "send": {
+      "button": "Envoyer des photos",
+      "title": "Envoyer des photos",
+      "hint": "Un administrateur regardera vos photos et vidéos avant que la famille les voie. D'ici là, seuls vous et les administrateurs pouvez les voir.",
+      "limitsHint": "Photos jusqu'à {photoSize}, vidéos jusqu'à {videoSize}. {count} fichiers maximum.",
+      "videoHint": "Les vidéos peuvent prendre quelques minutes. Gardez cette fenêtre ouverte.",
+      "submit": "Envoyer",
+      "submitCount": "Envoyer {count}",
+      "progress": "Envoi de {current} sur {total}…",
+      "sending": "Envoi…",
+      "preparing": "Préparation…",
+      "retry": "Réessayer les échecs",
+      "cancel": "Annuler",
+      "success": "{count, plural, one {# élément envoyé. Un administrateur va le regarder.} other {# éléments envoyés. Un administrateur va les regarder.}}",
+      "duplicatesSkipped": "{count, plural, one {# avait déjà été envoyé, nous l'avons ignoré.} other {# avaient déjà été envoyés, nous les avons ignorés.}}",
+      "failedCount": "{count, plural, one {# élément n'a pas pu être envoyé} other {# éléments n'ont pas pu être envoyés}}",
+      "connectionLost": "Connexion perdue",
+      "offline": "Vous êtes hors ligne. Reconnectez-vous pour envoyer.",
+      "pendingRoom": "{pending} éléments sont déjà en attente. Vous pouvez en envoyer {remaining} de plus.",
+      "pendingRoomVideos": "{pending} vidéos sont déjà en attente. Vous pouvez en envoyer {remaining} de plus.",
+      "error": "Impossible d'envoyer vos fichiers. Veuillez réessayer."
+    },
+    "mySubmissions": {
+      "title": "En attente de validation ({count})",
+      "hint": "Seuls vous et les administrateurs pouvez les voir.",
+      "video": "Vidéo",
+      "delete": "Retirer cette photo de la validation",
+      "deleteVideo": "Retirer cette vidéo de la validation",
+      "deleteConfirm": "Retirer cet élément de la validation ? Il sera supprimé.",
+      "deleteError": "Impossible de le retirer. Réessayez.",
+      "lightboxAlt": "En attente de validation"
     }
   },
   "shareAlbum": {
@@ -1467,7 +1499,9 @@
     "uploadFilesUnspecified": "Téléverser fichiers",
     "dragDropOne": "Glissez-déposez ou <select>sélectionnez un fichier</select> à téléverser",
     "dragDropMany": "Glissez-déposez ou <select>sélectionnez des fichiers</select> à téléverser",
-    "maxFileSize": "Taille maximale du fichier : {size}"
+    "maxFileSize": "Taille maximale du fichier : {size}",
+    "imageTooLarge": "Les photos peuvent faire jusqu'à {maxSize} ; celle-ci fait {fileSize}.",
+    "alreadySent": "Déjà envoyé, ignoré"
   },
   "reactions": {
     "bottle": "Biberon",

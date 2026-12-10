@@ -1124,6 +1124,38 @@
       "shareSelection": "Share ({count})",
       "selectedCount": "{count, plural, one {# photo selected} other {# photos selected}}",
       "tooManyPhotos": "You can share up to {max} photos at once."
+    },
+    "send": {
+      "button": "Send photos",
+      "title": "Send photos",
+      "hint": "An admin will look at your photos and videos before the family sees them. Until then, only you and the admins can see them.",
+      "limitsHint": "Photos up to {photoSize}, videos up to {videoSize}. {count} files at most.",
+      "videoHint": "Videos can take a few minutes. Keep this window open.",
+      "submit": "Send",
+      "submitCount": "Send {count}",
+      "progress": "Sending {current} of {total}…",
+      "sending": "Sending…",
+      "preparing": "Preparing…",
+      "retry": "Retry failed",
+      "cancel": "Cancel",
+      "success": "{count, plural, one {# item sent. An admin will review it.} other {# items sent. An admin will review them.}}",
+      "duplicatesSkipped": "{count, plural, one {# was already sent, so we skipped it.} other {# were already sent, so we skipped them.}}",
+      "failedCount": "{count, plural, one {# item could not be sent} other {# items could not be sent}}",
+      "connectionLost": "Connection lost",
+      "offline": "You are offline. Reconnect to send.",
+      "pendingRoom": "{pending} items are already waiting. You can send {remaining} more.",
+      "pendingRoomVideos": "{pending} videos are already waiting. You can send {remaining} more.",
+      "error": "Could not send your files. Please try again."
+    },
+    "mySubmissions": {
+      "title": "Waiting for review ({count})",
+      "hint": "Only you and the admins can see these.",
+      "video": "Video",
+      "delete": "Remove this photo from the review",
+      "deleteVideo": "Remove this video from the review",
+      "deleteConfirm": "Remove this item from the review? It will be deleted.",
+      "deleteError": "Could not remove it. Try again.",
+      "lightboxAlt": "Waiting for review"
     }
   },
   "shareAlbum": {
@@ -1467,7 +1499,9 @@
     "uploadFilesUnspecified": "Upload files",
     "dragDropOne": "Drag and drop or <select>select a file</select> to upload",
     "dragDropMany": "Drag and drop or <select>select files</select> to upload",
-    "maxFileSize": "Maximum file size: {size}"
+    "maxFileSize": "Maximum file size: {size}",
+    "imageTooLarge": "Photos can be up to {maxSize}; this one is {fileSize}.",
+    "alreadySent": "Already sent, skipped"
   },
   "reactions": {
     "bottle": "Bottle",

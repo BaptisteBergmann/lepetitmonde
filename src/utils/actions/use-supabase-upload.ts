@@ -85,6 +85,11 @@ type UseSupabaseUploadOptions = {
    * When set to false, an error is thrown if the object already exists. Defaults to `false`
    */
   upsert?: boolean
+  /**
+   * Extra per-file check (e.g. a size cap that depends on the file type). A returned error
+   * rejects the file like any built-in rule, and its message is shown on the file's row.
+   */
+  validator?: (file: File) => FileError | null
 }
 
 type UseSupabaseUploadReturn = ReturnType<typeof useSupabaseUpload>
@@ -99,6 +104,7 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
     maxFiles = 1,
     cacheControl = 3600,
     upsert = false,
+    validator,
   } = options
 
   const [files, setFiles] = useState<FileWithPreview[]>([])
@@ -156,6 +162,7 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
     accept: allowedMimeTypes.reduce((acc, type) => ({ ...acc, [type]: [] }), {}),
     maxSize: maxFileSize,
     maxFiles: maxFiles,
+    validator,
     multiple: maxFiles !== 1,
   })
 

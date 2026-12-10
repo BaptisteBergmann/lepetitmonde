@@ -5,12 +5,15 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Tables } from '@utils/supabase/database.types'
 import { AlbumSummary, AlbumPhotoWithAlbum } from '@utils/actions/albums'
+import type { SubmissionItem } from '@utils/actions/photo_submissions'
 import { Tabs } from '@base-ui/react/tabs'
 import { Button } from '@/components/ui/button'
-import { Plus, ImagePlus, Info, Images as ImagesIcon, Check, CheckSquare, Link2 } from 'lucide-react'
+import { Plus, ImagePlus, Send, Info, Images as ImagesIcon, Check, CheckSquare, Link2 } from 'lucide-react'
 import PhotoLightbox from '@/components/photo_lightbox'
 import CreateAlbumModal from './create_album_modal'
 import AddPhotosModal from './add_photos_modal'
+import SendPhotosModal from './send_photos_modal'
+import MySubmissions from './my_submissions'
 import PhotoInfoModal from './photo_info_modal'
 import ShareModal from '@/components/share_modal'
 import ShareLinksModal from './share_links_modal'
@@ -26,29 +29,45 @@ export default function AlbumsView({
   circles,
   albums,
   allPhotos,
+  userId,
+  mySubmissions,
 }: {
   babyId: string
   isAdmin: boolean
   circles: Circle[]
   albums: AlbumSummary[]
   allPhotos: AlbumPhotoWithAlbum[]
+  userId: string
+  // The sender's own pending items. Admins review items instead, so they get none.
+  mySubmissions: SubmissionItem[]
 }) {
   const t = useTranslations('albums')
   const tA11y = useTranslations('a11y')
   const [tab, setTab] = useState<Tab>('photos')
   const [createOpen, setCreateOpen] = useState(false)
   const [addPhotosOpen, setAddPhotosOpen] = useState(false)
+  const [sendOpen, setSendOpen] = useState(false)
   const [infoPhotoId, setInfoPhotoId] = useState<string | null>(null)
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
   const [shareOpen, setShareOpen] = useState(false)
   const [linksOpen, setLinksOpen] = useState(false)
   const selection = usePhotoSelection()
   const tShare = useTranslations('albums.share')
+  const tSend = useTranslations('albums.send')
 
   const infoPhoto = infoPhotoId ? allPhotos.find((photo) => photo.id === infoPhotoId) ?? null : null
 
+  const sendButton = (className: string) => (
+    <Button className={className} onClick={() => setSendOpen(true)}>
+      <Send className="h-4 w-4" aria-hidden="true" />
+      <span className="whitespace-nowrap">{tSend('button')}</span>
+    </Button>
+  )
+
   return (
     <div className="relative space-y-4">
+      {!isAdmin && mySubmissions.length > 0 && <MySubmissions babyId={babyId} items={mySubmissions} />}
+
       <Tabs.Root value={tab} onValueChange={(value) => { selection.cancel(); setTab(value as Tab) }} className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <Tabs.List aria-label={t('tabsLabel')} className="isolate inline-flex w-full gap-1 rounded-full bg-muted p-1 sm:w-auto">
@@ -86,6 +105,8 @@ export default function AlbumsView({
               </Button>
             </div>
           )}
+
+          {!isAdmin && sendButton('h-11 flex-1 gap-2 rounded-2xl cursor-pointer sm:h-9 sm:flex-none pointer-coarse:min-h-11')}
         </div>
 
         <Tabs.Panel value="photos" className="rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
@@ -98,6 +119,7 @@ export default function AlbumsView({
                   <span>{t('addPhotos')}</span>
                 </Button>
               )}
+              {!isAdmin && sendButton('h-11 gap-2 rounded-2xl cursor-pointer')}
             </div>
           ) : (
             <div className={`grid grid-cols-3 sm:grid-cols-4 gap-1.5${selection.selecting ? ' pb-24' : ''}`}>
@@ -231,6 +253,16 @@ export default function AlbumsView({
           babyId={babyId}
           albumId={null}
           onClose={() => setAddPhotosOpen(false)}
+        />
+      )}
+
+      {sendOpen && (
+        <SendPhotosModal
+          babyId={babyId}
+          userId={userId}
+          pendingCount={mySubmissions.length}
+          pendingVideoCount={mySubmissions.filter((item) => item.mimeType.startsWith('video/')).length}
+          onClose={() => setSendOpen(false)}
         />
       )}
 
