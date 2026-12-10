@@ -643,6 +643,21 @@
     }
   },
   "admin": {
+    "back": "Retour à l'administration",
+    "hub": {
+      "label": "Sections de l'administration",
+      "inviteButton": "Inviter quelqu'un",
+      "membersTitle": "Membres",
+      "membersSummary": "{count, plural, one {# membre} other {# membres}}",
+      "circlesTitle": "Cercles",
+      "circlesSummary": "{count, plural, =0 {Aucun cercle} one {# cercle} other {# cercles}}",
+      "invitationsTitle": "Invitations",
+      "invitationsSummary": "{count, plural, =0 {Aucun lien en attente} one {# lien en attente} other {# liens en attente}}",
+      "messagesTitle": "Messages & signalements",
+      "messagesSummary": "{count, plural, =0 {Aucun nouveau signalement} one {# nouveau signalement} other {# nouveaux signalements}}",
+      "pagesTitle": "Pages & options",
+      "pagesSummary": "{enabled} pages actives sur {total}"
+    },
     "eyebrow": "Page — Le cercle",
     "title": "Cercles & accès",
     "subtitle": "Gérez la famille et les proches qui partagent la vie de votre bébé. Organisez les accès par cercles.",

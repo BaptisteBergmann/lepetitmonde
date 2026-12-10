@@ -643,6 +643,21 @@
     }
   },
   "admin": {
+    "back": "Back to admin",
+    "hub": {
+      "label": "Admin sections",
+      "inviteButton": "Invite someone",
+      "membersTitle": "Members",
+      "membersSummary": "{count, plural, one {# member} other {# members}}",
+      "circlesTitle": "Circles",
+      "circlesSummary": "{count, plural, =0 {No circles yet} one {# circle} other {# circles}}",
+      "invitationsTitle": "Invitations",
+      "invitationsSummary": "{count, plural, =0 {No pending links} one {# pending link} other {# pending links}}",
+      "messagesTitle": "Messages & reports",
+      "messagesSummary": "{count, plural, =0 {No new reports} one {# new report} other {# new reports}}",
+      "pagesTitle": "Pages & options",
+      "pagesSummary": "{enabled} of {total} pages on"
+    },
     "eyebrow": "Page — The circle",
     "title": "Circles & access",
     "subtitle": "Manage the family and friends who share your baby's life. Organize access by circles.",
