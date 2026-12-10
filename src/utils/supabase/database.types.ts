@@ -31,6 +31,7 @@ export type Database = {
         Row: {
           album_id: string | null
           baby_id: string
+          content_hash: string | null
           created_at: string
           id: string
           mime_type: string
@@ -38,12 +39,14 @@ export type Database = {
           source_post_id: string | null
           source_story_id: string | null
           storage_path: string
+          submitted_by: string | null
           taken_at: string | null
           thumbnail_path: string | null
         }
         Insert: {
           album_id?: string | null
           baby_id: string
+          content_hash?: string | null
           created_at?: string
           id?: string
           mime_type: string
@@ -51,12 +54,14 @@ export type Database = {
           source_post_id?: string | null
           source_story_id?: string | null
           storage_path: string
+          submitted_by?: string | null
           taken_at?: string | null
           thumbnail_path?: string | null
         }
         Update: {
           album_id?: string | null
           baby_id?: string
+          content_hash?: string | null
           created_at?: string
           id?: string
           mime_type?: string
@@ -64,6 +69,7 @@ export type Database = {
           source_post_id?: string | null
           source_story_id?: string | null
           storage_path?: string
+          submitted_by?: string | null
           taken_at?: string | null
           thumbnail_path?: string | null
         }
@@ -94,6 +100,13 @@ export type Database = {
             columns: ["source_story_id"]
             isOneToOne: false
             referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "album_photos_submitted_by_fkey"
+            columns: ["submitted_by"]
+            isOneToOne: false
+            referencedRelation: "users"
             referencedColumns: ["id"]
           },
         ]
@@ -1532,6 +1545,60 @@ export type Database = {
           },
         ]
       }
+      photo_submissions: {
+        Row: {
+          baby_id: string
+          batch_id: string
+          content_hash: string
+          created_at: string | null
+          id: string
+          mime_type: string
+          storage_path: string
+          submitted_by: string
+          taken_at: string | null
+          thumbnail_path: string | null
+        }
+        Insert: {
+          baby_id: string
+          batch_id: string
+          content_hash: string
+          created_at?: string | null
+          id?: string
+          mime_type: string
+          storage_path: string
+          submitted_by?: string
+          taken_at?: string | null
+          thumbnail_path?: string | null
+        }
+        Update: {
+          baby_id?: string
+          batch_id?: string
+          content_hash?: string
+          created_at?: string | null
+          id?: string
+          mime_type?: string
+          storage_path?: string
+          submitted_by?: string
+          taken_at?: string | null
+          thumbnail_path?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "photo_submissions_baby_id_fkey"
+            columns: ["baby_id"]
+            isOneToOne: false
+            referencedRelation: "babies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photo_submissions_submitted_by_fkey"
+            columns: ["submitted_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       poll_options: {
         Row: {
           id: string
@@ -2342,6 +2409,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      approve_photo_submissions: {
+        Args: { p_album_id?: string; p_baby_id: string; p_ids: string[] }
+        Returns: number
+      }
       adjust_inventory_owned: {
         Args: {
           actor_id: string
@@ -2436,6 +2507,7 @@ export type Database = {
         | "new_comment_reaction"
         | "new_story_reaction"
         | "new_recap"
+        | "new_photo_submission"
       reflux_severity: "small" | "medium" | "large"
       role: "admin" | "viewer" | "contributor"
     }
@@ -2602,6 +2674,7 @@ export const Constants = {
         "new_comment_reaction",
         "new_story_reaction",
         "new_recap",
+        "new_photo_submission",
       ],
       reflux_severity: ["small", "medium", "large"],
       role: ["admin", "viewer", "contributor"],
