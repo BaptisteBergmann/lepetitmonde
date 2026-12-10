@@ -61,7 +61,7 @@ export async function sendInvite(formData: FormData) {
   const inviteUrl = `${process.env.SITE_URL}/invite?token=${invitation.id}`
   await sendInviteEmail(email, baby.baby_surname, inviteUrl)
 
-  revalidatePath(`/baby/${babyId}/admin`)
+  revalidatePath(`/baby/${babyId}/admin`, 'layout')
 }
 
 
@@ -90,7 +90,7 @@ export async function generateShortLivedLink(babyId: string, hoursValid: number 
 
   if (error) { contextLogger.error(error, "Error generating link"); return }
 
-  revalidatePath(`/baby/${babyId}/admin`)
+  revalidatePath(`/baby/${babyId}/admin`, 'layout')
 
   const shareableLink = `${process.env.SITE_URL}/invite?token=${data.id}`;
 
@@ -138,5 +138,5 @@ export async function revokeInvitation(babyId: string, invitationId: string) {
   if (!data || data.length === 0) throw await actionError('invitationNotFound')
 
   contextLogger.info('Invitation revoked')
-  revalidatePath(`/baby/${babyId}/admin`)
+  revalidatePath(`/baby/${babyId}/admin`, 'layout')
 }

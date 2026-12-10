@@ -158,7 +158,7 @@ export async function updateUserAccessLevel(babyId: string, userId: string, acce
 
   contextLogger.info({ accessLevel }, "User access level updated")
 
-  revalidatePath(`/baby/${babyId}/admin`)
+  revalidatePath(`/baby/${babyId}/admin`, 'layout')
 }
 
 export async function updateProfile(formData: FormData) {

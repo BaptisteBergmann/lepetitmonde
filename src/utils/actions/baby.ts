@@ -76,5 +76,5 @@ export async function setAffiliateLinksEnabled(babyId: string, enabled: boolean)
 
   revalidatePath(`/baby/${babyId}/buy-list`)
   revalidatePath(`/baby/${babyId}/inventory`)
-  revalidatePath(`/baby/${babyId}/admin`)
+  revalidatePath(`/baby/${babyId}/admin`, 'layout')
 }

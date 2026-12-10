@@ -96,7 +96,7 @@ async function insertCircle(circle: FormData) {
 
   if (rep.error) throwMappedCircleError(rep.error)
 
-  revalidatePath(`/baby/${babyId}/admin`)
+  revalidatePath(`/baby/${babyId}/admin`, 'layout')
 }
 
 // Moving a circle changes who can see everything already shared with it (and with its
@@ -338,7 +338,7 @@ async function insertCircleMember(circleId: string, userId: string, babyId: stri
 
   contextLogger.info("User added to circle")
 
-  revalidatePath(`/baby/${babyId}/admin`)
+  revalidatePath(`/baby/${babyId}/admin`, 'layout')
   revalidatePath(`/baby/${babyId}/feed`)
 }
 
@@ -355,7 +355,7 @@ export async function removeUserFromCircle(circleId: string, userId: string, bab
 
   if (rep.error) throw rep.error
 
-  revalidatePath(`/baby/${babyId}/admin`)
+  revalidatePath(`/baby/${babyId}/admin`, 'layout')
 }
 
 // Moves a member from one circle to another circle of the same tree in a single UPDATE,

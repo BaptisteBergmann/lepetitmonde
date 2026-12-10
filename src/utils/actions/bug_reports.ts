@@ -137,7 +137,7 @@ export async function updateBugReportStatus(babyId: string, bugReportId: string,
     await notifyBugReportFixed(report.created_by)
   }
 
-  revalidatePath(`/baby/${babyId}/admin`)
+  revalidatePath(`/baby/${babyId}/admin`, 'layout')
 }
 
 // Best-effort, like the rest of the push pipeline: a reporter with no
