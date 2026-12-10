@@ -1439,7 +1439,8 @@
     "imageTooLarge": "Fichier image trop volumineux",
     "videoTooLarge": "Fichier vidéo trop volumineux",
     "unsupportedType": "Type de fichier non autorisé",
-    "uploadFailed": "L'envoi a échoué. Veuillez réessayer."
+    "uploadFailed": "L'envoi a échoué. Veuillez réessayer.",
+    "tooManyPending": "Trop d'éléments sont en attente de validation."
   },
   "dropzone": {
     "uploadedSuccess": "{count, plural, one {# fichier téléversé avec succès} other {# fichiers téléversés avec succès}}",

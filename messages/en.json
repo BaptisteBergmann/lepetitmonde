@@ -1439,7 +1439,8 @@
     "imageTooLarge": "Image file too large",
     "videoTooLarge": "Video file too large",
     "unsupportedType": "Unsupported file type",
-    "uploadFailed": "Upload failed. Please try again."
+    "uploadFailed": "Upload failed. Please try again.",
+    "tooManyPending": "Too many items are waiting for review."
   },
   "dropzone": {
     "uploadedSuccess": "{count, plural, one {# file uploaded successfully} other {# files uploaded successfully}}",

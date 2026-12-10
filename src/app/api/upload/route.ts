@@ -1,4 +1,5 @@
 import convertHeic from 'heic-convert'
+import { createHash } from 'node:crypto'
 import sharp from 'sharp'
 import { createTranslator } from 'next-intl'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -7,6 +8,7 @@ import { createAdminClient } from '@utils/supabase/admin'
 import { getAuthUser } from '@utils/supabase/auth'
 import { assertCanEditForUser } from '@utils/actions/access'
 import { assertPageAccessForUser } from '@utils/member-access'
+import { assertCanSubmitForUser, countPendingSubmissions, fitsPendingCaps, isDuplicateSubmission } from '@utils/submission-access'
 import { logger } from '@/utils/logger'
 import { withTiming } from '@/utils/timing'
 import { resolveLocale } from '@/i18n/config'
@@ -70,6 +72,29 @@ function limitStream(stream: ReadableStream<Uint8Array>, maxBytes: number): Read
   })
 }
 
+// Passes `stream` through unchanged while feeding every byte to a sha256 hash, so a video's
+// digest is known the moment its upload ends without buffering it. `digest()` is only valid
+// once the stream has been fully read.
+function hashStream(stream: ReadableStream<Uint8Array>) {
+  const reader = stream.getReader()
+  const hash = createHash('sha256')
+  const body = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      const { done, value } = await reader.read()
+      if (done) {
+        controller.close()
+        return
+      }
+      hash.update(value)
+      controller.enqueue(value)
+    },
+    cancel(reason) {
+      return reader.cancel(reason)
+    },
+  })
+  return { body, digest: () => hash.digest('hex') }
+}
+
 // Reads up to `count` bytes off the front of `stream` and returns them along
 // with a stream that still yields the whole body (peeked bytes first), so the
 // original can then be passed to Storage unbuffered.
@@ -131,14 +156,18 @@ function hasVideoSignature(contentType: string, head: Uint8Array) {
 }
 
 // Upload paths the client builds (create_post_modal, create_story_modal,
-// create_album_modal, add_photos_modal, create_anecdote_modal), nothing else.
+// create_album_modal, add_photos_modal, create_anecdote_modal, send_photos_modal), nothing else.
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 // One segment, 1-255 characters, no slash or control characters.
 const FILE_SEGMENT = '[^/\\u0000-\\u001F\\u007F]{1,255}'
 const OWNED_PATH_RE = new RegExp(`^(posts|stories|albums|anecdotes)/${UUID}/(thumbnails/)?${FILE_SEGMENT}$`, 'i')
 
+// Photos and videos a member sends for review: submissions/<senderId>/<batchId>/<file>, with
+// the thumbnail under thumbnails/. Any member may write here, but only into their own folder.
+const SUBMISSION_PATH_RE = new RegExp(`^submissions/(${UUID})/${UUID}/(thumbnails/)?${FILE_SEGMENT}$`, 'i')
+
 function isAllowedUploadPath(path: string, bucketName: string) {
-  if (OWNED_PATH_RE.test(path)) return true
+  if (OWNED_PATH_RE.test(path) || SUBMISSION_PATH_RE.test(path)) return true
   const segments = path.split('/')
   return segments.length === 3
     && segments[0] === 'photos'
@@ -262,13 +291,24 @@ export async function POST(request: Request) {
 
   const contextLoggerWithPath = contextLogger.child({ bucketName, path, userId: user.id })
 
+  const submission = SUBMISSION_PATH_RE.exec(path)
+  const isSubmission = submission !== null
+  const isSubmissionThumbnail = isSubmission && submission[2] !== undefined
+
   try {
     const supabase = await createClient()
-    const level = await assertCanEditForUser(supabase, user.id, bucketName)
-    // A contributor only uploads the media of their own posts, stories and anecdotes. Albums
-    // and the Photos library stay admin-only.
-    if (level !== 'admin' && !(await isContributorUploadAllowed(supabase, path, bucketName, user.id))) {
-      throw new Error('contributor upload not allowed')
+    if (isSubmission) {
+      // Any member (viewer included) may send, but only into their own folder. Exact match,
+      // like the photo_submissions CHECK that pins storage_path to the sender.
+      if (submission[1] !== user.id) throw new Error('submission folder is not the caller')
+      await assertCanSubmitForUser(supabase, user.id, bucketName)
+    } else {
+      const level = await assertCanEditForUser(supabase, user.id, bucketName)
+      // A contributor only uploads the media of their own posts, stories and anecdotes. Albums
+      // and the Photos library stay admin-only.
+      if (level !== 'admin' && !(await isContributorUploadAllowed(supabase, path, bucketName, user.id))) {
+        throw new Error('contributor upload not allowed')
+      }
     }
   } catch {
     contextLoggerWithPath.warn('Rejected upload: not allowed for this baby and path')
@@ -284,7 +324,25 @@ export async function POST(request: Request) {
     return Response.json({ error: t('unsupportedType') }, { status: 415 })
   }
 
+  // A thumbnail is an image, always: it is what the grid shows in place of the original.
+  if (isSubmissionThumbnail && !isImage) {
+    contextLoggerWithPath.warn({ contentType }, 'Rejected submission thumbnail: not an image')
+    return Response.json({ error: t('unsupportedType') }, { status: 415 })
+  }
+
   const supabaseAdmin = createAdminClient()
+
+  // Caps on a sender's waiting items, checked before any byte is stored (submitPhotos checks
+  // them again with the whole batch). Thumbnails are not counted: they belong to a main file.
+  const isSubmissionMain = isSubmission && !isSubmissionThumbnail
+  if (isSubmissionMain) {
+    const pending = await countPendingSubmissions(supabaseAdmin, bucketName, user.id)
+    const fits = fitsPendingCaps(pending, 1, isVideo ? 1 : 0)
+    if (!fits.total || (isVideo && !fits.videos)) {
+      contextLoggerWithPath.warn({ pending }, 'Rejected submission: too many items waiting')
+      return Response.json({ error: t('tooManyPending') }, { status: 429 })
+    }
+  }
 
   const maxUploadBytes = isHeic ? MAX_HEIC_UPLOAD_BYTES : isImage ? MAX_IMAGE_UPLOAD_BYTES : MAX_VIDEO_UPLOAD_BYTES
   const limitedBody = limitStream(request.body, maxUploadBytes)
@@ -350,6 +408,13 @@ export async function POST(request: Request) {
     uploadBody = body
   }
 
+  // Videos are hashed on the way through; images are hashed from the buffer below.
+  let videoHasher: ReturnType<typeof hashStream> | null = null
+  if (isSubmissionMain && isVideo && !(uploadBody instanceof Buffer)) {
+    videoHasher = hashStream(uploadBody as ReadableStream<Uint8Array>)
+    uploadBody = videoHasher.body
+  }
+
   // Also runs on the HEIC branch's JPEG output: heic-convert's handling of the
   // source EXIF/GPS block is not something we want to depend on.
   if (isImage && uploadBody instanceof Buffer) {
@@ -377,6 +442,17 @@ export async function POST(request: Request) {
     }
   }
 
+  // sha256 of the exact bytes about to be stored (after HEIC conversion and stripping), only
+  // for what a member sends. An identical item already sent to this baby is not stored again.
+  let contentHash: string | undefined
+  if (isSubmissionMain && uploadBody instanceof Buffer) {
+    contentHash = createHash('sha256').update(uploadBody).digest('hex')
+    if (await isDuplicateSubmission(supabaseAdmin, bucketName, contentHash)) {
+      contextLoggerWithPath.info('Skipped upload: identical item already sent')
+      return Response.json({ error: null, duplicate: true })
+    }
+  }
+
   let result, durationMs
   try {
     ; ({ result, durationMs } = await withTiming(() => supabaseAdmin.storage.from(bucketName).upload(uploadPath, uploadBody, {
@@ -398,6 +474,18 @@ export async function POST(request: Request) {
     // would tell the caller whether an object already exists.
     contextLoggerWithPath.error(result.error, 'Error uploading file')
     return Response.json({ error: t('uploadFailed') }, { status: 400 })
+  }
+
+  if (videoHasher) {
+    // The digest is only known once the upload has been read to the end, so a duplicate video
+    // is detected after it was transferred: remove what was just stored.
+    contentHash = videoHasher.digest()
+    if (await isDuplicateSubmission(supabaseAdmin, bucketName, contentHash)) {
+      const { error: removeError } = await supabaseAdmin.storage.from(bucketName).remove([uploadPath])
+      if (removeError) contextLoggerWithPath.error(removeError, 'Error removing duplicate video')
+      contextLoggerWithPath.info('Removed upload: identical video already sent')
+      return Response.json({ error: null, duplicate: true })
+    }
   }
 
   let thumbnailFilename: string | undefined
@@ -428,5 +516,8 @@ export async function POST(request: Request) {
     contentType: uploadContentType,
     // yyyy-MM-dd from EXIF, null for videos and photos without a usable date.
     takenAt,
+    // Only for items a member sends: sha256 hex of the stored bytes.
+    contentHash,
+    duplicate: false,
   })
 }
