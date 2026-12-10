@@ -14,7 +14,8 @@ The baby's photo library.
 - Non-admin members can **send photos and videos** for review: a "Send photos" button opens a dialog, and their pending items show in a "Waiting for review" card until an admin approves or rejects them ([[Photo submissions]]).
 - Approved items show "Photo by {name}" to everyone who can see them (lightbox caption and photo info dialog). Videos can come from submissions; their location metadata is not removed ([[Photo submissions]]).
 - Admins create albums, add or remove photos, assign circles (no circle = admin-only) and share them ([[Share links]]).
-- A photo info dialog shows details (date, metadata) and lets admins move a photo between albums.
+- A photo info dialog shows details (date, metadata) and lets admins move a photo between albums. Its "Visible to" section lists the circles that can see the photo and why (same as the album, inherited from the post or story, or admins only). Picking another album in "Move" previews the result ("After moving"); moving back to Unsorted falls back to the photo's own post/story circles, since `album_photos_circles` rows are kept while it sits in an album.
+- In select mode on All photos, admins see a chip on each tile (circle name, "N circles", or a lock for admin-only), and the selection bar counts the admin-only photos selected. The chip is not shown outside select mode or in the lightbox. This data (`circleIds`, `circleSource`, `sourceCircleIds` from `getAllAlbumPhotos`) is empty for non-admins.
 - The [[Admin console]] has an "Access by group" card listing which albums each circle can see.
 - Server-generated thumbnails keep the grid light ([[Storage and media]]).
 - The Albums grid loads each cover and photo count in the album-list query itself (aliased embeds), not one query per album.
