@@ -28,7 +28,7 @@ flowchart LR
 
 | Table(s) | Consumer |
 |---|---|
-| `baby_access`, `users`, `circles`, `circles_access` | [[Admin console]] member and circle lists |
+| `baby_access`, `users`, `circles`, `circles_access` | [[Admin console]] member list (`/admin/members`) and circle list (`/admin/circles`) |
 | `stories`, `story_highlights`, `story_highlight_items` | [[Stories]] tray |
 | `inventory_items` | [[Buy list]] |
 | `care_events` | [[Baby tracker]] (running timers across parents' phones) |

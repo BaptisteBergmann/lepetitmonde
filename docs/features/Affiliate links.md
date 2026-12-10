@@ -23,7 +23,7 @@ Admins can attach a shop link to an inventory item. On the SaaS, when the link p
 
 ## Opt-out
 
-`babies.affiliate_links_enabled` (default `true`). Admins switch it on the Admin page, "Partner links" card, which only appears when the server flag is on. Changing it revalidates the buy-list and inventory.
+`babies.affiliate_links_enabled` (default `true`). Admins switch it on Admin > Pages & options (`/admin/pages`), "Partner links" card, which only appears when the server flag is on. Changing it revalidates the buy-list and inventory.
 
 ## Click counter
 

@@ -38,7 +38,7 @@ A person can be a direct member of **at most one circle per tree** (all circles 
 
 ## Admin UI
 
-See [[Admin console]]. The "Sharing circles" card shows the tree with member and audience counts. A person included through a sub-circle appears as a dashed "via Grandparents" chip. The "Add a member" list puts people who are already in another circle of this tree in their own group, and picking one moves them. "Move to..." lists only valid parents, blocks the move when it would put someone in two circles and, otherwise, shows who gains and loses access before confirming.
+See [[Admin console]] (`/admin/circles`). The "Sharing circles" card shows the tree with member and audience counts. A person included through a sub-circle appears as a dashed "via Grandparents" chip. The "Add a member" list puts people who are already in another circle of this tree in their own group, and picking one moves them. "Move to..." lists only valid parents, blocks the move when it would put someone in two circles and, otherwise, shows who gains and loses access before confirming.
 
 **Moving a circle changes access to existing content immediately, in both directions, and nobody is notified.**
 

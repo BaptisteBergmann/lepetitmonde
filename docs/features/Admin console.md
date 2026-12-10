@@ -4,9 +4,25 @@ tags: [lepetitmonde/feature]
 
 # Admin console
 
-Up: [[Le petit monde]] · Route: `/baby/[babyId]/admin` ("Cercles & accès") · Code: `admin/_components/`
+Up: [[Le petit monde]] · Route: `/baby/[babyId]/admin` (hub) · Code: `admin/`, `admin/_components/`, `src/utils/admin-summary.ts`
 
-Admin-only management for one baby:
+Admin-only management for one baby. Non-admins and non-members are redirected to `/baby/[babyId]` on every route below, before any data is read; each page calls `assertPageAccess(babyId, 'admin')` itself (no layout gate).
+
+## Routes
+
+`/admin` is a short hub: an "Invite someone" button and five cards with live counts (members, circles, pending invitation links, new bug reports, pages enabled). The counts come from head-only queries in `getAdminHubSummary` (server-only, admin re-checked); a failed count just hides that card's summary line. Admin actions revalidate `/admin` with `'layout'` scope, so the hub and every sub-page refresh together.
+
+| Route | Contents |
+|---|---|
+| `/admin/members` | Members list |
+| `/admin/circles` | Create circle, circles list, access by group |
+| `/admin/invitations` | Invite by email, shareable link, invitation links |
+| `/admin/messages` | Bug reports, then broadcast email |
+| `/admin/pages` | Pages & access, partner links ([[Affiliate links]]) |
+
+The new-member push notification opens `/admin/members`.
+
+## What it manages
 
 - **Invitations**: create single-use links valid 24 h / 3 days / 7 days, or send them by email, for a viewer or a contributor ([[Contributor role]]); see status (pending, used, expired, revoked) and revoke. See [[Authentication]].
 - **Circles**: create circles, nest them into a tree (add a sub-circle, move, delete; children move up when a circle is deleted) and manage their members, one circle per tree. People reached through a sub-circle show as dashed "via" chips ([[Circles]], [[Authorization]]).
