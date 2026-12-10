@@ -1,0 +1,303 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { createClient } from '@utils/supabase/server'
+import { getAuthUser } from '@utils/supabase/auth'
+import { Tables } from '@utils/supabase/database.types'
+import { getMemberAccess } from '@utils/member-access'
+import { assertCanSubmitForUser, countPendingSubmissions, fitsPendingCaps } from '@utils/submission-access'
+import { assertAlbumInBaby } from '@utils/albums-internal'
+import { SUBMISSION_LIMITS } from '@utils/album-limits'
+import { sanitizeTakenAt } from '@utils/taken-at'
+import { hasUnsafePathSegment } from '@utils/storage-path'
+import { ALLOWED_IMAGE_CONTENT_TYPES, ALLOWED_VIDEO_CONTENT_TYPES } from '@utils/upload-content-types'
+import { logger } from '../logger'
+import { assertIsAdmin } from './access'
+import { actionError } from './errors'
+import { removeStorageObjects } from './storage'
+
+// Everything below that takes a babyId checks it itself: the sender actions through
+// membership (and, for sending, the Albums page and circle rules), the review actions
+// through assertIsAdmin. Ids from the client are validated and every query is scoped by
+// baby_id; photo_submissions also has RLS (senders see their own rows, admins all of them).
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const SHA256_RE = /^[0-9a-f]{64}$/
+const MAX_APPROVE_IDS = 100
+
+export type SubmissionItem = {
+  id: string
+  batchId: string
+  mimeType: string
+  takenAt: string | null
+  createdAt: string | null
+  url: string
+  thumbnailUrl: string | null
+}
+
+export type PendingSubmission = SubmissionItem & {
+  submittedBy: string
+  // First name of the sender; null when unknown, the UI then shows a generic label.
+  senderName: string | null
+}
+
+// What the client reports back after /api/upload stored a file.
+export type SubmittedFile = {
+  filename: string
+  mimeType: string
+  contentHash: string
+  thumbnailFilename?: string
+  takenAt?: string
+}
+
+type SubmissionRow = Tables<'photo_submissions'>
+
+function toStorageUrl(babyId: string, path: string) {
+  return `/api/storage/${babyId}/${path.split('/').map(encodeURIComponent).join('/')}`
+}
+
+function toItem(babyId: string, row: SubmissionRow): SubmissionItem {
+  return {
+    id: row.id,
+    batchId: row.batch_id,
+    mimeType: row.mime_type,
+    takenAt: row.taken_at,
+    createdAt: row.created_at,
+    url: toStorageUrl(babyId, row.storage_path),
+    thumbnailUrl: row.thumbnail_path ? toStorageUrl(babyId, row.thumbnail_path) : null,
+  }
+}
+
+async function requireUser() {
+  const { data: { user } } = await getAuthUser()
+  if (!user) throw await actionError('unauthorized')
+  return user
+}
+
+async function assertValidIds(ids: unknown, max: number): Promise<string[]> {
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > max || ids.some((id) => typeof id !== 'string' || !UUID_RE.test(id))) {
+    throw await actionError('invalidInput')
+  }
+  return Array.from(new Set(ids as string[]))
+}
+
+function storagePathsOf(rows: Pick<SubmissionRow, 'storage_path' | 'thumbnail_path'>[]) {
+  return rows.flatMap((row) => row.thumbnail_path ? [row.storage_path, row.thumbnail_path] : [row.storage_path])
+}
+
+// Records the files /api/upload just stored under submissions/<userId>/<batchId>/. They stay
+// pending (visible to the sender and the admins) until an admin approves them. The paths are
+// built here from the session, never taken from the client.
+export async function submitPhotos(babyId: string, batchId: string, files: SubmittedFile[]) {
+  const user = await requireUser()
+  const supabase = await createClient()
+  const contextLogger = logger.child({ function: submitPhotos.name, babyId })
+
+  await assertCanSubmitForUser(supabase, user.id, babyId)
+
+  if (typeof batchId !== 'string' || !UUID_RE.test(batchId)) throw await actionError('invalidInput')
+  if (!Array.isArray(files) || files.length === 0) throw await actionError('invalidInput')
+  if (files.length > SUBMISSION_LIMITS.filesPerBatch) throw await actionError('tooManyFiles')
+
+  for (const file of files) {
+    const isVideo = ALLOWED_VIDEO_CONTENT_TYPES.has(file?.mimeType)
+    if (!isVideo && !ALLOWED_IMAGE_CONTENT_TYPES.has(file?.mimeType)) throw await actionError('invalidFileType')
+    if (typeof file.contentHash !== 'string' || !SHA256_RE.test(file.contentHash)) throw await actionError('invalidInput')
+    if (typeof file.filename !== 'string' || (file.thumbnailFilename !== undefined && typeof file.thumbnailFilename !== 'string')) {
+      throw await actionError('invalidInput')
+    }
+    // Filenames come back from /api/upload as a single path segment; anything else would let
+    // the row point outside the sender's folder.
+    if (hasUnsafePathSegment(file.thumbnailFilename === undefined ? [file.filename] : [file.filename, file.thumbnailFilename])) {
+      contextLogger.warn('Rejected unsafe filename')
+      throw await actionError('invalidFilename')
+    }
+  }
+
+  const videoCount = files.filter((file) => ALLOWED_VIDEO_CONTENT_TYPES.has(file.mimeType)).length
+  const pending = await countPendingSubmissions(supabase, babyId, user.id)
+  const fits = fitsPendingCaps(pending, files.length, videoCount)
+  if (!fits.total) throw await actionError('tooManyPending', { max: SUBMISSION_LIMITS.pendingPerUser })
+  if (!fits.videos) throw await actionError('tooManyPendingVideos', { max: SUBMISSION_LIMITS.pendingVideosPerUser })
+
+  const folder = `submissions/${user.id}/${batchId}`
+  const rows = files.map((file) => ({
+    baby_id: babyId,
+    submitted_by: user.id,
+    batch_id: batchId,
+    storage_path: `${folder}/${file.filename}`,
+    thumbnail_path: file.thumbnailFilename ? `${folder}/thumbnails/${file.thumbnailFilename}` : null,
+    mime_type: file.mimeType,
+    // A video carries no capture date we can trust: it is read from images only.
+    taken_at: ALLOWED_VIDEO_CONTENT_TYPES.has(file.mimeType) ? null : sanitizeTakenAt(file.takenAt),
+    content_hash: file.contentHash,
+  }))
+
+  // Through the user client so the insert_own policy applies. A row that hits the unique
+  // (baby_id, content_hash) index was sent by someone a moment ago: skipped, not an error.
+  const { data: inserted, error } = await supabase
+    .from('photo_submissions')
+    .upsert(rows, { onConflict: 'baby_id,content_hash', ignoreDuplicates: true })
+    .select('content_hash')
+
+  if (error) {
+    contextLogger.error(error, 'Error recording submissions')
+    throw error
+  }
+
+  const insertedHashes = new Set((inserted ?? []).map((row) => row.content_hash))
+  const skipped = rows.filter((row) => !insertedHashes.has(row.content_hash))
+  if (skipped.length > 0) {
+    // Their files were stored but no row points at them: remove them instead of orphaning them.
+    await removeStorageObjects(babyId, storagePathsOf(skipped)).catch((err: unknown) => {
+      contextLogger.error(err, 'Error removing skipped duplicate files')
+    })
+  }
+
+  contextLogger.info({ count: insertedHashes.size, skipped: skipped.length }, 'Photos submitted')
+
+  revalidatePath(`/baby/${babyId}/albums`)
+  revalidatePath(`/baby/${babyId}/admin`, 'layout')
+
+  return { sent: insertedHashes.size, skipped: skipped.length }
+}
+
+// The caller's own pending items, newest first.
+export async function getMySubmissions(babyId: string): Promise<SubmissionItem[]> {
+  const { data: { user } } = await getAuthUser()
+  if (!user) return []
+  const supabase = await createClient()
+  const contextLogger = logger.child({ function: getMySubmissions.name, babyId })
+
+  if (!(await getMemberAccess(supabase, user.id, babyId))) return []
+
+  const { data, error } = await supabase
+    .from('photo_submissions')
+    .select('*')
+    .eq('baby_id', babyId)
+    .eq('submitted_by', user.id)
+    .order('created_at', { ascending: false })
+
+  if (error) { contextLogger.error(error, 'Error fetching own submissions'); return [] }
+
+  return data.map((row) => toItem(babyId, row))
+}
+
+// The sender takes back one of their own pending items: the row and its files go.
+export async function deleteMySubmission(babyId: string, id: string) {
+  const user = await requireUser()
+  const supabase = await createClient()
+  const contextLogger = logger.child({ function: deleteMySubmission.name, babyId })
+
+  if (typeof id !== 'string' || !UUID_RE.test(id)) throw await actionError('invalidInput')
+
+  // A missing row and somebody else's row fail the same way, so ids can't be probed.
+  const { data, error } = await supabase
+    .from('photo_submissions')
+    .delete()
+    .eq('id', id)
+    .eq('baby_id', babyId)
+    .eq('submitted_by', user.id)
+    .select('storage_path, thumbnail_path')
+
+  if (error) { contextLogger.error(error, 'Error deleting own submission'); throw error }
+  if (!data || data.length === 0) throw await actionError('unauthorized')
+
+  await removeStorageObjects(babyId, storagePathsOf(data))
+
+  contextLogger.info('Own submission deleted')
+
+  revalidatePath(`/baby/${babyId}/albums`)
+  revalidatePath(`/baby/${babyId}/admin`, 'layout')
+}
+
+// The review queue: every pending item of the baby, newest first, with the sender's first name.
+export async function getPendingSubmissions(babyId: string): Promise<PendingSubmission[]> {
+  const supabase = await createClient()
+  const contextLogger = logger.child({ function: getPendingSubmissions.name, babyId })
+
+  await assertIsAdmin(supabase, babyId)
+
+  const { data, error } = await supabase
+    .from('photo_submissions')
+    .select('*')
+    .eq('baby_id', babyId)
+    .order('created_at', { ascending: false })
+
+  if (error) { contextLogger.error(error, 'Error fetching pending submissions'); throw error }
+
+  const senderIds = Array.from(new Set(data.map((row) => row.submitted_by)))
+  const names = new Map<string, string | null>()
+  if (senderIds.length > 0) {
+    const { data: users, error: usersError } = await supabase
+      .from('users')
+      .select('id, first_name')
+      .in('id', senderIds)
+    if (usersError) contextLogger.warn(usersError, 'Could not read sender names')
+    for (const row of users ?? []) names.set(row.id, row.first_name?.trim() || null)
+  }
+
+  return data.map((row) => ({
+    ...toItem(babyId, row),
+    submittedBy: row.submitted_by,
+    senderName: names.get(row.submitted_by) ?? null,
+  }))
+}
+
+// Moves the items into the library (one transaction, in the database), into `albumId` or, when
+// null, into the admin-only "unsorted" pile. Returns how many were still pending: fewer than
+// asked means another admin got there first.
+export async function approveSubmissions(babyId: string, ids: string[], albumId: string | null) {
+  const supabase = await createClient()
+  const contextLogger = logger.child({ function: approveSubmissions.name, babyId })
+
+  await assertIsAdmin(supabase, babyId)
+  const validIds = await assertValidIds(ids, MAX_APPROVE_IDS)
+  if (albumId !== null) {
+    if (typeof albumId !== 'string' || !UUID_RE.test(albumId)) throw await actionError('invalidInput')
+    await assertAlbumInBaby(albumId, babyId)
+  }
+
+  const { data, error } = await supabase.rpc('approve_photo_submissions', {
+    p_baby_id: babyId,
+    p_ids: validIds,
+    ...(albumId ? { p_album_id: albumId } : {}),
+  })
+
+  if (error) { contextLogger.error(error, 'Error approving submissions'); throw error }
+
+  const approved = data ?? 0
+  contextLogger.info({ requested: validIds.length, approved }, 'Submissions approved')
+
+  revalidatePath(`/baby/${babyId}/albums`)
+  revalidatePath(`/baby/${babyId}/admin`, 'layout')
+
+  return { approved, requested: validIds.length }
+}
+
+// Rejected items are deleted, files included: nobody sees them again, so keeping them would
+// only hold personal data for no purpose. The sender is not told.
+export async function rejectSubmissions(babyId: string, ids: string[]) {
+  const supabase = await createClient()
+  const contextLogger = logger.child({ function: rejectSubmissions.name, babyId })
+
+  await assertIsAdmin(supabase, babyId)
+  const validIds = await assertValidIds(ids, MAX_APPROVE_IDS)
+
+  const { data, error } = await supabase
+    .from('photo_submissions')
+    .delete()
+    .in('id', validIds)
+    .eq('baby_id', babyId)
+    .select('storage_path, thumbnail_path')
+
+  if (error) { contextLogger.error(error, 'Error rejecting submissions'); throw error }
+
+  if (data.length > 0) await removeStorageObjects(babyId, storagePathsOf(data))
+
+  contextLogger.info({ requested: validIds.length, rejected: data.length }, 'Submissions rejected')
+
+  revalidatePath(`/baby/${babyId}/admin`, 'layout')
+
+  return { rejected: data.length, requested: validIds.length }
+}

@@ -1428,7 +1428,9 @@
     "oauthGrantNotFound": "Connection not found.",
     "exportBusy": "Many exports are running. Try again in a few minutes.",
     "seatLimitReached": "This journal has no free contributor or admin seat left.",
-    "contributorCircleRequired": "Choose at least one of your circles."
+    "contributorCircleRequired": "Choose at least one of your circles.",
+    "tooManyPending": "You already have {max} items waiting for review. Wait for an admin to review them.",
+    "tooManyPendingVideos": "You already have {max} videos waiting for review. Wait for an admin to review them."
   },
   "uploadApi": {
     "unauthenticated": "Not authenticated",

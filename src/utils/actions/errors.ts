@@ -14,7 +14,7 @@ import { resolveLocale } from '@/i18n/config'
 // already-translated, safe-to-show messages from raw database errors.
 export class ActionError extends Error {}
 
-export async function actionError(key: string) {
+export async function actionError(key: string, values?: Record<string, string | number>) {
   const t = await getTranslations({ locale: resolveLocale(), namespace: 'serverErrors' })
-  return new ActionError(t(key))
+  return new ActionError(t(key, values))
 }

@@ -1428,7 +1428,9 @@
     "oauthGrantNotFound": "Connexion introuvable.",
     "exportBusy": "Beaucoup d'exports sont en cours. Réessayez dans quelques minutes.",
     "seatLimitReached": "Ce journal n'a plus de place de contributeur ou d'admin disponible.",
-    "contributorCircleRequired": "Choisissez au moins un de vos cercles."
+    "contributorCircleRequired": "Choisissez au moins un de vos cercles.",
+    "tooManyPending": "Vous avez déjà {max} éléments en attente de validation. Attendez qu'un administrateur les examine.",
+    "tooManyPendingVideos": "Vous avez déjà {max} vidéos en attente de validation. Attendez qu'un administrateur les examine."
   },
   "uploadApi": {
     "unauthenticated": "Non authentifié",
