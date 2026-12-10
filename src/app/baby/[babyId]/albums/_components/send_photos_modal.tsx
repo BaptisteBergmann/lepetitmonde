@@ -196,7 +196,7 @@ export default function SendPhotosModal({
       : t('sending')
 
   return (
-    <Modal onClose={handleClose} title={<><Send className="h-4.5 w-4.5 text-primary" aria-hidden="true" />{t('title')}</>}>
+    <Modal onClose={handleClose} dismissible={!isPending} title={<><Send className="h-4.5 w-4.5 text-primary" aria-hidden="true" />{t('title')}</>}>
       <div className="p-5 flex-1 overflow-y-auto">
         <p className="text-sm text-landing-muted mb-3">{t('hint')}</p>
 
