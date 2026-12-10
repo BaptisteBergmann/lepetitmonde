@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-09
 
+- `ea9bb71` feat(admin): add photo review queue and hub card
 - `a0cf59e` fix(albums): keep the send dialog open while files are sending
 - `2100259` feat(albums): credit the sender of an approved photo
 - `888862c` feat(albums): let members send photos and videos for review
