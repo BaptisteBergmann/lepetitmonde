@@ -18,7 +18,9 @@ import { actionError } from './errors'
 import { sanitizeTakenAt } from '@utils/taken-at'
 import { hasUnsafePathSegment } from '@utils/storage-path'
 
-export type AlbumPhotoWithUrl = Tables<'album_photos'> & { url: string | null; thumbnailUrl: string | null }
+// submittedByName: first name of the member who sent the photo for review (credit line), null for
+// admin uploads, unknown names and photos whose sender deleted their account.
+export type AlbumPhotoWithUrl = Tables<'album_photos'> & { url: string | null; thumbnailUrl: string | null; submittedByName: string | null }
 export type AlbumWithDetails = Tables<'albums'> & {
   circleIds: string[]
   photos: AlbumPhotoWithUrl[]
@@ -40,9 +42,15 @@ function toStorageUrl(babyId: string, path: string) {
   return `/api/storage/${babyId}/${path.split('/').map(encodeURIComponent).join('/')}`
 }
 
-function toAlbumPhotoWithUrl(babyId: string, photo: Tables<'album_photos'>): AlbumPhotoWithUrl {
+// Embedded sender of a photo (see SUBMITTER_SELECT).
+type PhotoSubmitter = { submitter?: { first_name: string | null } | null }
+const SUBMITTER_SELECT = 'submitter:users!album_photos_submitted_by_fkey (first_name)'
+
+function toAlbumPhotoWithUrl(babyId: string, row: Tables<'album_photos'> & PhotoSubmitter): AlbumPhotoWithUrl {
+  const { submitter, ...photo } = row
   return {
     ...photo,
+    submittedByName: submitter?.first_name?.trim() || null,
     url: toStorageUrl(babyId, photo.storage_path),
     thumbnailUrl: photo.thumbnail_path ? toStorageUrl(babyId, photo.thumbnail_path) : null,
   }
@@ -430,7 +438,7 @@ async function withVisibility(babyId: string) {
 
 function toAlbumWithDetails(babyId: string, row: {
   albums_circles: { circle_id: string }[]
-  album_photos: Tables<'album_photos'>[]
+  album_photos: (Tables<'album_photos'> & PhotoSubmitter)[]
   [key: string]: unknown
 }): AlbumWithDetails {
   const { albums_circles, album_photos, ...album } = row
@@ -513,7 +521,7 @@ export async function getAllAlbumPhotos(babyId: string): Promise<AlbumPhotoWithA
 
   const { data, error } = await supabase
     .from('album_photos')
-    .select('*, albums (id, name, albums_circles (circle_id))')
+    .select(`*, ${SUBMITTER_SELECT}, albums (id, name, albums_circles (circle_id))`)
     .eq('baby_id', babyId)
     .order('created_at', { ascending: false })
 
@@ -544,7 +552,7 @@ export async function getAlbum(albumId: string, babyId: string): Promise<AlbumWi
 
   const { data, error } = await supabase
     .from('albums')
-    .select('*, albums_circles (circle_id), album_photos (*)')
+    .select(`*, albums_circles (circle_id), album_photos (*, ${SUBMITTER_SELECT})`)
     .eq('id', albumId)
     .eq('baby_id', babyId)
     .single()

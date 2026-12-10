@@ -1061,7 +1061,8 @@
       "moveError": "Something went wrong while moving the photo.",
       "circlesLabel": "Visible to",
       "circlesNone": "Admins only",
-      "deletePhoto": "Delete photo"
+      "deletePhoto": "Delete photo",
+      "photoBy": "Photo by {name}"
     },
     "share": {
       "title": "Share album",

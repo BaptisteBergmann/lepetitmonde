@@ -2,7 +2,7 @@
 
 import { useConfirm } from '@/components/confirm_provider'
 import { toast } from 'sonner'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Tables } from '@utils/supabase/database.types'
@@ -54,8 +54,15 @@ export default function AlbumDetailView({
   const [shareSelectionOpen, setShareSelectionOpen] = useState(false)
   const selection = usePhotoSelection()
   const tShare = useTranslations('albums.share')
+  const tInfo = useTranslations('albums.photoInfoForm')
   const [deletingAlbum, setDeletingAlbum] = useState(false)
   const [infoPhotoId, setInfoPhotoId] = useState<string | null>(null)
+
+  // Everyone who can see a photo sees who sent it.
+  const lightboxPhotos = useMemo(
+    () => album.photos.map((photo) => ({ ...photo, credit: photo.submittedByName ? tInfo('photoBy', { name: photo.submittedByName }) : null })),
+    [album.photos, tInfo],
+  )
 
   const infoPhoto = infoPhotoId ? album.photos.find((photo) => photo.id === infoPhotoId) ?? null : null
 
@@ -212,7 +219,7 @@ export default function AlbumDetailView({
 
       {lightboxIndex !== null && (
         <PhotoLightbox
-          photos={album.photos}
+          photos={lightboxPhotos}
           initialIndex={lightboxIndex}
           alt={album.name}
           onClose={() => setLightboxIndex(null)}

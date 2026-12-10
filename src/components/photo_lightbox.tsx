@@ -14,6 +14,8 @@ export type LightboxPhoto = {
   url: string | null
   thumbnailUrl: string | null
   mime_type?: string | null
+  // Already-localized caption shown under the photo (e.g. "Photo by Marie"), if any.
+  credit?: string | null
 }
 
 const SWIPE_THRESHOLD = 50
@@ -356,6 +358,10 @@ export default function PhotoLightbox({
               </>
             )}
           </div>
+
+          {photos[index]?.credit && (
+            <p className="shrink-0 px-4 pb-2 text-center text-sm text-white/80">{photos[index].credit}</p>
+          )}
 
           {photos.length > 1 && (
             <div className="flex justify-center gap-1.5 py-3 shrink-0">

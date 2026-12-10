@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Tables } from '@utils/supabase/database.types'
@@ -54,6 +54,13 @@ export default function AlbumsView({
   const selection = usePhotoSelection()
   const tShare = useTranslations('albums.share')
   const tSend = useTranslations('albums.send')
+  const tInfo = useTranslations('albums.photoInfoForm')
+
+  // Everyone who can see a photo sees who sent it.
+  const lightboxPhotos = useMemo(
+    () => allPhotos.map((photo) => ({ ...photo, credit: photo.submittedByName ? tInfo('photoBy', { name: photo.submittedByName }) : null })),
+    [allPhotos, tInfo],
+  )
 
   const infoPhoto = infoPhotoId ? allPhotos.find((photo) => photo.id === infoPhotoId) ?? null : null
 
@@ -233,7 +240,7 @@ export default function AlbumsView({
 
       {lightboxIndex !== null && (
         <PhotoLightbox
-          photos={allPhotos}
+          photos={lightboxPhotos}
           initialIndex={lightboxIndex}
           alt={t('tabAllPhotos')}
           onClose={() => setLightboxIndex(null)}

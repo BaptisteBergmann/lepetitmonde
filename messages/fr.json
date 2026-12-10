@@ -1061,7 +1061,8 @@
       "moveError": "Une erreur est survenue lors du déplacement de la photo.",
       "circlesLabel": "Visible par",
       "circlesNone": "Administrateurs uniquement",
-      "deletePhoto": "Supprimer la photo"
+      "deletePhoto": "Supprimer la photo",
+      "photoBy": "Photo de {name}"
     },
     "share": {
       "title": "Partager l'album",

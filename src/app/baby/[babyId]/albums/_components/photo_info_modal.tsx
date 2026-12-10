@@ -29,7 +29,7 @@ import { ALBUM_LIMITS } from '@utils/album-limits'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@components/ui/badge'
-import { Info, FileText, Film, Loader2, Trash2, Lock, Share2 } from 'lucide-react'
+import { Info, FileText, Film, Loader2, Trash2, Lock, Share2, UserRound } from 'lucide-react'
 import ShareModal from '@/components/share_modal'
 import { logger } from '@/utils/logger'
 
@@ -154,6 +154,13 @@ export default function PhotoInfoModal({
             </Badge>
           )}
         </div>
+
+        {photo.submittedByName && (
+          <p className="flex items-center gap-1.5 text-sm text-landing-muted">
+            <UserRound className="h-3.5 w-3.5" aria-hidden="true" />
+            {t('photoBy', { name: photo.submittedByName })}
+          </p>
+        )}
 
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={albumSelectId} className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
