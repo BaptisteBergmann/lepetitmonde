@@ -2508,6 +2508,7 @@ export type Database = {
         | "new_story_reaction"
         | "new_recap"
         | "new_photo_submission"
+        | "photo_submission_approved"
       reflux_severity: "small" | "medium" | "large"
       role: "admin" | "viewer" | "contributor"
     }
@@ -2675,6 +2676,7 @@ export const Constants = {
         "new_story_reaction",
         "new_recap",
         "new_photo_submission",
+        "photo_submission_approved",
       ],
       reflux_severity: ["small", "medium", "large"],
       role: ["admin", "viewer", "contributor"],

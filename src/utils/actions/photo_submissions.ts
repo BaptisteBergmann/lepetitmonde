@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { getTranslations } from 'next-intl/server'
 import { createClient } from '@utils/supabase/server'
 import { getAuthUser } from '@utils/supabase/auth'
 import { Tables } from '@utils/supabase/database.types'
@@ -12,7 +13,8 @@ import { sanitizeTakenAt } from '@utils/taken-at'
 import { hasUnsafePathSegment } from '@utils/storage-path'
 import { ALLOWED_IMAGE_CONTENT_TYPES, ALLOWED_VIDEO_CONTENT_TYPES } from '@utils/upload-content-types'
 import { logger } from '../logger'
-import { assertIsAdmin } from './access'
+import { assertIsAdmin, getBabyAdminIds } from './access'
+import { notifyUsers } from './notify'
 import { actionError } from './errors'
 import { removeStorageObjects } from './storage'
 
@@ -120,6 +122,16 @@ export async function submitPhotos(babyId: string, batchId: string, files: Submi
   if (!fits.total) throw await actionError('tooManyPending', { max: SUBMISSION_LIMITS.pendingPerUser })
   if (!fits.videos) throw await actionError('tooManyPendingVideos', { max: SUBMISSION_LIMITS.pendingVideosPerUser })
 
+  // Looked up before inserting, so this batch does not count as its own predecessor.
+  const { count: recentCount, error: recentError } = await supabase
+    .from('photo_submissions')
+    .select('id', { count: 'exact', head: true })
+    .eq('baby_id', babyId)
+    .eq('submitted_by', user.id)
+    .gte('created_at', new Date(Date.now() - SUBMISSION_LIMITS.notifyWindowMinutes * 60_000).toISOString())
+  if (recentError) contextLogger.warn(recentError, 'Could not check recent submissions, notifying anyway')
+  const sentRecently = (recentCount ?? 0) > 0
+
   const folder = `submissions/${user.id}/${batchId}`
   const rows = files.map((file) => ({
     baby_id: babyId,
@@ -158,6 +170,22 @@ export async function submitPhotos(babyId: string, batchId: string, files: Submi
 
   revalidatePath(`/baby/${babyId}/albums`)
   revalidatePath(`/baby/${babyId}/admin`, 'layout')
+
+  // One notification per batch, and none when this sender already pinged the admins a moment
+  // ago (a second batch right after the first would only be noise).
+  if (insertedHashes.size > 0 && !sentRecently) {
+    const { data: profile } = await supabase.from('users').select('first_name').eq('id', user.id).maybeSingle()
+    const adminIds = await getBabyAdminIds(babyId, user.id)
+    const t = await getTranslations('pushNotifications')
+    await notifyUsers(babyId, 'new_photo_submission', {
+      title: t('newPhotoSubmission.title'),
+      body: t('newPhotoSubmission.body', {
+        name: profile?.first_name?.trim() || t('newMember.unnamedFallback'),
+        count: insertedHashes.size,
+      }),
+      url: `/baby/${babyId}/admin/photos`,
+    }, adminIds)
+  }
 
   return { sent: insertedHashes.size, skipped: skipped.length }
 }
@@ -258,6 +286,14 @@ export async function approveSubmissions(babyId: string, ids: string[], albumId:
     await assertAlbumInBaby(albumId, babyId)
   }
 
+  // Who sent what, read before the move: the rows are gone from photo_submissions afterwards.
+  const { data: before, error: beforeError } = await supabase
+    .from('photo_submissions')
+    .select('id, submitted_by')
+    .eq('baby_id', babyId)
+    .in('id', validIds)
+  if (beforeError) { contextLogger.error(beforeError, 'Error reading submissions to approve'); throw beforeError }
+
   const { data, error } = await supabase.rpc('approve_photo_submissions', {
     p_baby_id: babyId,
     p_ids: validIds,
@@ -271,6 +307,8 @@ export async function approveSubmissions(babyId: string, ids: string[], albumId:
 
   revalidatePath(`/baby/${babyId}/albums`)
   revalidatePath(`/baby/${babyId}/admin`, 'layout')
+
+  if (approved > 0) await notifySendersOfApproval(babyId, before ?? [], validIds, contextLogger)
 
   return { approved, requested: validIds.length }
 }
@@ -300,4 +338,43 @@ export async function rejectSubmissions(babyId: string, ids: string[]) {
   revalidatePath(`/baby/${babyId}/admin`, 'layout')
 
   return { rejected: data.length, requested: validIds.length }
+}
+
+// One light push per sender per approve action ("3 of your photos were added"), deep-linking to
+// Albums. A row still in photo_submissions was not moved by this call (another admin's race, or
+// already handled), so it is not counted. Never throws: the approval already happened.
+async function notifySendersOfApproval(
+  babyId: string,
+  before: { id: string; submitted_by: string }[],
+  requestedIds: string[],
+  contextLogger: typeof logger,
+) {
+  try {
+    const supabase = await createClient()
+    const { data: stillPending, error } = await supabase
+      .from('photo_submissions')
+      .select('id')
+      .eq('baby_id', babyId)
+      .in('id', requestedIds)
+    if (error) { contextLogger.warn(error, 'Could not tell which submissions moved, no push sent'); return }
+
+    const pendingIds = new Set((stillPending ?? []).map((row) => row.id))
+    const perSender = new Map<string, number>()
+    for (const row of before) {
+      if (pendingIds.has(row.id)) continue
+      perSender.set(row.submitted_by, (perSender.get(row.submitted_by) ?? 0) + 1)
+    }
+
+    const { data: { user } } = await getAuthUser()
+    const t = await getTranslations('pushNotifications')
+    await Promise.all(Array.from(perSender).filter(([senderId]) => senderId !== user?.id).map(([senderId, count]) =>
+      notifyUsers(babyId, 'photo_submission_approved', {
+        title: t('photosApproved.title'),
+        body: t('photosApproved.body', { count }),
+        url: `/baby/${babyId}/albums`,
+      }, [senderId])
+    ))
+  } catch (err) {
+    contextLogger.error(err, 'Error notifying senders of approval')
+  }
 }

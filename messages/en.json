@@ -289,7 +289,9 @@
     "new_anecdote": "New anecdotes",
     "new_comment_reaction": "Reactions on your comments",
     "new_story_reaction": "Reactions on your stories",
-    "new_recap": "New recap"
+    "new_recap": "New recap",
+    "new_photo_submission": "New photos to review",
+    "photo_submission_approved": "Your photos were added"
   },
   "babyHub": {
     "eyebrow": "The journal of",
@@ -1353,6 +1355,14 @@
       "title": "Recap: {count, plural, one {# month} other {# months}}",
       "yearTitle": "Recap {year}",
       "body": "The recap is ready."
+    },
+    "newPhotoSubmission": {
+      "title": "New photos to review",
+      "body": "{name} sent {count, plural, one {# item} other {# items}}"
+    },
+    "photosApproved": {
+      "title": "Photos added",
+      "body": "{count, plural, one {# of your photos was added} other {# of your photos were added}}"
     }
   },
   "bugReport": {
