@@ -313,6 +313,7 @@ export async function updateStory(storyId: string, babyId: string, update: Story
   }
 
   revalidatePath(`/baby/${babyId}/feed`)
+  revalidatePath(`/baby/${babyId}/albums`)
 }
 
 // Not exported: a "use server" file may only export async functions (Server
@@ -496,6 +497,11 @@ export async function deleteStory(storyId: string, babyId: string) {
   if (fetchError) { contextLogger.error(fetchError, "Error fetching story before delete"); throw fetchError }
   await assertCanModify(viewer, story.created_by)
 
+  // Taking a story back also hides its Photos-page copy from the story's circles (it
+  // stays, admin-only). Only expiry keeps the copy visible to them.
+  const { error: forgetError } = await supabase.rpc('forget_story_photo_circles', { p_baby_id: babyId, p_story_id: storyId })
+  if (forgetError) { contextLogger.error(forgetError, "Error clearing story photo circles"); throw forgetError }
+
   const paths = story.thumbnail_path ? [story.media_path, story.thumbnail_path] : [story.media_path]
   await removeStorageObjects(babyId, paths)
 
@@ -510,7 +516,7 @@ export async function deleteStory(storyId: string, babyId: string) {
   contextLogger.info("Story deleted")
 
   // The story's Photos-page copy (source_story_id, ON DELETE SET NULL)
-  // deliberately survives this — see copyStoryPhotoToLibrary in albums-internal.ts.
+  // deliberately survives this, admin-only — see copyStoryPhotoToLibrary in albums-internal.ts.
   revalidatePath(`/baby/${babyId}/feed`)
   revalidatePath(`/baby/${babyId}/albums`)
 }

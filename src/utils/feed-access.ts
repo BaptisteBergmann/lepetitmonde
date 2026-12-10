@@ -207,9 +207,10 @@ export async function findVisibleAnecdote(
   return { viewer, anecdote: { id: data.id, circleIds } }
 }
 
-// True when an album_photos row of this baby owns the storage path and sits in
-// an album the viewer can see. Unsorted photos (album_id null) are admin-only,
-// so they never count here. Two .eq() queries rather than an .or() filter
+// True when an album_photos row of this baby owns the storage path and the
+// viewer can see it: through its album's circles, or for an unsorted photo
+// (album_id null) through the circles of the post/story it came from
+// (album_photos_circles, kept after a story is gone). Two .eq() queries rather than an .or() filter
 // string: camera filenames can hold commas/parentheses that break PostgREST's
 // unquoted `or` syntax.
 export async function canSeeAlbumPhotoPath(
@@ -223,14 +224,17 @@ export async function canSeeAlbumPhotoPath(
   for (const column of ['storage_path', 'thumbnail_path'] as const) {
     const { data, error } = await supabase
       .from('album_photos')
-      .select('album_id, albums (albums_circles (circle_id))')
+      .select('album_id, albums (albums_circles (circle_id)), album_photos_circles (circle_id)')
       .eq('baby_id', babyId)
       .eq(column, objectPath)
 
     if (error) { contextLogger.error(error, "Error checking album photo visibility"); return false }
 
     for (const row of data) {
-      if (!row.album_id) continue
+      if (!row.album_id) {
+        if (canSee(viewer, row.album_photos_circles.map((pc) => pc.circle_id))) return true
+        continue
+      }
       const album = Array.isArray(row.albums) ? row.albums[0] : row.albums
       if (!album) continue
       if (canSee(viewer, album.albums_circles.map((ac) => ac.circle_id))) return true
@@ -241,7 +245,8 @@ export async function canSeeAlbumPhotoPath(
 }
 
 // Visibility of a storage object for the media proxy. Admins see everything;
-// others need the owning post/story/anecdote, or an album they can see, to be
+// others need the owning post/story/anecdote, or the album photo row (album or
+// post/story circles, see canSeeAlbumPhotoPath), to be
 // visible. Missing and hidden are indistinguishable to the caller.
 export async function canViewStorageObject(
   babyId: string,

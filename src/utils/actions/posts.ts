@@ -279,6 +279,7 @@ export async function updatePost(postId: string, babyId: string, update: PostUpd
   }
 
   revalidatePath(`/baby/${babyId}/feed`)
+  revalidatePath(`/baby/${babyId}/albums`)
 }
 
 export async function attachPostPhotos(

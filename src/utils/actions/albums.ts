@@ -181,9 +181,9 @@ export async function attachAlbumPhotos(albumId: string, babyId: string, files: 
   revalidatePath(`/baby/${babyId}/albums/${albumId}`)
 }
 
-// Photos with no album yet ("unsorted") — visible only to admins, same as
-// an album with no circles assigned, until assignPhotoToAlbum below gives
-// them one (which also makes them subject to that album's circles).
+// Photos with no album yet ("unsorted") — visible only to admins (post/story
+// copies also to their source's circles, see album_photos_circles), until
+// assignPhotoToAlbum below gives them an album (whose circles then apply).
 export async function attachUnsortedPhotos(babyId: string, files: NewPhotoFile[]) {
   const supabase = await createClient()
   const contextLogger = logger.child({ function: attachUnsortedPhotos.name, babyId })
@@ -513,27 +513,31 @@ export async function getAlbumOptions(babyId: string): Promise<AlbumOption[]> {
 }
 
 // Queries album_photos directly (rather than flattening getAlbums) so
-// unsorted photos (album_id null) are included too — those are admin-only,
-// same as the "no circle assigned" rule for a photo's actual album.
+// unsorted photos (album_id null) are included too — admin-only, except
+// post/story copies, which follow their source's circles.
 export async function getAllAlbumPhotos(babyId: string): Promise<AlbumPhotoWithAlbum[]> {
   const contextLogger = logger.child({ function: getAllAlbumPhotos.name, babyId })
   const { supabase, isAdmin, userCircleIds } = await withVisibility(babyId)
 
   const { data, error } = await supabase
     .from('album_photos')
-    .select(`*, ${SUBMITTER_SELECT}, albums (id, name, albums_circles (circle_id))`)
+    .select(`*, ${SUBMITTER_SELECT}, albums (id, name, albums_circles (circle_id)), album_photos_circles (circle_id)`)
     .eq('baby_id', babyId)
     .order('created_at', { ascending: false })
 
   if (error) { contextLogger.error(error, "Error fetching all album photos"); return [] }
 
+  // A photo in an album follows the album's circles. An unsorted one follows the circles
+  // of the post or story it came from (album_photos_circles); none = admin-only.
   const visible = data.filter((row) => {
-    if (!row.albums) return isAdmin
-    return isAdmin || row.albums.albums_circles.some((ac: { circle_id: string }) => userCircleIds.has(ac.circle_id))
+    if (isAdmin) return true
+    const circles = row.albums ? row.albums.albums_circles : row.album_photos_circles
+    return circles.some((c: { circle_id: string }) => userCircleIds.has(c.circle_id))
   })
 
   const photos = visible.map((row) => {
-    const { albums, ...photo } = row
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { albums, album_photos_circles, ...photo } = row
     return {
       ...toAlbumPhotoWithUrl(babyId, photo),
       albumId: albums?.id ?? null,
