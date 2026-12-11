@@ -2,6 +2,10 @@
 
 Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
+## 2026-12-11
+
+- `f69ad90` fix(albums): treat expired story copies with circles as story photos
+
 ## 2026-12-10
 
 - `8142464` docs(plans): add photo circle labels plan, implemented
