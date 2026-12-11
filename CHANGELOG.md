@@ -4,6 +4,8 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-11
 
+- `6f2db5a` fix(albums): skip taken-back and edited stories in story circle backfill
+- `e5d97fe` feat(albums): backfill circles of expired story photos
 - `f69ad90` fix(albums): treat expired story copies with circles as story photos
 
 ## 2026-12-10
