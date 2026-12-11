@@ -558,7 +558,9 @@ export async function getAllAlbumPhotos(babyId: string): Promise<AlbumPhotoWithA
 
     let circleSource: PhotoCircleSource = 'none'
     if (albums) circleSource = 'album'
-    else if (ownCircleIds.length > 0) circleSource = photo.source_story_id ? 'story' : 'post'
+    // No source_post_id = a story copy, even once the story itself is gone (source_story_id
+    // is SET NULL on expiry) and only the album_photos_circles snapshot remains.
+    else if (ownCircleIds.length > 0) circleSource = photo.source_post_id ? 'post' : 'story'
 
     return {
       ...toAlbumPhotoWithUrl(babyId, photo),

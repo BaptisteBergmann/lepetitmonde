@@ -77,6 +77,10 @@ export default function PhotoInfoModal({
   const albumItems = { [UNSORTED]: t('unsortedOption'), ...Object.fromEntries(albums.map((album) => [album.id, album.name])) }
   const hasChanges = selectedAlbumId !== (currentAlbumId ?? UNSORTED)
 
+  // A story copy whose story expired has lost source_story_id (SET NULL) but kept its
+  // circle snapshot; sourceCircleIds is admin-only, so viewers just miss the badge then.
+  const isStoryCopy = !!photo.source_story_id || (!photo.source_post_id && circleInfo.sourceCircleIds.length > 0)
+
   // What the photo's visibility will be for the picked album: same rule as getAllAlbumPhotos.
   let shownCircleIds = circleInfo.circleIds
   let shownSource = circleInfo.circleSource
@@ -84,7 +88,7 @@ export default function PhotoInfoModal({
   if (hasChanges) {
     if (selectedAlbumId === UNSORTED) {
       shownCircleIds = circleInfo.sourceCircleIds
-      shownSource = shownCircleIds.length === 0 ? 'none' : photo.source_story_id ? 'story' : 'post'
+      shownSource = shownCircleIds.length === 0 ? 'none' : photo.source_post_id ? 'post' : 'story'
     } else {
       const picked = albums.find((album) => album.id === selectedAlbumId)
       shownCircleIds = picked?.circleIds ?? []
@@ -178,7 +182,7 @@ export default function PhotoInfoModal({
               {t('sourcePost')}
             </Badge>
           )}
-          {photo.source_story_id && (
+          {isStoryCopy && (
             <Badge variant="secondary" className="gap-1">
               <Film className="h-3 w-3" />
               {t('sourceStory')}
