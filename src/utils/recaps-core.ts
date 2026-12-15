@@ -7,8 +7,6 @@
 // contents computed when a page is viewed, per viewer (see recaps-content.ts).
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { getTranslations } from 'next-intl/server'
-import { resolveLocale } from '@/i18n/config'
 import { createAdminClient } from '@utils/supabase/admin'
 import { createClient } from '@utils/supabase/server'
 import { getAuthUser } from '@utils/supabase/auth'
@@ -17,17 +15,13 @@ import { createTtlCache } from '@utils/cache/ttl-cache'
 import { getRequestTimeZone } from '@utils/care-timezone'
 import { todayInZone } from '@utils/care-time'
 import { hasFeature } from '@utils/plan-limits'
-import { notifyUsers } from '@utils/actions/notify'
 import { logger } from '@utils/logger'
-import { getMemberAccess, getVisibleUserIdsWith } from '@utils/member-access'
-import { canUse } from '@utils/digest-core'
+import { getMemberAccess } from '@utils/member-access'
 import {
   MIN_YEAR_PHOTOS,
   dueMonths,
   dueYear,
-  isFresh,
   monthPeriod,
-  recapPath,
   yearPeriod,
 } from '@utils/recap-periods'
 
@@ -52,40 +46,6 @@ async function yearHasEnoughPhotos(supabase: SupabaseClient, babyId: string, sta
   return (count ?? 0) >= MIN_YEAR_PHOTOS
 }
 
-// Circles of the posts that carry a photo in the period, so only the people who will see
-// at least one photo get the notification. Null when the period has no photo post.
-async function photoCircleIds(supabase: SupabaseClient, babyId: string, start: string, end: string) {
-  const { data, error } = await supabase
-    .from('posts')
-    .select('id, posts_circles (circle_id), post_photos (id, mime_type)')
-    .eq('baby_id', babyId)
-    .gte('taken_at', start)
-    .lt('taken_at', end)
-    .limit(2000)
-  if (error) throw error
-
-  // Videos never appear in a recap, so a post with only a video doesn't widen the audience.
-  const withPhotos = data.filter((post) => post.post_photos.some((photo) => !photo.mime_type?.startsWith('video/')))
-  if (withPhotos.length === 0) return null
-  return Array.from(new Set(withPhotos.flatMap((post) => post.posts_circles.map((pc) => pc.circle_id as string))))
-}
-
-async function notifyRecap(supabase: SupabaseClient, babyId: string, row: RecapRow) {
-  const circleIds = await photoCircleIds(supabase, babyId, row.period_start, row.period_end)
-  if (!circleIds) return
-
-  // The recap page needs the feed page, so someone without it gets no push to a 404-ish page.
-  const visible = await getVisibleUserIdsWith(supabase, babyId, circleIds)
-  const allowed = await Promise.all(visible.map((id) => canUse(supabase, id, babyId, 'feed')))
-  const recipients = visible.filter((_, i) => allowed[i])
-  // notifyUsers already prefixes the baby name for people who follow several babies.
-  const t = await getTranslations({ locale: resolveLocale(), namespace: 'pushNotifications.newRecap' })
-  const title = row.kind === 'year'
-    ? t('yearTitle', { year: Number(row.period_end.slice(0, 4)) - 1 })
-    : t('title', { count: row.month_index ?? 0 })
-  await notifyUsers(babyId, 'new_recap', { title, body: t('body'), url: recapPath(babyId, row) }, recipients)
-}
-
 // Inserts the recaps that are due and don't exist yet, as the calling admin (RLS applies).
 // Best effort and silent on failure: the page that triggered it must never break.
 //
@@ -93,8 +53,7 @@ async function notifyRecap(supabase: SupabaseClient, babyId: string, row: RecapR
 // inserted (the column is not granted to `authenticated`, so an admin can't unlock the
 // paywall via PostgREST), and moving the dates of a monthly recap after a birth date change.
 //
-// Notifies only for rows this call really inserted (a unique violation is skipped), so concurrent visits can't double-notify. Rows made by the first run for an
-// existing baby (backfill) are silent unless due within the last 7 days.
+// No notification is sent: recaps surface through the feed card and the recaps page.
 export async function ensureDueRecaps(supabase: SupabaseClient, userId: string, babyId: string, tz: string): Promise<number> {
   const contextLogger = logger.child({ function: ensureDueRecaps.name, babyId })
   try {
@@ -115,7 +74,7 @@ export async function ensureDueRecaps(supabase: SupabaseClient, userId: string, 
       row.kind === 'year' ? `y${row.period_end}` : `m${row.month_index}`
     const have = new Set(existing.data.map(identity))
 
-    // Birth date corrected: existing monthly rows follow the new dates, silently (no new notification).
+    // Birth date corrected: existing monthly rows follow the new dates.
     if (birth) {
       const drifted = existing.data.filter((row) => {
         if (row.kind !== 'month' || !row.month_index) return false
@@ -158,8 +117,7 @@ export async function ensureDueRecaps(supabase: SupabaseClient, userId: string, 
     if (missing.length === 0) return 0
 
     // One insert per row: the identity indexes are partial, which PostgREST can't target
-    // with ON CONFLICT. A unique violation means another visit got there first: skip it,
-    // so only rows really inserted here notify.
+    // with ON CONFLICT. A unique violation means another visit got there first: skip it.
     const inserted: RecapRow[] = []
     for (const row of missing) {
       const { data, error } = await supabase
@@ -190,19 +148,7 @@ export async function ensureDueRecaps(supabase: SupabaseClient, userId: string, 
       if (updateError) contextLogger.error(updateError, "Error setting full access on recaps")
     }
 
-    // Billing on: only full-plan families hear about the yearly recap (the others just see the feed card).
-    const toNotify = (inserted as RecapRow[]).filter((row) => isFresh(row, today) && (row.kind !== 'year' || yearFull))
-    if (toNotify.length > 0) {
-      for (const row of toNotify) {
-        try {
-          await notifyRecap(supabase, babyId, row)
-        } catch (err) {
-          contextLogger.error({ err, recapId: row.id }, "Error notifying about recap")
-        }
-      }
-    }
-
-    contextLogger.info({ inserted: inserted.length, notified: toNotify.length }, "Recaps generated")
+    contextLogger.info({ inserted: inserted.length }, "Recaps generated")
     return inserted.length
   } catch (err) {
     contextLogger.error(err, "Error generating recaps")

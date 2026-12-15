@@ -289,7 +289,6 @@
     "new_anecdote": "Nouvelles anecdotes",
     "new_comment_reaction": "Réactions sur vos commentaires",
     "new_story_reaction": "Réactions sur vos stories",
-    "new_recap": "Nouveau récap",
     "new_photo_submission": "Nouvelles photos à valider",
     "photo_submission_approved": "Vos photos ont été ajoutées"
   },
@@ -1431,11 +1430,6 @@
     "bugFixed": {
       "title": "Le petit monde",
       "body": "Le bug que vous avez signalé a été corrigé. Merci pour votre signalement !"
-    },
-    "newRecap": {
-      "title": "Récap : {count} mois",
-      "yearTitle": "Récap {year}",
-      "body": "Le récap est prêt."
     },
     "newPhotoSubmission": {
       "title": "Nouvelles photos à valider",
