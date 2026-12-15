@@ -2,6 +2,10 @@
 
 Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
+## 2026-12-15
+
+- `30e6f66` feat(recaps): stop sending the new recap notification
+
 ## 2026-12-11
 
 - `8f38fe5` feat(albums): backfill circles of two widened story photos
