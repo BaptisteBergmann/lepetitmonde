@@ -2,6 +2,10 @@
 
 Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
+## 2026-12-17
+
+- `5fe9736` docs(i18n): mention photos and videos in albums description
+
 ## 2026-12-15
 
 - `30e6f66` feat(recaps): stop sending the new recap notification
