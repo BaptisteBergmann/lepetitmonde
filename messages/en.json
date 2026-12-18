@@ -1053,7 +1053,7 @@
       "editTitle": "Edit album",
       "nameLabel": "Album name",
       "namePlaceholder": "e.g. Grandma's visit",
-      "photosLabel": "Photos",
+      "photosLabel": "Photos and videos",
       "visibleByLabel": "Visible to",
       "visibleByPlaceholder": "Hidden (no circle)",
       "visibleByHint": "No circle selected = hidden album, visible to admins only.",
@@ -1071,8 +1071,8 @@
       "albumCreatedNotice": "The album was created. Retry the failed uploads, or close to keep it with the photos already added."
     },
     "addPhotosForm": {
-      "title": "Add photos",
-      "photosLabel": "Photos",
+      "title": "Add photos and videos",
+      "photosLabel": "Photos and videos",
       "cancel": "Cancel",
       "uploading": "Uploading...",
       "upload": "Add",

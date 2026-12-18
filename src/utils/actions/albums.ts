@@ -12,7 +12,7 @@ import { nextUnsortedPosition, assertAlbumInBaby } from '@utils/albums-internal'
 import { assertCirclesInBaby } from '@utils/feed-access'
 import { normalizeText } from '@utils/feed-validation'
 import { ALBUM_LIMITS } from '@utils/album-limits'
-import { ALLOWED_IMAGE_CONTENT_TYPES } from '@utils/upload-content-types'
+import { ALLOWED_IMAGE_CONTENT_TYPES, ALLOWED_VIDEO_CONTENT_TYPES } from '@utils/upload-content-types'
 import { logger } from '../logger'
 import { actionError } from './errors'
 import { sanitizeTakenAt } from '@utils/taken-at'
@@ -133,7 +133,7 @@ type NewPhotoFile = { filename: string; mimeType: string; thumbnailFilename?: st
 
 async function assertValidNewFiles(files: NewPhotoFile[]) {
   if (files.length > ALBUM_LIMITS.filesPerUpload) throw await actionError('tooManyFiles')
-  if (files.some(({ mimeType }) => !ALLOWED_IMAGE_CONTENT_TYPES.has(mimeType))) throw await actionError('invalidFileType')
+  if (files.some(({ mimeType }) => !ALLOWED_IMAGE_CONTENT_TYPES.has(mimeType) && !ALLOWED_VIDEO_CONTENT_TYPES.has(mimeType))) throw await actionError('invalidFileType')
 }
 
 // Shared by attachAlbumPhotos and attachUnsortedPhotos: inserts rows appended

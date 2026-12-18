@@ -9,6 +9,8 @@ import { Dropzone, DropzoneContent, DropzoneEmptyState } from '@/components/drop
 import { useSupabaseUpload } from '@utils/actions/use-supabase-upload'
 import { attachAlbumPhotos, attachUnsortedPhotos } from '@utils/actions/albums'
 import { ALBUM_LIMITS } from '@utils/album-limits'
+import { MAX_VIDEO_UPLOAD_BYTES } from '@utils/upload-content-types'
+import { uploadVideoThumbnail, useImageSizeValidator } from './album_media'
 import { Button } from '@/components/ui/button'
 import { Loader2, Plus } from 'lucide-react'
 import { logger } from '@/utils/logger'
@@ -28,14 +30,17 @@ export default function AddPhotosModal({
   const t = useTranslations('albums.addPhotosForm')
   const [isPending, setIsPending] = useState(false)
 
+  const imageSizeValidator = useImageSizeValidator()
+
   const uploadPath = albumId ? `albums/${albumId}` : `photos/${babyId}`
 
   const upload = useSupabaseUpload({
     bucketName: babyId,
     path: uploadPath,
     maxFiles: ALBUM_LIMITS.filesPerUpload,
-    maxFileSize: 50 * 1024 * 1024,
-    allowedMimeTypes: ['image/*'],
+    maxFileSize: MAX_VIDEO_UPLOAD_BYTES,
+    allowedMimeTypes: ['image/*', 'video/*'],
+    validator: imageSizeValidator,
   })
 
   // Files already attached stay recorded so a retry only sends the rest.
@@ -60,14 +65,16 @@ export default function AddPhotosModal({
       const successFiles = upload.files.filter((f) => successNames.has(f.name) && !attachedNames.has(f.name))
       const failedCount = upload.files.filter((f) => !successNames.has(f.name)).length
 
-      // Thumbnails are generated server-side in /api/upload (from the actual
-      // stored bytes, post any HEIC→JPEG conversion), not here — see
-      // .claude/plans/albums-performance.md.
-      const uploadedFiles = successFiles.map((f) => ({
-        filename: finalNames[f.name] ?? f.name,
-        mimeType: finalContentTypes[f.name] ?? (f.type || 'application/octet-stream'),
-        thumbnailFilename: finalThumbnails[f.name],
-        takenAt: finalTakenAt[f.name],
+      // Image thumbnails are generated server-side in /api/upload (from the
+      // actual stored bytes, post any HEIC→JPEG conversion) — see
+      // .claude/plans/albums-performance.md. Video posters are captured here.
+      const uploadedFiles = await Promise.all(successFiles.map(async (f) => {
+        const filename = finalNames[f.name] ?? f.name
+        const mimeType = finalContentTypes[f.name] ?? (f.type || 'application/octet-stream')
+        const thumbnailFilename = mimeType.startsWith('video/')
+          ? await uploadVideoThumbnail(babyId, uploadPath, f, filename)
+          : finalThumbnails[f.name]
+        return { filename, mimeType, thumbnailFilename, takenAt: finalTakenAt[f.name] }
       }))
 
       if (uploadedFiles.length > 0) {

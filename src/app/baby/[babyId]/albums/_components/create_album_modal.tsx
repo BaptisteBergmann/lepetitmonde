@@ -11,6 +11,8 @@ import { useSupabaseUpload } from '@utils/actions/use-supabase-upload'
 import { createAlbum, attachAlbumPhotos } from '@utils/actions/albums'
 import { Tables } from '@utils/supabase/database.types'
 import { ALBUM_LIMITS } from '@utils/album-limits'
+import { MAX_VIDEO_UPLOAD_BYTES } from '@utils/upload-content-types'
+import { uploadVideoThumbnail, useImageSizeValidator } from './album_media'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Loader2, Images } from 'lucide-react'
@@ -37,12 +39,15 @@ export default function CreateAlbumModal({
   const [circleIds, setCircleIds] = useState<string[]>([])
   const [isPending, setIsPending] = useState(false)
 
+  const imageSizeValidator = useImageSizeValidator()
+
   const upload = useSupabaseUpload({
     bucketName: babyId,
     path: `albums/${albumId}`,
     maxFiles: ALBUM_LIMITS.filesPerUpload,
-    maxFileSize: 50 * 1024 * 1024,
-    allowedMimeTypes: ['image/*'],
+    maxFileSize: MAX_VIDEO_UPLOAD_BYTES,
+    allowedMimeTypes: ['image/*', 'video/*'],
+    validator: imageSizeValidator,
   })
 
   // Tracked separately so a retry resumes where the last attempt stopped
@@ -75,14 +80,16 @@ export default function CreateAlbumModal({
         const successFiles = upload.files.filter((f) => successNames.has(f.name) && !attachedNames.has(f.name))
         failedCount = upload.files.filter((f) => !successNames.has(f.name)).length
 
-        // Thumbnails are generated server-side in /api/upload (from the actual
-        // stored bytes, post any HEIC→JPEG conversion), not here — see
-        // .claude/plans/albums-performance.md.
-        const uploadedFiles = successFiles.map((f) => ({
-          filename: finalNames[f.name] ?? f.name,
-          mimeType: finalContentTypes[f.name] ?? (f.type || 'application/octet-stream'),
-          thumbnailFilename: finalThumbnails[f.name],
-          takenAt: finalTakenAt[f.name],
+        // Image thumbnails are generated server-side in /api/upload (from the
+        // actual stored bytes, post any HEIC→JPEG conversion) — see
+        // .claude/plans/albums-performance.md. Video posters are captured here.
+        const uploadedFiles = await Promise.all(successFiles.map(async (f) => {
+          const filename = finalNames[f.name] ?? f.name
+          const mimeType = finalContentTypes[f.name] ?? (f.type || 'application/octet-stream')
+          const thumbnailFilename = mimeType.startsWith('video/')
+            ? await uploadVideoThumbnail(babyId, `albums/${albumId}`, f, filename)
+            : finalThumbnails[f.name]
+          return { filename, mimeType, thumbnailFilename, takenAt: finalTakenAt[f.name] }
         }))
 
         if (uploadedFiles.length > 0) {

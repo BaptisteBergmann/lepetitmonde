@@ -1053,7 +1053,7 @@
       "editTitle": "Modifier l'album",
       "nameLabel": "Nom de l'album",
       "namePlaceholder": "Ex. Visite de Mamie",
-      "photosLabel": "Photos",
+      "photosLabel": "Photos et vidéos",
       "visibleByLabel": "Visible par",
       "visibleByPlaceholder": "Masqué (aucun cercle)",
       "visibleByHint": "Aucun cercle sélectionné = album masqué, visible uniquement par les administrateurs.",
@@ -1071,8 +1071,8 @@
       "albumCreatedNotice": "L'album a été créé. Réessayez les envois, ou fermez pour le garder avec les photos déjà ajoutées."
     },
     "addPhotosForm": {
-      "title": "Ajouter des photos",
-      "photosLabel": "Photos",
+      "title": "Ajouter des photos et des vidéos",
+      "photosLabel": "Photos et vidéos",
       "cancel": "Annuler",
       "uploading": "Envoi...",
       "upload": "Ajouter",

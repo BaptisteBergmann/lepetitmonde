@@ -170,11 +170,13 @@ const SUBMISSION_PATH_RE = new RegExp(`^submissions/(${UUID})/${UUID}/(thumbnail
 
 function isAllowedUploadPath(path: string, bucketName: string) {
   if (OWNED_PATH_RE.test(path) || SUBMISSION_PATH_RE.test(path)) return true
+  // photos/<babyId>/<file>, or photos/<babyId>/thumbnails/<file> for a video poster
+  // captured in the browser (image thumbnails are written by this route itself).
   const segments = path.split('/')
-  return segments.length === 3
-    && segments[0] === 'photos'
+  const isFile = (segment: string) => new RegExp(`^${FILE_SEGMENT}$`).test(segment)
+  return segments[0] === 'photos'
     && segments[1] === bucketName
-    && new RegExp(`^${FILE_SEGMENT}$`).test(segments[2])
+    && (segments.length === 3 ? isFile(segments[2]) : segments.length === 4 && segments[2] === 'thumbnails' && isFile(segments[3]))
 }
 
 // Contributors: `posts/<id>/...` needs the post to exist, in this baby, created by them (the
