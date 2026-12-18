@@ -4,6 +4,7 @@ Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
 ## 2026-12-17
 
+- `c39d8a6` docs(albums): document direct video uploads and poster fallback
 - `042414e` fix(albums): show a placeholder and play badge for videos without a poster
 - `b58738b` feat(albums): let admins add videos via add and create album modals
 - `5fe9736` docs(i18n): mention photos and videos in albums description
