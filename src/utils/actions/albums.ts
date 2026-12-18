@@ -465,7 +465,8 @@ function toAlbumWithDetails(babyId: string, isAdmin: boolean, row: {
     ...(album as Tables<'albums'>),
     circleIds: albums_circles.map((ac) => ac.circle_id),
     photos,
-    coverUrl: photos[0]?.thumbnailUrl ?? photos[0]?.url ?? null,
+    // A video without a poster has no image to show: the card falls back to its icon.
+    coverUrl: photos[0]?.thumbnailUrl ?? (photos[0]?.mime_type?.startsWith('video/') ? null : photos[0]?.url) ?? null,
   }
 }
 
@@ -477,7 +478,7 @@ export async function getAlbums(babyId: string): Promise<AlbumSummary[]> {
 
   const { data, error } = await supabase
     .from('albums')
-    .select('*, albums_circles (circle_id), photo_count:album_photos(count), cover:album_photos(storage_path, thumbnail_path)')
+    .select('*, albums_circles (circle_id), photo_count:album_photos(count), cover:album_photos(storage_path, thumbnail_path, mime_type)')
     .eq('baby_id', babyId)
     .order('created_at', { ascending: false })
     .order('position', { referencedTable: 'cover', ascending: true })
@@ -494,7 +495,9 @@ export async function getAlbums(babyId: string): Promise<AlbumSummary[]> {
       return {
         ...(album as Tables<'albums'>),
         circleIds: albums_circles.map((ac: { circle_id: string }) => ac.circle_id),
-        coverUrl: firstPhoto ? toStorageUrl(babyId, firstPhoto.thumbnail_path ?? firstPhoto.storage_path) : null,
+        coverUrl: firstPhoto?.thumbnail_path
+          ? toStorageUrl(babyId, firstPhoto.thumbnail_path)
+          : firstPhoto && !firstPhoto.mime_type?.startsWith('video/') ? toStorageUrl(babyId, firstPhoto.storage_path) : null,
         photoCount: photo_count[0]?.count ?? 0,
       }
     })

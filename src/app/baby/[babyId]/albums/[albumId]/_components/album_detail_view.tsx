@@ -1,5 +1,6 @@
 'use client'
 
+import { AlbumTileMedia } from '@/app/baby/[babyId]/albums/_components/album_tile_media'
 import { useConfirm } from '@/components/confirm_provider'
 import { toast } from 'sonner'
 import { useMemo, useState } from 'react'
@@ -166,16 +167,7 @@ export default function AlbumDetailView({
                 aria-label={tA11y('photoNOfM', { n: index + 1, total: album.photos.length })}
                 className="absolute inset-0 cursor-pointer outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
               >
-                {(photo.thumbnailUrl ?? photo.url) && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={photo.thumbnailUrl ?? photo.url ?? undefined}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover contain-paint"
-                  />
-                )}
+                <AlbumTileMedia url={photo.url} thumbnailUrl={photo.thumbnailUrl} mimeType={photo.mime_type} />
                 {selection.selecting && (
                   <span
                     aria-hidden="true"

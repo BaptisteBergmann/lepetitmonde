@@ -1042,6 +1042,7 @@
     "adminOnly": "Admins only",
     "photoCount": "{count, plural, =0 {No photos} one {# photo} other {# photos}}",
     "addPhotos": "Add photos",
+    "videoLabel": "Video",
     "photoInfo": "Photo info",
     "backToAlbums": "Back to albums",
     "deleteAlbumConfirm": "Delete this album and all its photos? This action can't be undone.",

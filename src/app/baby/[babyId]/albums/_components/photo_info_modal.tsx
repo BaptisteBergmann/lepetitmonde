@@ -163,7 +163,7 @@ export default function PhotoInfoModal({
     <>
     <Modal onClose={onClose} title={<><Info className="h-4.5 w-4.5 text-primary" />{t('title')}</>}>
       <div className="p-5 space-y-4 flex-1 overflow-y-auto">
-        {(photo.thumbnailUrl ?? photo.url) && (
+        {(photo.thumbnailUrl ?? (photo.mime_type?.startsWith('video/') ? null : photo.url)) && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={photo.thumbnailUrl ?? photo.url ?? undefined}
