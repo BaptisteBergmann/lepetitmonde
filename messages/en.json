@@ -345,6 +345,8 @@
       "newTitle": "New post",
       "editTitle": "Edit post",
       "photosVideosLabel": "Photos / videos",
+      "addMediaLabel": "Add photos / videos",
+      "editUploadsFailed": "{count, plural, one {# file} other {# files}} failed to upload. Nothing was saved yet. Save again to retry.",
       "captionLabel": "Caption (optional)",
       "photoDateLabel": "Date of the memory",
       "visibleByLabel": "Visible to",

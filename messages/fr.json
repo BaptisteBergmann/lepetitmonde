@@ -345,6 +345,8 @@
       "newTitle": "Nouvelle publication",
       "editTitle": "Modifier la publication",
       "photosVideosLabel": "Photos / vidéos",
+      "addMediaLabel": "Ajouter des photos / vidéos",
+      "editUploadsFailed": "{count, plural, one {# fichier n'a pas pu être envoyé} other {# fichiers n'ont pas pu être envoyés}}. Rien n'a encore été enregistré. Enregistrez à nouveau pour réessayer.",
       "captionLabel": "Légende (facultative)",
       "photoDateLabel": "Date du souvenir",
       "visibleByLabel": "Visible par",

@@ -3,10 +3,13 @@
 import { CirclePicker } from '@/components/circle_picker'
 import { Modal } from '@/components/modal'
 import { toast } from 'sonner'
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { updatePost, PostWithDetails } from '@utils/actions/posts'
+import { Dropzone, DropzoneContent, DropzoneEmptyState } from '@/components/dropzone'
+import { useSupabaseUpload } from '@utils/actions/use-supabase-upload'
+import { MAX_VIDEO_UPLOAD_BYTES } from '@utils/upload-content-types'
+import { attachPostPhotos, updatePost, PostWithDetails } from '@utils/actions/posts'
 import { createPoll, updatePoll, deletePoll } from '@utils/actions/polls'
 import { Tables } from '@utils/supabase/database.types'
 import { Button } from '@/components/ui/button'
@@ -15,8 +18,10 @@ import { Loader2, Pencil, X, BarChart3, Plus } from 'lucide-react'
 import { format, parseISO } from 'date-fns'
 import { FEED_LIMITS } from '@utils/feed-limits'
 import { logger } from '@/utils/logger'
+import { uploadVideoThumbnail, useImageSizeValidator } from '../../albums/_components/album_media'
 
 type Circle = Tables<'circles'>
+type UploadedMedia = Parameters<typeof attachPostPhotos>[2][number]
 
 export default function EditPostModal({
   babyId,
@@ -46,6 +51,24 @@ export default function EditPostModal({
   const [circleIds, setCircleIds] = useState<string[]>(post.circle_ids)
   const [isPending, setIsPending] = useState(false)
 
+  const uploadFolder = `posts/${post.id}`
+  // The post's folder already holds its first photos: a prefix per opened
+  // modal keeps a second `image.jpg` from clashing with them.
+  const [filePrefix] = useState(() => `${crypto.randomUUID().slice(0, 8)}-`)
+  const validator = useImageSizeValidator()
+  const upload = useSupabaseUpload({
+    bucketName: babyId,
+    path: uploadFolder,
+    filePrefix,
+    maxFiles: 10,
+    maxFileSize: MAX_VIDEO_UPLOAD_BYTES,
+    allowedMimeTypes: ['image/*', 'video/*'],
+    validator,
+  })
+  // Uploaded files by original name, kept so a retry after a failed save
+  // doesn't upload a video's poster a second time.
+  const uploadedMedia = useRef(new Map<string, UploadedMedia>())
+
   // The poll already came with the post; updatePoll still refuses edits
   // server-side once votes exist, so a slightly stale vote count is safe.
   const existingPollId = post.poll?.id ?? null
@@ -57,10 +80,47 @@ export default function EditPostModal({
   const validPollOptionsCount = pollOptions.filter((option) => option.trim()).length
   const pollValid = !pollEnabled || (pollQuestion.trim().length > 0 && validPollOptionsCount >= 2)
 
+  // Uploads what isn't uploaded yet. Returns null if any file failed; the
+  // Dropzone then shows the per-file errors.
+  const uploadMedia = async (): Promise<UploadedMedia[] | null> => {
+    if (upload.files.length === 0) return []
+    const uploaded = await upload.onUpload()
+    const names = { ...upload.finalNames, ...uploaded.names }
+    const thumbnails = { ...upload.finalThumbnails, ...uploaded.thumbnails }
+    const contentTypes = { ...upload.finalContentTypes, ...uploaded.contentTypes }
+
+    const failedCount = upload.files.filter((file) => !names[file.name]).length
+    if (failedCount > 0) {
+      toast.error(t('editUploadsFailed', { count: failedCount }))
+      return null
+    }
+
+    return Promise.all(upload.files.map(async (file) => {
+      const known = uploadedMedia.current.get(file.name)
+      if (known) return known
+      const filename = names[file.name]
+      const mimeType = contentTypes[file.name] ?? file.type
+      const thumbnailFilename = mimeType.startsWith('video/')
+        ? await uploadVideoThumbnail(babyId, uploadFolder, file, filename)
+        : thumbnails[file.name]
+      const media = { filename, mimeType, thumbnailFilename }
+      uploadedMedia.current.set(file.name, media)
+      return media
+    }))
+  }
+
   const handleConfirm = async () => {
+    if (isPending) return
     setIsPending(true)
     try {
+      // Files go to storage first, so a failed upload leaves the post as it was.
+      const media = await uploadMedia()
+      if (!media) return
+
+      // Circles are saved before the photos are attached: someone losing
+      // access in this same edit must never see the new ones.
       await updatePost(post.id, babyId, { taken_at: takenAt, caption: caption || null }, circleIds)
+      if (media.length > 0) await attachPostPhotos(post.id, babyId, media)
 
       if (pollEnabled && pollValid) {
         if (existingPollId) {
@@ -82,6 +142,15 @@ export default function EditPostModal({
     }
   }
 
+  // The Dropzone caps each drop, not the total.
+  const hasFileErrors = upload.files.length > upload.maxFiles || upload.files.some((file) => file.errors.length !== 0)
+  const progress = upload.uploadProgress
+  const pendingLabel = progress && progress.total > 1
+    ? t('uploadProgress', { current: Math.min(progress.done + 1, progress.total), total: progress.total })
+    : progress && progress.total === 1
+      ? t('uploadingOne')
+      : t('saving')
+
   const updatePollOption = (index: number, value: string) => {
     setPollOptions((options) => options.map((option, i) => (i === index ? value : option)))
   }
@@ -95,9 +164,21 @@ export default function EditPostModal({
   }
 
   return (
-    <Modal onClose={onClose} title={<><Pencil className="h-4.5 w-4.5 text-primary" />{t('editTitle')}</>}>
+    <Modal dismissible={!isPending} onClose={onClose} title={<><Pencil className="h-4.5 w-4.5 text-primary" />{t('editTitle')}</>}>
       <div className="p-5 space-y-4 flex-1 overflow-y-auto">
 
+        <div className="flex flex-col gap-1.5">
+          <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            {t('addMediaLabel')}
+          </Label>
+          <Dropzone {...upload} disabled={isPending}>
+            <DropzoneEmptyState />
+            <DropzoneContent />
+          </Dropzone>
+        </div>
+
+        {/* Changes made while the files upload would not be saved. */}
+        <fieldset disabled={isPending} className="min-w-0 space-y-4 disabled:opacity-60">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={captionId} className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             {t('captionLabel')}
@@ -134,6 +215,7 @@ export default function EditPostModal({
             circles={circles}
             audienceCounts={circleMemberCounts}
             id={visibleId}
+            disabled={isPending}
             value={circleIds}
             onChange={setCircleIds}
             placeholder={t('visibleByPlaceholder')}
@@ -209,26 +291,31 @@ export default function EditPostModal({
             </div>
           )}
         </div>
+        </fieldset>
 
       </div>
 
       <div className="border-t border-landing-border bg-landing-background flex justify-end gap-2 items-center px-5 py-3.5">
+        {/* Button label changes aren't reliably announced; mirror the phase here. */}
+        <span role="status" aria-live="polite" className="sr-only">{isPending ? pendingLabel : ''}</span>
         <Button
           variant="outline"
           className="rounded-2xl cursor-pointer"
+          disabled={isPending}
           onClick={onClose}
         >
           {t('cancel')}
         </Button>
         <Button
-          disabled={!takenAt || !pollValid || isPending || (requireCircle && circleIds.length === 0)}
-          className="rounded-2xl cursor-pointer"
+          disabled={!takenAt || hasFileErrors || !pollValid || (requireCircle && circleIds.length === 0)}
+          aria-disabled={isPending || undefined}
+          className="rounded-2xl cursor-pointer aria-disabled:cursor-wait"
           onClick={handleConfirm}
         >
           {isPending ? (
             <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span>{t('saving')}</span>
+              <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
+              <span>{pendingLabel}</span>
             </>
           ) : (
             <span>{t('save')}</span>

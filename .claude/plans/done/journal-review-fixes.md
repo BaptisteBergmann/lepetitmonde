@@ -13,7 +13,7 @@ Fix the issues a code review of current `main` found on the Journal page (`/baby
 
 ## User decisions (recorded)
 - New posts and stories keep **"no circle" (admin-only)** as the default visibility. Do not change it.
-- The edit post modal **intentionally cannot add or remove photos**. Do not add that.
+- The edit post modal **intentionally cannot add or remove photos**. Do not add that. *(Superseded 2026-12-19: adding is now supported at the user's request; removing still isn't.)*
 - Tapping a reaction pill **should** add that same reaction. This is a **follow-up and out of scope here**.
 - **access.ts first (open question 1):** fix `src/utils/actions/access.ts` before this plan's steps, as its own step 0 / commit: drop `'use server'` so `getEmailsForUserIds`, `getVisibleUserIds`, `getAllBabyMemberIds` and `getBabyAdminIds` are no longer callable endpoints. Every importer must be server-side. Add `import 'server-only'` only if the project already uses that pattern (it does not; the package is not installed).
 - **Partial upload failure (open question 2): wait.** `publishPost` (push + email) runs only once every file has uploaded and the poll is attached. If some uploads fail, the post stays un-notified and the modal offers retry; publishing happens after the retry succeeds. This replaces the plan's original "publish after the first pass" proposal. The `uploadsFailedNotice` copy must not say the post was published/announced.

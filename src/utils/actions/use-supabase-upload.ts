@@ -63,6 +63,11 @@ type UseSupabaseUploadOptions = {
    */
   path?: string
   /**
+   * Prepended to every stored filename. Needed when `path` already holds files from an earlier
+   * upload: phones reuse names like `image.jpg`, and the server never overwrites.
+   */
+  filePrefix?: string
+  /**
    * Allowed MIME types for each file upload (e.g `image/png`, `text/html`, etc). Wildcards are also supported (e.g `image/*`).
    *
    * Defaults to allowing uploading of all MIME types.
@@ -102,6 +107,7 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
   const {
     bucketName,
     path,
+    filePrefix = '',
     allowedMimeTypes = [],
     maxFileSize = Number.POSITIVE_INFINITY,
     maxFiles = 1,
@@ -176,17 +182,8 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
 
     // [Joshen] This is to support handling partial successes
     // If any files didn't upload for any reason, hitting "Upload" again will only upload the files that had errors
-    const filesWithErrors = errors.map((x) => x.name)
-    // A failed file is also "not a success", so the two lists overlap: dedupe,
-    // or the retry uploads it twice in parallel and one copy fails with
-    // "already exists" (and the progress total would be wrong).
-    const filesToUpload =
-      filesWithErrors.length > 0
-        ? Array.from(new Set([
-          ...files.filter((f) => filesWithErrors.includes(f.name)),
-          ...files.filter((f) => !successes.includes(f.name)),
-        ]))
-        : files
+    // (a failed file is never in `successes`). Re-sending an uploaded one would fail with "already exists".
+    const filesToUpload = files.filter((f) => !successes.includes(f.name))
 
     setUploadProgress({ done: 0, total: filesToUpload.length })
     const markSettled = () => setUploadProgress((prev) => prev && { ...prev, done: prev.done + 1 })
@@ -195,7 +192,7 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
       filesToUpload.map(async (file) => {
         const { error, filename, thumbnailFilename, contentType, takenAt, contentHash, duplicate, receipt, thumbnailReceipt } = await uploadFile(
           bucketName,
-          !!path ? `${path}/${file.name}` : file.name,
+          !!path ? `${path}/${filePrefix}${file.name}` : `${filePrefix}${file.name}`,
           file,
           { cacheControl: cacheControl.toString(), upsert },
           (status) => t('uploadFailedWithStatus', { status })
@@ -282,7 +279,7 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
     // `finalThumbnails`/`finalContentTypes` state after awaiting) since state updates above
     // aren't visible in the caller's closure yet.
     return { names: newFinalNames, thumbnails: newFinalThumbnails, contentTypes: newFinalContentTypes, takenAt: newFinalTakenAt, hashes: newFinalHashes, receipts: newFinalReceipts, thumbnailReceipts: newFinalThumbnailReceipts, duplicates: newDuplicates }
-  }, [files, path, bucketName, errors, successes])
+  }, [files, path, filePrefix, bucketName, successes])
 
   useEffect(() => {
     if (files.length === 0) {

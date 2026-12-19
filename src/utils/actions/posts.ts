@@ -302,19 +302,36 @@ export async function attachPostPhotos(
     throw await actionError('invalidFileType')
   }
 
-  const photoRows = files.map(({ filename, mimeType, thumbnailFilename }, index) => ({
-    post_id: postId,
-    storage_path: `posts/${postId}/${filename}`,
-    thumbnail_path: thumbnailFilename ? `posts/${postId}/thumbnails/${thumbnailFilename}` : null,
-    position: index,
-    mime_type: mimeType,
-  }))
+  // The post may already have photos (added from the edit modal, or a retry):
+  // new ones go after them, and files attached by an earlier call whose
+  // response was lost are skipped.
+  const { data: existing, error: existingError } = await supabase
+    .from('post_photos')
+    .select('storage_path, position')
+    .eq('post_id', postId)
+
+  if (existingError) { contextLogger.error(existingError, "Error fetching current post photos"); throw existingError }
+
+  const existingPaths = new Set(existing.map((photo) => photo.storage_path))
+  const nextPosition = existing.reduce((next, photo) => Math.max(next, photo.position + 1), 0)
+
+  const photoRows = files
+    .map(({ filename, mimeType, thumbnailFilename }) => ({
+      post_id: postId,
+      storage_path: `posts/${postId}/${filename}`,
+      thumbnail_path: thumbnailFilename ? `posts/${postId}/thumbnails/${thumbnailFilename}` : null,
+      mime_type: mimeType,
+    }))
+    .filter((row) => !existingPaths.has(row.storage_path))
+    .map((row, index) => ({ ...row, position: nextPosition + index }))
+
+  if (photoRows.length === 0) return
 
   const { error } = await supabase.from('post_photos').insert(photoRows)
 
   if (error) { contextLogger.error(error, "Error attaching post photos"); throw error }
 
-  contextLogger.info({ count: files.length }, "Post photos attached")
+  contextLogger.info({ count: photoRows.length }, "Post photos attached")
 
   // Mirror onto the Photos page (see .claude/plans/post-story-photos-to-photo-page.md)
   // — shares the same storage objects just inserted above, no re-upload.

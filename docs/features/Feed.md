@@ -12,6 +12,8 @@ The main timeline ("Journal"). The [[Stories]] tray sits on top, followed by the
 
 Admins create posts (`create_post_modal.tsx`): a caption, a `taken_at` date, photos and videos (drag-and-drop `Dropzone`), an optional [[Polls|poll]] and a "visible to" circle selection. No circle selected = admin-only ([[Authorization]]). Media is uploaded through [[Storage and media|`/api/upload`]]; notifications are sent only once every upload succeeded. Post photos are mirrored into the [[Albums]] library.
 
+Editing a post (`edit_post_modal.tsx`) can also add photos and videos, up to 10 at a time, placed after the existing ones. Files upload first: if one fails, nothing on the post changes and saving again retries it. Adding photos alone notifies nobody; only people who newly gain access through a circle change are notified. Photos already on a post can't be removed there.
+
 ## Interactions
 
 - **Comments**: any member who sees the post. A comment stores a snapshot of its author's circles.

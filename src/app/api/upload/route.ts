@@ -157,7 +157,7 @@ function hasVideoSignature(contentType: string, head: Uint8Array) {
   return ISO_BMFF_BRANDS.includes(String.fromCharCode(...head.subarray(4, 8)))
 }
 
-// Upload paths the client builds (create_post_modal, create_story_modal,
+// Upload paths the client builds (create_post_modal, edit_post_modal, create_story_modal,
 // create_album_modal, add_photos_modal, create_anecdote_modal, send_photos_modal), nothing else.
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 // One segment, 1-255 characters, no slash or control characters.
