@@ -2,6 +2,10 @@
 
 Every commit on `main`, newest first, grouped by date. Generated from `git log`.
 
+## 2026-12-19
+
+- `eccfb5a` feat(feed): add photos and videos when editing a post
+
 ## 2026-12-17
 
 - `c39d8a6` docs(albums): document direct video uploads and poster fallback
